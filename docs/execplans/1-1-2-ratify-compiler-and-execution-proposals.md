@@ -6,7 +6,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Conformance basis`, and `Verification plan` must be kept up to date as work
 proceeds.
 
-Status: DRAFT
+Status: IN PROGRESS
 
 Roadmap item: `docs/roadmap.md` task 1.1.2, "Ratify the compiler and execution
 proposals against the corpus". It requires task 1.1.1.
@@ -293,8 +293,26 @@ plan is edited in the same change. Counts compare against the merge base with
   dispositioned in this revision (see `Decision log`).
 - [x] (2026-11-14) Draft pull request opened for review:
   <https://github.com/leynos/pokie/pull/39>.
-- [ ] Plan approved by the project owner.
-- [ ] EP-M0: entry checks and baseline.
+- [x] (2026-12-11) Plan approved by the project owner, who also accepted every
+  recommended decision (including the recommended option wherever the plan
+  offered one) and asked that ADR 0001 be accepted. The acceptance is recorded
+  at <https://github.com/leynos/pokie/pull/39#issuecomment-7637824732>.
+- [x] (2026-12-11) EP-M0: entry checks and baseline.
+  - `BASE` is `678b225`, the merge base with `main` at the start of execution.
+  - The baseline gate set ran through `scrutineer`: `check-fmt`, `lint`,
+    `typecheck`, `test` (250 passed), `markdownlint`, `nixie`, `validate`, and
+    `test-workflow-contracts` passed. `make audit` failed on a pre-existing
+    `filelock` 4.2.5 advisory inherited from `main`; `uv.lock` was upgraded to
+    `filelock` 4.5.1 in a separate atomic commit.
+  - Task 1.1.1 is still incomplete. `main` holds one corpus job, and neither
+    `docs/job-corpus.md` nor `docs/decision-register.md` exists. Its unmerged
+    branch adds harness hardening but no further job, and its plan remains at
+    4,797 of its 4,800 net-line budget. Track A proceeds; Track B cannot start
+    until the owner resolves the precondition.
+  - TOML-helper route: the register loader reuses the existing
+    `job_corpus.adapters.toml_values` helpers in place. The planned separate
+    promotion pull request is unnecessary while 1.1.1 is stalled, and no alias
+    is introduced. Recorded in `Decision log`.
 - [ ] EP-M1 (Track A): register domain, loader, verdict, and scenarios.
 - [ ] EP-M2 (Track A): host evidence, one commit per contract area.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
@@ -438,6 +456,25 @@ plan is edited in the same change. Counts compare against the merge base with
   options, not resolved silently. Rationale: they are owner decisions with
   legitimate trade-offs. There are three: CONTROL-1's strictness, INPUT-4's
   existence pre-check, and SCOPE-7's `sys.path[0]`. Date: 2026-11-14.
+- Decision: accept ADR 0001 as part of this ratification. Rationale: the
+  project owner explicitly asked for it, which overrides the plan's default of
+  leaving it `Proposed`. Date: 2026-12-11.
+- Decision: record the owner's blanket acceptance in
+  <https://github.com/leynos/pokie/pull/39#issuecomment-7637824732> and use it
+  as every area's `decided_in`. Rationale: the acceptance must have a durable
+  pull-request record, and one comment can carry the per-area recommendation
+  list. Date: 2026-12-11.
+- Decision: reuse the existing private TOML helpers from
+  `job_corpus.adapters.toml_values` in the register loader rather than promote
+  them in a separate pull request. Rationale: task 1.1.1 is unmerged and
+  stalled, so the conflict the plan guarded against cannot occur, and a
+  cross-pull-request rename would add delivery risk without changing behaviour.
+  Date: 2026-12-11.
+- Decision: refresh `filelock` from 4.2.5 to 4.5.1 in `uv.lock` as a separate
+  atomic commit. Rationale: `make audit` fails on `main` with 30 known
+  advisories, so no candidate can satisfy the required gates without it. This
+  knowingly exceeds the plan's `uv.lock` tolerance; the breach is recorded here
+  for the owner. Date: 2026-12-11.
 
 ## Outcomes & retrospective
 
