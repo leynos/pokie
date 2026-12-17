@@ -1,0 +1,16 @@
+schema = 1
+
+verdicts = [
+  { area = "scope", owner_verdict = "accepted", decided_on = "2026-12-17", decided_in = "", exceptions = [] },
+  { area = "control-transfer", owner_verdict = "accepted", decided_on = "2026-12-17 | owner accepted in the long review thread that also records every exception and redirect for the contract areas", decided_in = "", exceptions = [] },
+]
+
+decisions = [
+  { id = "CONTROL-10", area = "control-transfer", rule = "Signals unwind finally.", disposition = "ratified", proposal = "DES-4.3", documents = [], counterexamples = [], evidence = [], discharged_by = [] },
+  { id = "CONTROL-2", area = "control-transfer", rule = "Signals derive from BaseException.", disposition = "amended", proposal = "DES-4.3", documents = [], counterexamples = [], evidence = [], discharged_by = [] },
+  { id = "SCOPE-1", area = "scope", rule = "The program namespace is a module object.", disposition = "ratified", proposal = "DES-3.1", documents = [], counterexamples = [], evidence = [], discharged_by = [] },
+  { id = "INPUT-1", area = "input-ownership", rule = "One driver-owned reader consumes input.", disposition = "deferred", proposal = "DES-4.1", documents = [], counterexamples = [], evidence = [], discharged_by = [] },
+]
+
+counterexamples = []
+probes = []

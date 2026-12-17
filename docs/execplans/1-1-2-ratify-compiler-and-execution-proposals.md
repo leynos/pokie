@@ -313,7 +313,37 @@ plan is edited in the same change. Counts compare against the merge base with
     `job_corpus.adapters.toml_values` helpers in place. The planned separate
     promotion pull request is unnecessary while 1.1.1 is stalled, and no alias
     is introduced. Recorded in `Decision log`.
-- [ ] EP-M1 (Track A): register domain, loader, verdict, and scenarios.
+- [x] (2026-12-17) Setup for implementation.
+  - Rebased onto `main` at `3b351d5`, which includes the `filelock` refresh
+    of pull request #59, so the earlier local `filelock` commit was dropped as
+    a duplicate. `BASE` for the tolerance counts is now `3b351d5`.
+  - ADR 0001 set to `Accepted (2026-12-17)` and given the six lowering
+    constraints from the approved decisions, as the owner requested.
+  - Task 1.1.1 is still incomplete: only EP-M0 and EP-M1 are merged, neither
+    `docs/job-corpus.md` nor `docs/decision-register.md` exists, the corpus
+    holds one job, and no budget increase is recorded. Track A proceeds.
+- [x] (2026-12-17) EP-M1 (Track A): register domain, loader, verdict, and
+  scenarios.
+  - Added `tests/contract_ratification/` with `model.py`, `ports.py`,
+    `policy.py`, `render.py`, `completeness.py`, and adapters
+    `toml_register.py`, `document_trace.py`, `probe_runner.py`, and
+    `repository_evidence.py`.
+  - Seeded `tests/contract_ratification/register.toml` with 5 pending area
+    verdicts, 37 decisions, 34 counterexamples, and 13 probes.
+  - Added the fixture registers (`tests/data/ratified_register.toml`,
+    `tests/data/render_register.toml`), the 27-row seeded-defect table
+    (`tests/data/register_defects.json`), and
+    `tests/features/contract_ratification.feature`.
+  - Added policy, renderer-snapshot, and scenario tests, including the
+    16-row verdict truth table, non-vacuity checks, the renderer snapshot,
+    and the red-step index tests. The three pre-milestone tests are strict
+    xfails with `raises=AssertionError`.
+  - Confirmed the boundary AST test covers the new domain modules and the
+    Vulture whitelist guard accepts the new enum members and ports.
+  - Local gates passed: `make check-fmt`, `make typecheck`, `make lint`
+    (including the duplication gate with 3 reasoned exceptions),
+    `make test` (331 passed, 3 xfailed), `make markdownlint`, `make nixie`,
+    `make validate`, and `make test-workflow-contracts`.
 - [ ] EP-M2 (Track A): host evidence, one commit per contract area.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
@@ -387,6 +417,24 @@ plan is edited in the same change. Counts compare against the merge base with
   `Consequences` and `Alternatives considered` instead of
   `Known risks and limitations` and `Options considered`, and its title lacks
   the template prefix. Impact: EP-M5 restructures it while accepting it.
+- Observation: a sequence plus a falsifying counterexample needs three
+  counterexamples to cover every witness, falsification, and cite-only path;
+  CX-32, CX-33, and CX-34 were added during EP-M1 to satisfy INV-REG-1. Impact:
+  the seeded register has 34 counterexamples rather than the draft's 31.
+- Observation: the standalone probes in the seeded register have no witness
+  counterpart, so the `axiom` role was added to `ProbeRole` to audit them.
+  Impact: the `axiom` role requires matching outcomes but does not require a
+  paired control.
+- Observation: SIGPIPE can be restored from inside the probe script; no
+  external wrapper is needed. Impact: FINAL-2's probe is a self-contained
+  script.
+- Observation: the renderer fixture must place an escaped pipe and an
+  over-long cell in `decided_on` so the snapshot exercises renderer escaping
+  and wrapping. Impact: the fixture encodes those cases in verdict text.
+- Observation: the register loader needed a relative-path key override for
+  `probes.script` so diagnostics report `probes.script`, not the shared
+  helper's default `probes.path`. Impact: `_corpus_path` gained an optional
+  `key` parameter.
 
 ## Decision log
 
@@ -475,6 +523,32 @@ plan is edited in the same change. Counts compare against the merge base with
   advisories, so no candidate can satisfy the required gates without it. This
   knowingly exceeds the plan's `uv.lock` tolerance; the breach is recorded here
   for the owner. Date: 2026-12-11.
+- Decision: the ratification report defines a sibling `Finding` and
+  `FindingKind` in `contract_ratification.model` rather than extending
+  `job_corpus.findings`. Rationale: the corpus finding kinds name corpus-audit
+  defects (coverage, identity, failure, register, observation, outcome) and are
+  consumed by the 1.1.1 policies; the register's kinds (structure, evidence,
+  falsification, owner) are a different vocabulary, and adding members would
+  disturb those policies for no gain. Date: 2026-12-17, at EP-M1.
+- Decision: add `completeness.py` as a separate domain module for the
+  register's structural and evidence completeness checks. Rationale: keeping
+  `policy.py` under the 400-line limit and letting the loader and renderer
+  share the same completeness vocabulary. Date: 2026-12-17, at EP-M1.
+- Decision: split the evidence reference collectors into
+  `adapters/probe_runner.py` and `adapters/repository_evidence.py`. Rationale:
+  each adapter has one responsibility (running probes versus collecting
+  repository references), and the policy tests can substitute a stub evidence
+  index without spawning processes. Date: 2026-12-17, at EP-M1.
+- Decision: add `render.index_matches` and
+  `document_trace.missing_decision_mentions` as the EP-M5 document-sync
+  interface. Rationale: the strict-xfail index test needs a precise predicate
+  that fails with `AssertionError` on missing documents or blocks, not a
+  `FileNotFoundError`. Date: 2026-12-17, at EP-M1.
+- Decision: record three reasoned duplication exceptions in `pyproject.toml`
+  for the TOML loader's shared import list, parse boundary, and table-shape
+  calls. Rationale: the two loaders intentionally share only `toml_values`
+  helpers and their schemas diverge immediately after; extracting either
+  fragment would couple the schemas. Date: 2026-12-17, at EP-M1.
 
 ## Outcomes & retrospective
 
