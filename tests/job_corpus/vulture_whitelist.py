@@ -16,6 +16,8 @@ consuming code lands, never added speculatively:
 from shlex import shlex as _shell_lexer
 
 import conftest
+from contract_ratification import model as contract_model
+from contract_ratification import ports as contract_ports
 
 from job_corpus import model
 
@@ -24,6 +26,27 @@ _ = (_shell_lexer.whitespace_split, _shell_lexer.commenters)
 
 # pytest calls this hook by name, so no Python expression ever mentions it.
 _ = (conftest.pytest_configure,)
+
+# The ratification register's TOML strings reach these enum members through
+# `_member`, and a later document renderer reads the free-text fields.
+_ = (
+    contract_model.Disposition.DEFERRED,
+    contract_model.Effect.AMENDS,
+    contract_model.OwnerVerdict.REJECTED,
+    contract_model.ProbeRole.AXIOM,
+    contract_model.Decision.rule,
+    contract_model.Decision.proposal,
+    contract_model.AreaVerdict.decided_in,
+    contract_model.AreaVerdict.exceptions,
+    contract_model.Counterexample.summary,
+)
+
+# The ports are structural types; probes and the loader implement their methods.
+_ = (
+    contract_ports.RegisterLoader,
+    contract_ports.RegisterLoader.load,
+    contract_ports.ProbeRunner,
+)
 
 # Failure categories other than `NONE`, which the oracle tests name directly.
 _ = (

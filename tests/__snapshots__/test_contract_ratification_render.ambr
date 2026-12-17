@@ -1,0 +1,11 @@
+# serializer version: 1
+# name: test_render_decision_index_snapshot
+  '''
+  | Decision | Area | Disposition | Owner verdict | Decided on |
+  | --- | --- | --- | --- | --- |
+  | `SCOPE-1` | scope | ratified | accepted | 2026-12-17 |
+  | `INPUT-1` | input-ownership | deferred | n/a | - |
+  | `CONTROL-2` | control-transfer | amended | accepted | 2026-12-17 \| owner accepted in the long review thread that also records every exception and redirect for the contract areas |
+  | `CONTROL-10` | control-transfer | ratified | accepted | 2026-12-17 \| owner accepted in the long review thread that also records every exception and redirect for the contract areas |
+  '''
+# ---

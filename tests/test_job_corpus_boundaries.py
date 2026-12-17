@@ -1,13 +1,13 @@
 """Architecture checks for the corpus's pure domain modules."""
 
 import ast
+import pathlib
 import typing as typ
 
 import pytest
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
-    import pathlib
 
 DOMAIN_MODULES = (
     "model",
@@ -18,16 +18,26 @@ DOMAIN_MODULES = (
     "register_policy",
     "report",
 )
+CONTRACT_DOMAIN_MODULES = (
+    "model",
+    "policy",
+    "render",
+    "completeness",
+    "ports",
+)
+CONTRACT_ROOT = pathlib.Path(__file__).resolve().parent / "contract_ratification"
 FORBIDDEN = {"tomllib", "subprocess", "os", "io", "shutil", "tempfile"}
 
 
-def forbidden_imports(tree: ast.AST) -> set[str]:
+def forbidden_imports(tree: ast.AST, package: str = "job_corpus") -> set[str]:
     """Return forbidden imports from a tree; ``import os`` yields ``os``.
 
     Parameters
     ----------
     tree : ast.AST
         The parsed source tree to inspect.
+    package : str
+        The package whose domain modules are being checked.
 
     Returns
     -------
@@ -40,32 +50,34 @@ def forbidden_imports(tree: ast.AST) -> set[str]:
             case ast.Import(names=names):
                 modules.update(alias.name for alias in names)
             case ast.ImportFrom():
-                modules.update(imported_modules(node))
+                modules.update(imported_modules(node, package))
     return {
         name
         for name in modules
         if name.split(".")[0] in FORBIDDEN
-        or name.startswith(("job_corpus.adapters", "pathlib."))
+        or name.startswith((f"{package}.adapters", "pathlib."))
     }
 
 
-def imported_modules(node: ast.ImportFrom) -> set[str]:
+def imported_modules(node: ast.ImportFrom, package: str = "job_corpus") -> set[str]:
     """Resolve imports relative to the domain, such as ``from . import adapters``.
 
     Parameters
     ----------
     node : ast.ImportFrom
         The import statement whose module and member names are resolved.
+    package : str
+        The package whose domain modules are being checked.
 
     Returns
     -------
     set[str]
         Module and selected imported names used by the boundary filter.
     """
-    prefix = "job_corpus." if node.level else ""
+    prefix = f"{package}." if node.level else ""
     module = prefix + (node.module or "")
     names = {module}
-    if node.module in {None, "job_corpus", "pathlib"}:
+    if node.module in {None, package, "pathlib"}:
         stem = module.rstrip(".")
         names.update(f"{stem}.{alias.name}" for alias in node.names)
     names.discard("pathlib.PurePosixPath")
@@ -105,24 +117,51 @@ def pathlib_member_accesses(tree: ast.AST) -> cabc.Iterator[str]:
             yield f"pathlib.{member}"
 
 
+def check_modules(root: pathlib.Path, package: str, modules: tuple[str, ...]) -> None:
+    """Check concrete domain sources; adapters are forbidden imports.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The directory containing the implemented domain modules.
+    package : str
+        The domain package the modules belong to.
+    modules : tuple[str, ...]
+        The module stems that must exist under ``root`` and stay pure.
+    """
+    for name in modules:
+        path = root / f"{name}.py"
+        is_deferred_report = package == "job_corpus" and name == "report"
+        if is_deferred_report and not path.exists():
+            continue  # The report module lands in EP-M2.
+        assert path.exists(), f"domain module {name} must exist under root"
+        tree = ast.parse(path.read_text())
+        forbidden = forbidden_imports(tree, package)
+        assert not forbidden, f"{name} imports forbidden modules: {sorted(forbidden)}"
+        disallowed = set(pathlib_member_accesses(tree)) - {"pathlib.PurePosixPath"}
+        assert not disallowed, f"{name} uses pathlib attributes: {sorted(disallowed)}"
+
+
 def check_domain_modules(corpus_root: pathlib.Path) -> None:
-    """Check concrete domain sources; for example, adapters are forbidden imports.
+    """Check the job-corpus domain modules for forbidden imports and I/O.
 
     Parameters
     ----------
     corpus_root : pathlib.Path
         The directory containing the implemented domain modules.
     """
-    for name in DOMAIN_MODULES:
-        path = corpus_root / f"{name}.py"
-        if name == "report" and not path.exists():
-            continue  # The report module lands in EP-M2.
-        assert path.exists(), f"domain module {name} must exist under corpus_root"
-        tree = ast.parse(path.read_text())
-        forbidden = forbidden_imports(tree)
-        assert not forbidden, f"{name} imports forbidden modules: {sorted(forbidden)}"
-        disallowed = set(pathlib_member_accesses(tree)) - {"pathlib.PurePosixPath"}
-        assert not disallowed, f"{name} uses pathlib attributes: {sorted(disallowed)}"
+    check_modules(corpus_root, "job_corpus", DOMAIN_MODULES)
+
+
+def check_contract_domain_modules(root: pathlib.Path) -> None:
+    """Check the contract-ratification domain modules for forbidden imports.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The directory containing the implemented domain modules.
+    """
+    check_modules(root, "contract_ratification", CONTRACT_DOMAIN_MODULES)
 
 
 @pytest.mark.parametrize(
@@ -137,6 +176,41 @@ def test_domain_modules_keep_io_outside_policy(
             check_domain_modules(tmp_path)
     else:
         check_domain_modules(corpus_root)
+
+
+@pytest.mark.parametrize(
+    "is_missing", [False, True], ids=["repository", "misplaced-root"]
+)
+def test_contract_domain_modules_keep_io_outside_policy(
+    tmp_path: pathlib.Path, *, is_missing: bool
+) -> None:
+    """Validate contract domain modules and reject a misplaced contract root."""
+    if is_missing:
+        with pytest.raises(AssertionError, match="domain module"):
+            check_contract_domain_modules(tmp_path)
+    else:
+        check_contract_domain_modules(CONTRACT_ROOT)
+
+
+@pytest.mark.parametrize(
+    ("source", "is_allowed"),
+    [
+        ("from contract_ratification import adapters", False),
+        ("from contract_ratification.adapters import toml_register", False),
+        ("from . import adapters", False),
+        ("from .adapters import toml_register", False),
+        ("from . import model", True),
+        ("from pathlib import Path", False),
+        ("from pathlib import PurePosixPath", True),
+    ],
+)
+def test_contract_boundary_detector_classifies_imports(
+    source: str, *, is_allowed: bool
+) -> None:
+    """Contract domain imports pass while adapter imports fail."""
+    why = f"the detector must classify {source!r} as allowed={is_allowed}"
+    forbidden = forbidden_imports(ast.parse(source), "contract_ratification")
+    assert bool(forbidden) is not is_allowed, why
 
 
 @pytest.mark.parametrize(

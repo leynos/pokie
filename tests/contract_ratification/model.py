@@ -1,0 +1,216 @@
+"""Frozen domain values for the contract-ratification register.
+
+They mirror `register.toml` and keep `policy` and `render` pure: only
+`contract_ratification.adapters` reads files, starts probes, or parses Python.
+"""
+
+import dataclasses
+import enum
+import typing as typ
+
+if typ.TYPE_CHECKING:
+    import collections.abc as cabc
+    import pathlib
+
+    from job_corpus import model as corpus_model
+
+
+class ContractArea(enum.StrEnum):
+    """The contract areas 1.1.2 ratifies, plus routed lexical items.
+
+    `LEXICAL` holds only items routed to a later task; it is never counted as
+    a ratified area and carries no owner verdict.
+    """
+
+    SCOPE = "scope"
+    INPUT_OWNERSHIP = "input-ownership"
+    CONTROL_TRANSFER = "control-transfer"
+    BINDING_VISIBILITY = "binding-visibility"
+    FINALIZATION = "finalization"
+    LEXICAL = "lexical"
+
+    @property
+    def prefix(self) -> str:
+        """The decision identifier prefix; `SCOPE-1` names ``SCOPE``.
+
+        Returns
+        -------
+        str
+        """
+        return _AREA_PREFIXES[self]
+
+
+_AREA_PREFIXES: dict[ContractArea, str] = {
+    ContractArea.SCOPE: "SCOPE",
+    ContractArea.INPUT_OWNERSHIP: "INPUT",
+    ContractArea.CONTROL_TRANSFER: "CONTROL",
+    ContractArea.BINDING_VISIBILITY: "BIND",
+    ContractArea.FINALIZATION: "FINAL",
+    ContractArea.LEXICAL: "LEX",
+}
+
+RATIFIED_AREAS: tuple[ContractArea, ...] = tuple(
+    area for area in ContractArea if area is not ContractArea.LEXICAL
+)
+"""The five areas an owner verdict must accept."""
+
+
+class Disposition(enum.StrEnum):
+    """How a decision relates to the proposal it ratifies."""
+
+    RATIFIED = "ratified"
+    AMENDED = "amended"
+    DEFERRED = "deferred"
+
+
+class Effect(enum.StrEnum):
+    """What a counterexample does to the contract it tests."""
+
+    UPHOLDS = "upholds"
+    CLARIFIES = "clarifies"
+    AMENDS = "amends"
+    FALSIFIES = "falsifies"
+
+
+class OwnerVerdict(enum.StrEnum):
+    """The project owner's decision on one contract area."""
+
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    SUPERSEDED = "superseded"
+
+
+class RatificationVerdict(enum.StrEnum):
+    """The register-wide outcome, in precedence order."""
+
+    REVISE_CONTRACTS = "revise-contracts"
+    REVISE_EVIDENCE = "revise-evidence"
+    PENDING_OWNER = "pending-owner"
+    RATIFIED = "ratified"
+
+
+class ProbeRole(enum.StrEnum):
+    """Why a subprocess probe exists in the evidence."""
+
+    WITNESS = "witness"
+    CONTROL = "control"
+    AXIOM = "axiom"
+
+
+class FindingKind(enum.StrEnum):
+    """Which condition a register defect bears on.
+
+    `FALSIFICATION` is the only kind that demands a contract revision; the
+    other kinds are evidence defects the implementer fixes.
+    """
+
+    STRUCTURE = "structure"
+    EVIDENCE = "evidence"
+    FALSIFICATION = "falsification"
+    OWNER = "owner"
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Decision:
+    """One ratified contract rule with its evidence and downstream tasks."""
+
+    id: str
+    area: ContractArea
+    rule: str
+    disposition: Disposition
+    proposal: str
+    documents: tuple[str, ...]
+    counterexamples: tuple[str, ...]
+    evidence: tuple[str, ...]
+    discharged_by: tuple[str, ...]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class AreaVerdict:
+    """The owner's verdict on one contract area."""
+
+    area: ContractArea
+    owner_verdict: OwnerVerdict
+    decided_on: str
+    decided_in: str
+    exceptions: tuple[str, ...]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Counterexample:
+    """A concrete program, input, or host behaviour that tested a contract."""
+
+    id: str
+    area: ContractArea
+    summary: str
+    effect: Effect
+    evidence: tuple[str, ...]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Probe:
+    """A declared subprocess probe and its expected observable outcome."""
+
+    id: str
+    role: ProbeRole
+    script: pathlib.PurePosixPath
+    args: tuple[str, ...]
+    stdin: str
+    expected_stdout: str
+    expected_stdout_prefix: bool
+    expected_status: int
+    pairs_with: str
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Register:
+    """The whole ratification register, loaded from one TOML document."""
+
+    verdicts: tuple[AreaVerdict, ...]
+    decisions: tuple[Decision, ...]
+    counterexamples: tuple[Counterexample, ...]
+    probes: tuple[Probe, ...]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class EvidenceIndex:
+    """The resolvable identifiers an adapter collects from the repository.
+
+    Every field is a set of identifiers, so policy can resolve a reference
+    without touching the filesystem or starting a process.
+    """
+
+    probe_outcomes: cabc.Mapping[str, corpus_model.ObservedOutcome]
+    cases: frozenset[str]
+    observations: frozenset[str]
+    tests: frozenset[str]
+    citations: frozenset[str]
+    task_ids: frozenset[str]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Finding:
+    """One defect in the register or its evidence, with a stable subject."""
+
+    kind: FindingKind
+    subject: str
+    message: str
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class VerdictConditions:
+    """The four booleans the verdict precedence is defined over."""
+
+    has_falsification: bool
+    has_evidence_defect: bool
+    has_pending_owner: bool
+    is_accepted: bool
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class RatificationReport:
+    """The sorted findings and the verdict they imply."""
+
+    verdict: RatificationVerdict
+    findings: tuple[Finding, ...]

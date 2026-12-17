@@ -395,6 +395,32 @@ reason = "These reference scripts begin with the same isolated-interpreter impor
 [[tool.duplication_gate.allow]]
 members = ["tests/job_corpus/jobs/aggregate-endpoint-latency/reference.py", "tests/job_corpus/jobs/aggregate-status-counts/reference.py", "tests/job_corpus/jobs/filter-error-lines/reference.py", "tests/job_corpus/jobs/filter-first-timeouts/reference.py", "tests/job_corpus/jobs/filter-missing-email/reference.py", "tests/job_corpus/jobs/filter-server-errors/reference.py", "tests/job_corpus/jobs/filter-skip-comments/reference.py", "tests/job_corpus/jobs/validate-last-good-uid/reference.py", "tests/job_corpus/jobs/validate-optional-unit/reference.py", "tests/job_corpus/jobs/validate-request-ids/reference.py", "tests/job_corpus/jobs/validate-user-records/reference.py"]
 reason = "Each job reference is an independent standalone oracle run under python -I; its OSError and UnicodeDecodeError input-failure handling is repeated so each oracle remains self-contained, and sharing a helper would couple the evidence scripts and hide semantic divergence."
+# Three duplication families with the job loader, considered and kept: both
+# register loaders share the scalar coercion helpers in `toml_values` and walk
+# their own schemas. The shared text is either the import list, the TOML parse
+# boundary, or a call sequence into those shared helpers before constructing
+# different domain values. Nose reports the fragments by file, not name.
+[[tool.duplication_gate.allow]]
+members = [
+  "tests/job_corpus/adapters/toml_jobs.py",
+  "tests/contract_ratification/adapters/toml_register.py",
+]
+reason = "Both loaders import the shared toml_values helpers; re-exporting a lump would hide the dependency."
+
+[[tool.duplication_gate.allow]]
+members = [
+  "tests/job_corpus/adapters/toml_jobs.py",
+  "tests/contract_ratification/adapters/toml_register.py",
+]
+reason = "Both entry points parse TOML and seed a diagnostic location before applying their own schemas; extracting the shared parse error would couple the two schemas."
+
+[[tool.duplication_gate.allow]]
+members = [
+  "tests/job_corpus/adapters/toml_jobs.py",
+  "tests/contract_ratification/adapters/toml_register.py",
+]
+reason = "Both table loaders call _table, _no_unknown_keys and _all_required before building different domain records; there is no logic to extract."
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

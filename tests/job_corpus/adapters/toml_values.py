@@ -317,20 +317,22 @@ def _contents(
     return text.encode("utf-8")
 
 
-def _corpus_path(name: str, where: Where) -> pathlib.PurePosixPath:
-    """Resolve a path written relative to its own job directory.
+def _corpus_path(name: str, where: Where, key: str = "path") -> pathlib.PurePosixPath:
+    """Resolve a path written relative to its own document directory.
 
     A job names its scripts relative to its own directory, so the runner need
     not know the job; ``reference.py`` in ``jobs/example/job.toml`` resolves to
     ``jobs/example/reference.py``. An absolute path or a ``..`` component is
-    refused, since either would run a script from outside the job.
+    refused, since either would run a script from outside the document.
 
     Parameters
     ----------
     name : str
-        The path as the job wrote it.
+        The path as the document wrote it.
     where : Where
-        The location of the key that named it, whose file locates the job.
+        The location of the table that named it, whose file locates the job.
+    key : str
+        The schema key the path came from, used only for the diagnostic.
 
     Returns
     -------
@@ -339,6 +341,6 @@ def _corpus_path(name: str, where: Where) -> pathlib.PurePosixPath:
     """
     path = pathlib.PurePosixPath(name)
     if path.is_absolute() or ".." in path.parts:
-        message = f"expected a path in the job directory, not {name}"
-        _fail(_dotted(where, "path"), message)
+        message = f"expected a path in the document directory, not {name}"
+        _fail(_dotted(where, key), message)
     return where[0].parent / path
