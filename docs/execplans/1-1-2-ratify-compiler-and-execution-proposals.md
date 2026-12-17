@@ -435,6 +435,14 @@ plan is edited in the same change. Counts compare against the merge base with
   `probes.script` so diagnostics report `probes.script`, not the shared
   helper's default `probes.path`. Impact: `_corpus_path` gained an optional
   `key` parameter.
+- Observation: the budget command in `Concrete steps` uses the quoted
+  pathspec `'tests/**/*.py'`. With `git diff --numstat`, that pathspec matches
+  only files below a subdirectory: it omits `tests/test_*.py` directly under
+  `tests/`. EP-M1 measured 13 files and 1,740 net lines by the command, but 17
+  files and 2,590 net lines when those direct test files are included. Impact:
+  the plan retains its original limits; Progress records both counts so the
+  owner can see the gap, and EP-M2 aims to fit the documented command's measure
+  and minimise the inclusive count.
 
 ## Decision log
 
