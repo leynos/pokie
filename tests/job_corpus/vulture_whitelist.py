@@ -13,9 +13,14 @@ consuming code lands, never added speculatively:
 `tests/test_job_corpus_dead_code.py` fails when Vulture no longer reports one.
 """
 
+from shlex import shlex as _shell_lexer
+
 import conftest
 
 from job_corpus import model
+
+# Set on a lexer instance before iteration; Vulture sees the write only.
+_ = (_shell_lexer.whitespace_split,)
 
 # pytest calls this hook by name, so no Python expression ever mentions it.
 _ = (conftest.pytest_configure,)

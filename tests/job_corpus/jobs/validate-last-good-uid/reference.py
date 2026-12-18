@@ -37,13 +37,34 @@ def iterate_records(stream: cabc.Iterable[bytes]) -> cabc.Iterator[str]:
         yield raw.decode("utf-8").rstrip("\r\n")
 
 
+def iterate_operands(operands: cabc.Sequence[str]) -> cabc.Iterator[str]:
+    """Yield records from each named file in order, or standard input.
+
+    Parameters
+    ----------
+    operands : collections.abc.Sequence[str]
+        File names to read; empty, or ``["-"]``, means standard input.
+
+    Yields
+    ------
+    str
+        One record with its line terminator removed.
+    """
+    if not operands or list(operands) == ["-"]:
+        yield from iterate_records(sys.stdin.buffer)
+        return
+    for operand in operands:
+        with pathlib.Path(operand).open("rb") as handle:
+            yield from iterate_records(handle)
+
+
 def apply_program(records: cabc.Iterable[str]) -> None:
-    """Apply the guarded case and print the surviving binding and count.
+    """Apply the guarded case and print the surviving binding and count once.
 
     Parameters
     ----------
     records : collections.abc.Iterable[str]
-        Decoded records in input order.
+        Decoded records from every input, in delivery order.
     """
     uid = None
     accepted = 0
@@ -77,12 +98,7 @@ def process(operands: cabc.Sequence[str]) -> int:
         The process exit status.
     """
     try:
-        if not operands or list(operands) == ["-"]:
-            apply_program(iterate_records(sys.stdin.buffer))
-        else:
-            for operand in operands:
-                with pathlib.Path(operand).open("rb") as handle:
-                    apply_program(iterate_records(handle))
+        apply_program(iterate_operands(operands))
     except UnicodeDecodeError:
         print("input error: invalid UTF-8", file=sys.stderr)
         return 1

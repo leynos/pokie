@@ -7,7 +7,6 @@ reports what actually happened.
 
 import collections
 import dataclasses
-import os
 import pathlib
 import re
 
@@ -16,7 +15,7 @@ import pytest
 from hypothesis import strategies as st
 from job_corpus import comparison, findings, model
 from job_corpus.adapters import process_runner, toml_jobs
-from steps.job_corpus_support import implementation_of
+from steps.job_corpus_support import implementation_of, skip_without_awk
 
 CORPUS_ROOT = pathlib.Path(__file__).resolve().parent / "job_corpus"
 
@@ -165,19 +164,6 @@ def agreement_failure(
         f"expected {case.expected.stdout!r} with status "
         f"{case.expected.exit_status}; observed {describe(outcome)}"
     )
-
-
-def skip_without_awk(
-    job: model.CorpusJob,
-    implementation: model.ScriptImplementation,
-    runner: process_runner.ProcessRunner,
-) -> None:
-    """Skip a run whose awk is missing, unless CI reports that as a failure."""
-    if implementation.kind is not model.ScriptKind.AWK or runner.awk_executable:
-        return
-    if os.environ.get("CI"):
-        pytest.fail(f"{job.job_id}: awk is required in continuous integration")
-    pytest.skip("awk not on PATH")
 
 
 def test_corpus_is_non_vacuous() -> None:

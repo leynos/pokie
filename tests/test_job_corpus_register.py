@@ -17,6 +17,9 @@ if typ.TYPE_CHECKING:
 
 RELATIVE = pathlib.PurePosixPath("docs/decision-register.md")
 ROADMAP_RELATIVE = pathlib.PurePosixPath("docs/roadmap.md")
+REGISTER_PATH = (
+    pathlib.Path(__file__).resolve().parents[1] / "docs" / "decision-register.md"
+)
 
 _HEADER_ROW = (
     "| ID | Decision owner | Evidence tasks | Decide before | Gates |"
@@ -164,17 +167,84 @@ def test_unexpected_header_is_refused(tmp_path: pathlib.Path) -> None:
             "status is empty",
             id="blank-status",
         ),
+        pytest.param(
+            "| Q1 | @leynos | 1.1.1 | 5.2.2, 9.9.9 | 5.2.2 | all | Open question |",
+            "Q1",
+            "decide-before must name one task; found 2",
+            id="two-deadlines",
+        ),
+        pytest.param(
+            "| Q1 | @leynos | 1.1.1 |  | 5.2.2 | all | Open question |",
+            "Q1",
+            "decide-before must name one task; found 0",
+            id="no-deadline",
+        ),
     ],
 )
 def test_malformed_rows_name_their_identifier(
     tmp_path: pathlib.Path, row: str, key: str, message: str
 ) -> None:
-    """A short row, unknown question, or blank status is refused at its ID."""
+    """A short row, unknown question, or unusable deadline is refused at its ID."""
     text = VALID_REGISTER.replace(_Q1_ROW, row)
     document = write_document(tmp_path, "row.md", text)
     with pytest.raises(ports.EvidenceFormatError, match=message) as raised:
         markdown_docs.load_register(document, RELATIVE)
     assert raised.value.key == key, "the row identifier must locate the defect"
+
+
+def _register_with_deadline(document: str, deadline: str) -> str:
+    """Return the committed register text with Q1's deadline cell replaced.
+
+    Returns
+    -------
+    str
+        The edited register Markdown.
+    """
+    lines = document.splitlines()
+    matches = [
+        index for index, line in enumerate(lines) if line.lstrip().startswith("| Q1 ")
+    ]
+    assert matches, "the committed register must contain a Q1 row"
+    index = matches[0]
+    cells = [cell.strip() for cell in lines[index].strip().strip("|").split("|")]
+    cells[3] = deadline
+    lines[index] = "| " + " | ".join(cells) + " |"
+    return "\n".join(lines) + "\n"
+
+
+def test_register_markdown_rejects_a_multi_task_deadline(
+    repository_evidence: RepositoryEvidence,
+) -> None:
+    """A second deadline token cannot be hidden from the audit by the parser."""
+    document = _register_with_deadline(
+        REGISTER_PATH.read_text(encoding="utf-8"), "5.2.2, 9.9.9"
+    )
+    with pytest.raises(ports.EvidenceFormatError) as raised:
+        _audit_markdown(document, repository_evidence)
+    assert raised.value.key == "Q1", "the malformed row must be named"
+    message = str(raised.value)
+    count_reason = "the parser must report the token count"
+    flatten_reason = "a rejected deadline list must not be flattened to a single task"
+    assert "decide-before must name one task; found 2" in message, count_reason
+    assert "9.9.9" not in message, flatten_reason
+
+
+def test_register_markdown_unknown_deadline_reaches_the_audit(
+    repository_evidence: RepositoryEvidence,
+) -> None:
+    """A single unknown deadline survives parsing and is reported by the audit."""
+    document = _register_with_deadline(
+        REGISTER_PATH.read_text(encoding="utf-8"), "9.9.9"
+    )
+    report = _audit_markdown(document, repository_evidence)
+    found = any(
+        finding.kind is findings.FindingKind.REGISTER
+        and finding.subject == "Q1"
+        and finding.message == "unknown task 9.9.9"
+        for finding in report.findings
+    )
+    why = "the unknown deadline task must be reported against its question"
+    assert found, why
 
 
 def test_roadmap_tasks_are_ordered_and_include_checked_entries() -> None:
@@ -214,6 +284,20 @@ def repository_audit(
         evidence.task_ids,
         evidence.findings_text,
     )
+
+
+def _audit_markdown(
+    markdown: str, evidence: RepositoryEvidence
+) -> findings.AuditReport:
+    """Parse register Markdown through its public loader, then audit it.
+
+    Returns
+    -------
+    findings.AuditReport
+        The audit findings for the parsed register.
+    """
+    parsed = markdown_docs.load_register(markdown, RELATIVE)
+    return repository_audit(evidence, parsed)
 
 
 def test_repository_register_is_complete_and_consistent(

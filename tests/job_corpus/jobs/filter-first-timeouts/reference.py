@@ -37,18 +37,34 @@ def iterate_records(stream: cabc.Iterable[bytes]) -> cabc.Iterator[str]:
         yield raw.decode("utf-8").rstrip("\r\n")
 
 
-def apply_program(records: cabc.Iterable[str]) -> int:
-    """Apply the rule, printing the final count after normal exit.
+def iterate_operands(operands: cabc.Sequence[str]) -> cabc.Iterator[str]:
+    """Yield records from each named file in order, or standard input.
+
+    Parameters
+    ----------
+    operands : collections.abc.Sequence[str]
+        File names to read; empty, or ``["-"]``, means standard input.
+
+    Yields
+    ------
+    str
+        One record with its line terminator removed.
+    """
+    if not operands or list(operands) == ["-"]:
+        yield from iterate_records(sys.stdin.buffer)
+        return
+    for operand in operands:
+        with pathlib.Path(operand).open("rb") as handle:
+            yield from iterate_records(handle)
+
+
+def apply_program(records: cabc.Iterable[str]) -> None:
+    """Apply the rule across the one reader and print the final count once.
 
     Parameters
     ----------
     records : collections.abc.Iterable[str]
-        Decoded records in input order.
-
-    Returns
-    -------
-    int
-        The number of records delivered when the program ended.
+        Decoded records from every input, in delivery order.
     """
     shown = 0
     count = 0
@@ -60,7 +76,6 @@ def apply_program(records: cabc.Iterable[str]) -> int:
             if shown == _SHOWN_LIMIT:
                 break
     print(f"read {count}")
-    return count
 
 
 def process(operands: cabc.Sequence[str]) -> int:
@@ -77,12 +92,7 @@ def process(operands: cabc.Sequence[str]) -> int:
         The process exit status.
     """
     try:
-        if not operands or list(operands) == ["-"]:
-            apply_program(iterate_records(sys.stdin.buffer))
-        else:
-            for operand in operands:
-                with pathlib.Path(operand).open("rb") as handle:
-                    apply_program(iterate_records(handle))
+        apply_program(iterate_operands(operands))
     except UnicodeDecodeError:
         print("input error: invalid UTF-8", file=sys.stderr)
         return 1

@@ -344,6 +344,17 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   sequential gate run. The corpus verdict is
   `proceed to 1.1.2 with OBS-01, OBS-02, and OBS-03 as its agenda`, and Q1–Q8
   remain open for their stated owners.
+- [x] (2026-12-18) Hosted ExecPlan assessment of `2200352` (request comment
+  7853445762; CodeRabbit reply 7853518475) returned `incomplete` with five
+  findings. Repaired all five: multi-file reference lifecycles now share one
+  lazy operand iterator and have synthetic controls; the latency awk
+  alternative counts zero samples and leaves unmatched records in the
+  denominator, also covered by controls; `Decide before` rejects empty or
+  multi-task cells with public Markdown-to-audit tests; the missing-awk guard
+  is shared by the parameterized sweep and scenario step and classifies shell
+  scripts that invoke awk, with CI on/off tests; report tests assert rendered
+  verdict, count, and ordered finding lines beside the snapshots; and the stale
+  current-state text above and the layout notes below were corrected.
 - [x] (2026-10-30) Coverage baseline bootstrap: the owner asked to remove the
   unrealistic ratchet before further milestones land. The committed
   `.coverage-baseline-v2.python` holds `98.07`, measured on this branch as
@@ -1145,19 +1156,21 @@ repository audit reports `proceed` with no findings across the register and
 roadmap checks, and the Phase 1 findings document states the hand-off to task
 1.1.2. The committed snapshot tests pin both report variants.
 
-The full sequential gate set passed on the final candidate: `make fmt`,
-`make check-fmt`, `make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate
-100%, duplication gate four reasoned exceptions), `make typecheck`, `make test`
-(319 passed, 2 snapshots), `make markdownlint` (including `make spelling`),
-`make nixie`, `make audit`, `make validate`, `make test-workflow-contracts`,
-`make build`, and the CI coverage command
+The full sequential gate set passed on the final assessed-incomplete candidate
+and again after its five repair findings: `make fmt`, `make check-fmt`,
+`make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate 100%, duplication
+gate six reasoned exceptions), `make typecheck`, `make test` (346 passed, 2
+snapshots), `make markdownlint` (including `make spelling`), `make nixie`,
+`make audit`, `make validate`, `make test-workflow-contracts`, `make build`,
+and the CI coverage command
 (`uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml
 -m pytest -q -n auto`,
-319 passed; first-party lines 3312/3407 = 97.21%, within the one-point
+346 passed; first-party lines 3617/3711 = 97.47%, within the one-point
 tolerance of the 98.04% baseline). The mawk container run reported 24 passed
-and 21 deselected. The candidate changes 70 files in total; outside
-`tests/job_corpus/jobs/` it changes 12 Python files and 1,353 net Python lines,
-inside the 92-file and 9,600-line ceiling.
+and 21 deselected for the alternatives file, and 36 passed and 21 deselected
+when the new synthetic controls were included. The candidate changes 73 files
+in total; outside `tests/job_corpus/jobs/` it changes 14 Python files and 1,971
+net Python lines, inside the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
 property models, exhaustive failure/status controls, reference diagnostic
@@ -1171,9 +1184,9 @@ tests and measures 2245/2290 project lines (98.0349%), above the unchanged
 reported two docstyle findings, both fixed; EP-M1 is accepted. The merge
 candidate rebases onto `main` `f4f4278`, where the full gate set and the CI
 coverage command pass again with 194 tests and 2249/2294 first-party lines
-(98.0384%). Later milestones still own corpus content, remaining document
-adapters and scenarios, reports, and the decision register; EP-M2 is partial
-and EP-M3–EP-M5 are not delivered, so roadmap 1.1.1 stays unchecked.
+(98.0384%). That plateau was superseded on 2026-12-18 when EP-M2 through EP-M5
+delivered the remaining corpus content, document adapters and scenarios,
+reports, and the decision register; roadmap 1.1.1 is now checked.
 
 The ratchet baseline is now bootstrapped from this branch: the committed
 `.coverage-baseline-v2.python` holds `98.04`, re-measured on the rebased
@@ -1185,8 +1198,9 @@ same figure from the same command.
 
 ### Current validation record
 
-The 2026-12-18 candidate completes EP-M2–EP-M5 with **319 passed** tests and
-two passing snapshots. The sequential gate logs are under
+The 2026-12-18 candidate completes EP-M2–EP-M5 and its assessment repairs with
+**346 passed** tests and two passing snapshots, and first-party coverage of
+3,617/3,711 lines (97.47%). The sequential gate logs are under
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/lint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/typecheck-pokie-1-1-1-complete-job-corpus.out`,
@@ -1196,17 +1210,20 @@ two passing snapshots. The sequential gate logs are under
 `/tmp/validate-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/workflow-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/build-pokie-1-1-1-complete-job-corpus.out`,
-`/tmp/coverage-pokie-1-1-1-complete-job-corpus.out`, and
+`/tmp/coverage-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/test-pokie-1-1-1-complete-job-corpus.out`, and
 `/tmp/mawk-pokie-1-1-1-complete-job-corpus.out`. The duplication gate allowed
-four reasoned families: the existing `tests/conftest.py` /
+six reasoned families: the existing `tests/conftest.py` /
 `tests/test_job_corpus_toml.py` loader call, the standalone reference scaffolds'
-`iterate_records` helpers, their operand loops, and their `-I` import headers.
-The reference scripts are independent oracles launched with `python -I`;
-sharing a harness module would let the oracle and the implementation under test
-diverge from the same edit. The mawk command needed `git` installed in the
-disposable container (`apt-get update -qq && apt-get install -y -qq git`)
-because the uv image has none and project dev dependencies resolve from GitHub;
-the test invocation was otherwise exactly the plan's command.
+`iterate_records` helpers, their operand loops, a lazy multi-file operand
+reader shared in shape by three updated references and `validate-request-ids`,
+and their `-I` import headers. The reference scripts are independent oracles
+launched with `python -I`; sharing a harness module would let the oracle and
+the implementation under test diverge from the same edit. The mawk command
+needed `git` installed in the disposable container
+(`apt-get update -qq && apt-get install -y -qq git`) because the uv image has
+none and project dev dependencies resolve from GitHub; the test invocation was
+otherwise exactly the plan's command.
 
 The 194-test measurement below is the historical acceptance evidence for the
 rebase onto `f4f4278` and is retained as history; it is not a claim about the
@@ -2516,11 +2533,11 @@ tests/job_corpus/policy.py            pure validation policy
 tests/job_corpus/register_policy.py   register and evidence policy
 tests/job_corpus/comparison.py        compare_outcome, evaluate_agreement
 tests/job_corpus/audit.py             audit_corpus, verify_case
-tests/job_corpus/report.py            render_report  (planned; not yet implemented)
+tests/job_corpus/report.py            render_report
 tests/job_corpus/ports.py             ProgramRunner
 tests/job_corpus/vulture_whitelist.py names Vulture cannot see through TOML text
 tests/job_corpus/adapters/toml_jobs.py       load_jobs, EvidenceFormatError
-tests/job_corpus/adapters/markdown_docs.py   load_register, load_roadmap_task_ids  (planned; not yet implemented)
+tests/job_corpus/adapters/markdown_docs.py   load_register, load_roadmap_task_ids
 tests/job_corpus/adapters/process_runner.py  ProcessRunner, awk_version
 tests/job_corpus/jobs/<job-id>/       job.toml, program.pokie, reference.py, alternative.awk, alternative.sh
 tests/data/                           sample_job.toml, malformed_jobs.json, carriage_return_sources.json
@@ -2528,10 +2545,10 @@ tests/conftest.py                     Hypothesis profiles; AwkFacts, collect_awk
 tests/features/job_corpus.feature
 ```
 
-Every unlabelled entry in that layout exists in this candidate. `report.py` and
-`adapters/markdown_docs.py` are marked planned because they belong to the
-deferred report and register work (EP-M2's report, EP-M4's register), so naming
-them here records the intended boundary without claiming they are present.
+Every entry in that layout exists in this candidate. The report renderer
+(`report.py`) was delivered in EP-M2 and the register and roadmap document
+parsers (`adapters/markdown_docs.py`) in EP-M4, so the layout describes the
+implemented boundary rather than a planned one.
 
 The awk the corpus runs is resolved once, at `pytest_configure`, and stored on
 the session stash under `AWK_FACTS_KEY` as an `AwkFacts` record.

@@ -175,11 +175,17 @@ def _entry(
     if not cells[6].strip():
         _fail(relative, identifier, "status is empty")
     deadline = _tokens(cells[3])
+    if len(deadline) != 1:
+        _fail(
+            relative,
+            identifier,
+            f"decide-before must name one task; found {len(deadline)}",
+        )
     return model.RegisterEntry(
         question=question,
         owner=cells[1],
         evidence_tasks=_tokens(cells[2]),
-        decide_before=deadline[0] if deadline else "",
+        decide_before=deadline[0],
         gates=_tokens(cells[4]),
         corpus_evidence=_tokens(cells[5]),
     )

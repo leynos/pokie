@@ -33,6 +33,20 @@ def test_report_renders_every_finding_kind(snapshot: SnapshotAssertion) -> None:
     rendered = report.render_report(audit)
     assert len(audit.findings) == len(findings.FindingKind), "one finding per kind"
     assert isinstance(rendered, str), "the report must be text"
+    lines = rendered.splitlines()
+    expected_header = [
+        "verdict: revise-contracts",
+        f"findings: {len(findings.FindingKind)}",
+    ]
+    assert lines[:2] == expected_header, "the report names verdict and count"
+    expected = [
+        f"[{finding.kind}] {finding.subject}: {finding.message}"
+        for finding in sorted(
+            audit.findings,
+            key=lambda finding: (str(finding.kind), finding.subject, finding.message),
+        )
+    ]
+    assert lines[2:] == expected, "every finding must render in stable order"
     assert rendered == snapshot, "the report must match its snapshot"
 
 
@@ -41,4 +55,6 @@ def test_report_renders_a_clean_verdict(snapshot: SnapshotAssertion) -> None:
     audit = findings.AuditReport((), findings.Verdict.PROCEED)
     rendered = report.render_report(audit)
     assert not audit.findings, "a clean report has no findings"
+    expected = ["verdict: proceed", "findings: 0"]
+    assert rendered.splitlines() == expected, "a clean report names proceed and zero"
     assert rendered == snapshot, "the report must match its snapshot"

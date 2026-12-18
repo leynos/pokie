@@ -32,6 +32,7 @@ from steps.job_corpus_support import (
     require_temp_root,
     run_cases,
     select_job,
+    skip_without_awk,
 )
 
 scenarios("job_corpus.feature")
@@ -222,6 +223,7 @@ def run_awk(
     job = corpus_scenario.job
     assert job is not None, "the scenario must select a job first"
     awk = implementation_of(job, model.ScriptKind.AWK)
+    skip_without_awk(job, awk, process_runner_instance)
     corpus_scenario.implementation = awk
     corpus_scenario.outcomes = run_cases(process_runner_instance, awk, job)
 

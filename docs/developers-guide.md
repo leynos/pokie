@@ -203,8 +203,12 @@ It accepts an injectable launcher, so every outcome is testable without a host
 awk. These two are the only places in the harness that start another program.
 
 `JOB_CORPUS_AWK` pins the awk the corpus executes; without it the first `awk` on
-`PATH` is used. With neither, the alternative tests skip locally and fail when
-`CI` is set, so a hosted run cannot quietly lose its awk coverage.
+`PATH` is used. With neither, the shared missing-awk guard skips locally and
+fails when `CI` is set, so a hosted run cannot quietly lose its awk coverage.
+The guard applies to awk scripts and to shell scripts whose command positions
+invoke `awk` (for example `aggregate-status-counts/alternative.sh`), covering
+both the parameterized alternative sweep and the behavioural awk scenario step;
+reference oracles and shell scripts that do not invoke awk still run.
 `tests/conftest.py` resolves and probes the awk once in `pytest_configure`,
 stores the executable, banner, and pin status in the session stash, and the
 report header formats those stored facts: discovery and the probe have a narrow
@@ -247,11 +251,13 @@ snapshot of the stable report boundary lives in `tests/__snapshots__/`.
 Reference oracles decode and process records one at a time so output before an
 input failure matches the specified outcome, and they prefix failure
 diagnostics with the failure category (for example `input error:`). They emit
-no standard error on success. When a guard or adapter rejects a candidate,
-implement the binding transaction explicitly: Python's native `match` does not
-isolate candidate bindings from rejected cases (OBS-08). Keep output ordering
-deterministic; where an alternative cannot, use the job's `sorted-lines`
-comparison.
+no standard error on success. A reference accepting multiple operands reads
+them through one lazy iterator, so record numbering, bindings, and any output
+printed at the end persist across files, and an early exit stops reading later
+files. When a guard or adapter rejects a candidate, implement the binding
+transaction explicitly: Python's native `match` does not isolate candidate
+bindings from rejected cases (OBS-08). Keep output ordering deterministic;
+where an alternative cannot, use the job's `sorted-lines` comparison.
 
 Awk and shell alternatives use only POSIX features, validate encodings
 explicitly with regular expressions where applicable, and run under `LC_ALL=C`.
@@ -269,9 +275,11 @@ row has seven cells: `ID`, `Decision owner`, `Evidence tasks`, `Decide before`,
 `Gates`, `Corpus evidence`, and `Status`. Run `make fmt` after editing so
 mdtablefix pads the table; the parser tolerates padding and alignment rows but
 requires the exact header, seven cells, a valid question identifier, and a
-non-empty status. Owners must be real roles rather than placeholders. Every
-task named in the register must exist in `docs/roadmap.md`, and a decision
-deadline must not follow one of its gates.
+non-empty status. `Decide before` must name exactly one task; an empty or
+multi-task cell is refused during parsing so no task token can be hidden from
+the audit. Owners must be real roles rather than placeholders. Every task named
+in the register must exist in `docs/roadmap.md`, and a decision deadline must
+not follow one of its gates.
 
 When adding an observation, mention its identifier as a whole token in
 `docs/job-corpus.md`; the audit reports undocumented observations. Keep the
