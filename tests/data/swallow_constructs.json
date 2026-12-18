@@ -1,0 +1,17 @@
+[
+  {"name": "bare-except", "construct": "try:\n    <JUMP>\nexcept:\n    pass", "swallows": true, "warnings": 0},
+  {"name": "except-baseexception", "construct": "try:\n    <JUMP>\nexcept BaseException:\n    pass", "swallows": true, "warnings": 0},
+  {"name": "except-tuple", "construct": "try:\n    <JUMP>\nexcept (ValueError, BaseException):\n    pass", "swallows": true, "warnings": 0},
+  {"name": "except-star-baseexception", "construct": "try:\n    <JUMP>\nexcept* BaseException:\n    pass", "swallows": true, "warnings": 0},
+  {"name": "suppress-baseexception", "construct": "with contextlib.suppress(BaseException):\n    <JUMP>", "swallows": true, "warnings": 0},
+  {"name": "except-exception", "construct": "try:\n    <JUMP>\nexcept Exception:\n    pass", "swallows": false, "warnings": 0},
+  {"name": "except-star-exception", "construct": "try:\n    <JUMP>\nexcept* Exception:\n    pass", "swallows": false, "warnings": 0},
+  {"name": "non-suppressing-with", "construct": "with contextlib.nullcontext():\n    <JUMP>", "swallows": false, "warnings": 0},
+  {"name": "finally-break", "construct": "for _ in range(1):\n    try:\n        <JUMP>\n    finally:\n        break", "swallows": true, "warnings": 1},
+  {"name": "finally-break-from-except", "construct": "for _ in range(1):\n    try:\n        raise ValueError(\"x\")\n    except ValueError:\n        <JUMP>\n    finally:\n        break", "swallows": true, "warnings": 1},
+  {"name": "finally-break-from-else", "construct": "for _ in range(1):\n    try:\n        pass\n    except ValueError:\n        pass\n    else:\n        <JUMP>\n    finally:\n        break", "swallows": true, "warnings": 1},
+  {"name": "finally-inner-loop-break", "construct": "try:\n    <JUMP>\nfinally:\n    for _ in range(1):\n        break", "swallows": false, "warnings": 0},
+  {"name": "alias-baseexception", "construct": "BE = BaseException\ntry:\n    <JUMP>\nexcept BE:\n    pass", "swallows": true, "warnings": 0},
+  {"name": "shadow-exception", "construct": "Exception = BaseException\ntry:\n    <JUMP>\nexcept Exception:\n    pass", "swallows": true, "warnings": 0},
+  {"name": "computed-handler", "construct": "try:\n    <JUMP>\nexcept type(NextSignal()):\n    pass", "swallows": true, "warnings": 0}
+]

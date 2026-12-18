@@ -23,10 +23,11 @@ CONTRACT_DOMAIN_MODULES = (
     "policy",
     "render",
     "completeness",
+    "control_model",
     "ports",
 )
 CONTRACT_ROOT = pathlib.Path(__file__).resolve().parent / "contract_ratification"
-FORBIDDEN = {"tomllib", "subprocess", "os", "io", "shutil", "tempfile"}
+FORBIDDEN = {"tomllib", "subprocess", "os", "io", "sys", "shutil", "tempfile"}
 
 
 def forbidden_imports(tree: ast.AST, package: str = "job_corpus") -> set[str]:
@@ -57,6 +58,28 @@ def forbidden_imports(tree: ast.AST, package: str = "job_corpus") -> set[str]:
         if name.split(".")[0] in FORBIDDEN
         or name.startswith((f"{package}.adapters", "pathlib."))
     }
+
+
+def forbidden_calls(tree: ast.AST) -> set[str]:
+    """Return calls to Python dynamic-execution builtins in a tree.
+
+    Parameters
+    ----------
+    tree : ast.AST
+        The parsed source tree to inspect.
+
+    Returns
+    -------
+    set[str]
+        The names of forbidden builtins called directly by name.
+    """
+    names = set()
+    forbidden = {"exec", "eval", "compile", "__import__"}
+    for node in ast.walk(tree):
+        match node:
+            case ast.Call(func=ast.Name(id=name)) if name in forbidden:
+                names.add(name)
+    return names
 
 
 def imported_modules(node: ast.ImportFrom, package: str = "job_corpus") -> set[str]:
@@ -138,6 +161,8 @@ def check_modules(root: pathlib.Path, package: str, modules: tuple[str, ...]) ->
         tree = ast.parse(path.read_text())
         forbidden = forbidden_imports(tree, package)
         assert not forbidden, f"{name} imports forbidden modules: {sorted(forbidden)}"
+        calls = forbidden_calls(tree)
+        assert not calls, f"{name} calls dynamic execution: {sorted(calls)}"
         disallowed = set(pathlib_member_accesses(tree)) - {"pathlib.PurePosixPath"}
         assert not disallowed, f"{name} uses pathlib attributes: {sorted(disallowed)}"
 
@@ -211,6 +236,23 @@ def test_contract_boundary_detector_classifies_imports(
     why = f"the detector must classify {source!r} as allowed={is_allowed}"
     forbidden = forbidden_imports(ast.parse(source), "contract_ratification")
     assert bool(forbidden) is not is_allowed, why
+
+
+@pytest.mark.parametrize(
+    ("source", "is_allowed"),
+    [
+        ("exec('x')", False),
+        ("eval('1')", False),
+        ("compile('1', '<s>', 'eval')", False),
+        ("re.compile('x')", True),
+    ],
+)
+def test_contract_boundary_detector_rejects_dynamic_execution(
+    source: str, *, is_allowed: bool
+) -> None:
+    """Domain modules cannot call dynamic-execution builtins."""
+    why = f"the detector must classify {source!r} as allowed={is_allowed}"
+    assert bool(forbidden_calls(ast.parse(source))) is not is_allowed, why
 
 
 @pytest.mark.parametrize(
