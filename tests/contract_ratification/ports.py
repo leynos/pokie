@@ -7,7 +7,7 @@ if typ.TYPE_CHECKING:
 
     from job_corpus import model as corpus_model
 
-    from contract_ratification import model
+    from contract_ratification import control_model, model
 
 
 class RegisterLoader(typ.Protocol):
@@ -51,4 +51,26 @@ class ProbeRunner(typ.Protocol):
         -------
         corpus_model.ObservedOutcome
             The captured output, status, and timeout flag.
+        """
+
+
+class UnwindSemantics(typ.Protocol):
+    """Traces one rule action's control transfers over a record sequence."""
+
+    def trace(
+        self, shape: control_model.Shape, records: tuple[int, ...]
+    ) -> control_model.Trace:
+        """Trace the action shape.
+
+        Parameters
+        ----------
+        shape : control_model.Shape
+            The action shape, containing one jump.
+        records : tuple[int, ...]
+            The record numbers the driver delivers.
+
+        Returns
+        -------
+        control_model.Trace
+            The ordered trace entries.
         """
