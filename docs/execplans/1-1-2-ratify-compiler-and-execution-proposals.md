@@ -480,7 +480,9 @@ plan is edited in the same change. Counts compare against the merge base with
   - Wrapped document, test-module, and roadmap read or parse failures in
     `EvidenceFormatError`; split `build_evidence` from
     `collect_evidence_with_probes`; moved shared fixture reads into session
-    fixtures in `tests/conftest.py`; added adapter error and decoding tests.
+    fixtures in `tests/conftest.py`; added adapter error and decoding tests,
+    plus temporary-repository tests for `corpus_identifiers`,
+    `build_evidence`, `probe_outcomes`, and `collect_evidence_with_probes`.
   - Added generated-register and seeded-defect Hypothesis properties for
     `audit_register` in `tests/test_contract_ratification_properties.py`, with
     `@hyp.example` for each seeded defect kind, and updated INV-REG-1.

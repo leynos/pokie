@@ -9,7 +9,7 @@ from contract_ratification.adapters import (
     probe_runner,
     repository_evidence,
 )
-from job_corpus.adapters import process_runner
+from job_corpus.adapters import process_runner, toml_jobs
 from job_corpus.ports import EvidenceFormatError
 
 
@@ -140,4 +140,131 @@ def test_probe_outcomes_skips_a_missing_script(tmp_path: pathlib.Path) -> None:
     )
     assert not repository_evidence.probe_outcomes([probe], _runner(tmp_path)), (
         "missing scripts stay absent from the outcome index"
+    )
+
+
+def _job_toml(job_id: str, case_id: str, observation_ids: tuple[str, ...]) -> str:
+    """Return a minimal valid job document with distinct identifiers.
+
+    Returns
+    -------
+    str
+    """
+    observations = "\n".join(
+        (
+            f'[[observations]]\nid = "{obs_id}"\nkind = "ambiguity"\n'
+            f'summary = "Observed tension {index}."\n'
+        )
+        for index, obs_id in enumerate(observation_ids, start=1)
+    )
+    return f"""schema = 1
+id = '{job_id}'
+title = 'Fixture job {job_id}'
+category = 'filtering'
+goals = ['G1']
+decisions = ['Q1']
+contracts = ['DC-1']
+evidence_status = 'Assumption'
+provenance = ['docs/design-contracts.md §1']
+program = {{ path = 'program.pokie', args = [] }}
+
+[[alternatives]]
+kind = 'reference'
+path = 'reference.py'
+
+[[cases]]
+id = '{case_id}'
+operands = []
+inputs = []
+expected = {{ stdout = '', exit_status = 0, failure = 'none' }}
+earliest_task = '4.1.2'
+
+{observations}"""
+
+
+def _write_evidence_repository(root: pathlib.Path) -> None:
+    """Write a temporary repository tree for evidence assembly tests."""
+    corpus = root / "tests/job_corpus/jobs"
+    jobs = (
+        ("job-a", "case-alpha", ("OBS-01", "OBS-02")),
+        ("job-b", "case-beta", ("OBS-03",)),
+    )
+    for job_id, case_id, observation_ids in jobs:
+        directory = corpus / job_id
+        directory.mkdir(parents=True)
+        (directory / "job.toml").write_text(
+            _job_toml(job_id, case_id, observation_ids), encoding="utf-8"
+        )
+    docs = root / "docs"
+    docs.mkdir()
+    (docs / "roadmap.md").write_text(
+        "# Roadmap\n\n- [ ] 1.2.3. First task.\n- [x] 4.5.6. Second task.\n",
+        encoding="utf-8",
+    )
+    (docs / "guide.md").write_text("# Known Heading\n\nBody.\n", encoding="utf-8")
+    tests = root / "tests"
+    tests.mkdir(exist_ok=True)
+    (tests / "test_contract_demo.py").write_text(
+        "def test_alpha():\n    pass\n\nasync def test_beta():\n    pass\n",
+        encoding="utf-8",
+    )
+    probes = root / "probes"
+    probes.mkdir()
+    (probes / "hello.py").write_text('print("hello")\n', encoding="utf-8")
+
+
+def test_corpus_identifiers_maps_jobs_cases_and_observations(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Corpus identifiers expose every job case and observation."""
+    _write_evidence_repository(tmp_path)
+    jobs = toml_jobs.load_jobs(tmp_path / "tests/job_corpus")
+    cases, observations = repository_evidence.corpus_identifiers(jobs)
+    assert cases == frozenset({"job-a/case-alpha", "job-b/case-beta"}), "cases"
+    assert observations == frozenset({"OBS-01", "OBS-02", "OBS-03"}), "observations"
+
+
+def test_build_evidence_populates_every_index_field(tmp_path: pathlib.Path) -> None:
+    """Repository evidence assembly fills each identifier collection."""
+    _write_evidence_repository(tmp_path)
+    evidence = repository_evidence.build_evidence(tmp_path, {})
+    expected = model.EvidenceIndex(
+        probe_outcomes={},
+        cases=frozenset({"job-a/case-alpha", "job-b/case-beta"}),
+        observations=frozenset({"OBS-01", "OBS-02", "OBS-03"}),
+        tests=frozenset({
+            "tests/test_contract_demo.py::test_alpha",
+            "tests/test_contract_demo.py::test_beta",
+        }),
+        citations=frozenset({
+            "docs/guide.md#known-heading",
+            "docs/roadmap.md#roadmap",
+        }),
+        task_ids=frozenset({"1.2.3", "4.5.6"}),
+    )
+    assert evidence == expected, "every evidence-index field is assembled exactly"
+
+
+def test_probe_outcomes_and_collect_evidence_match_build_evidence(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Probe outcomes drive the same index as the explicit builder."""
+    _write_evidence_repository(tmp_path)
+    present = _probe("PRB-HELLO", pathlib.PurePosixPath("probes/hello.py"), "hello\n")
+    missing = _probe("PRB-MISSING", pathlib.PurePosixPath("probes/missing.py"), "")
+    runner = _runner(tmp_path)
+    outcomes = repository_evidence.probe_outcomes([present, missing], runner)
+    expected_outcome = model.ProbeOutcome(stdout="hello\n", exit_status=0)
+    assert outcomes == {"PRB-HELLO": expected_outcome}, "only existing scripts run"
+    register = model.Register(
+        verdicts=(),
+        decisions=(),
+        counterexamples=(),
+        probes=(present, missing),
+    )
+    evidence = repository_evidence.collect_evidence_with_probes(
+        tmp_path, register, runner
+    )
+    assert evidence == repository_evidence.build_evidence(tmp_path, outcomes), (
+        "probe collection and precomputed assembly agree"
     )
