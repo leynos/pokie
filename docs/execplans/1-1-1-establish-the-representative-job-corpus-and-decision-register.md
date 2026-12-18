@@ -346,6 +346,12 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   `PATH` with no awk while the selected executable still runs; the EP-M2–EP-M5
   red–green–refactor evidence is recorded in `Artefacts and notes`, with
   uncaptured runs stated explicitly.
+- [x] (2026-12-19) Hosted ExecPlan assessment of `70acc7e` (request comment
+  7855825927; CodeRabbit reply 7855874408) returned `incomplete` with two
+  remaining findings. Repaired both: the project owner accepted the EP-M2 and
+  EP-M3 red-first deviation with compensating red controls recorded in
+  `Artefacts and notes`; and OBS-03 was reconciled to Q6 across the manifest,
+  `docs/job-corpus.md`, `docs/decision-register.md`, and this plan.
 - [x] EP-M5 (2026-12-18): documentation, ADR 0004, Phase 1 findings, and
   roadmap completion. Added ADR 0004, `docs/job-corpus.md`, and updates to the
   contents, context, design, terms of reference, developers' and users' guides,
@@ -1155,6 +1161,19 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   silences a family only when every location in that family lies in those two
   files, so a copy elsewhere still blocks. Date/Author: 2026-10-31,
   implementation agent after the scrutineer's gate run.
+- Decision (2026-12-19, owner adjudication and compensating controls): the
+  project owner accepted the EP-M2 and EP-M3 red-first process deviation and
+  the compensating verification recorded under `Artefacts and notes`. The
+  original red-first executions remain unrecorded and are not reconstructed;
+  the controls establish current test sensitivity to the stubbed renderer,
+  absent register markers, and stub reference output.
+- Decision (2026-12-19, OBS-03 reconciliation): assign OBS-03 to Q6, matching
+  `tests/job_corpus/jobs/filter-server-errors/job.toml`, `docs/job-corpus.md`,
+  and the authoritative Q5/Q6 rows of `docs/decision-register.md`, and
+  confirmed by the project owner. The stale Q5 prose in the register and this
+  plan's register summary are corrected to remove OBS-03 from Q5 and include it
+  under Q6. Date/Author: 2026-12-19, implementation agent after hosted
+  assessment `PLAN-1-1-1-20261219-01`.
 
 ## Outcomes & retrospective
 
@@ -1165,22 +1184,27 @@ repository audit reports `proceed` with no findings across the register and
 roadmap checks, and the Phase 1 findings document states the hand-off to task
 1.1.2. The committed snapshot tests pin both report variants.
 
-The full sequential gate set passed on the final assessed-incomplete candidate,
-again after its five repair findings, and again after the second assessment's
-two repair findings: `make fmt`, `make check-fmt`, `make lint` (all ten
-sub-gates, Pylint 10.00/10, Interrogate 100%, duplication gate six reasoned
-exceptions), `make typecheck`, `make test` (356 passed, 2 snapshots),
-`make markdownlint` (including `make spelling`), `make nixie`, `make audit`,
-`make validate`, `make test-workflow-contracts`, `make build`, and the CI
-coverage command
-(`uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml
--m pytest -q -n auto`,
-356 passed; first-party lines 3730/3824 = 97.54%, within the one-point
-tolerance of the 98.04% baseline). The mawk container run reported 24 passed
-and 21 deselected for the alternatives file, and 25 passed and 41 deselected
-when the selected-awk shell tests were included. The candidate changes 73 files
-in total; outside `tests/job_corpus/jobs/` it changes 14 Python files and 2,148
-net Python lines, inside the 92-file and 9,600-line ceiling.
+The full sequential gate set passed on the final assessed-incomplete candidate
+and again after each assessment repair round, including the third assessment's
+owner-decision and OBS-03 reconciliation: `make fmt`, `make check-fmt`,
+`make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate 100%, duplication
+gate six reasoned exceptions), `make typecheck`, `make test` (356 passed, 2
+snapshots), `make markdownlint` (including `make spelling`), `make nixie`,
+`make audit`, `make validate`, `make test-workflow-contracts`, `make build`,
+and the CI coverage command:
+
+```bash
+uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
+  -m pytest -q -n auto
+```
+
+The coverage run passed 356 tests; first-party lines 3730/3824 = 97.54%, within
+the one-point tolerance of the 98.04% baseline. The mawk container run reported
+24 passed and 21 deselected for the alternatives file, and 25 passed and 41
+deselected when the selected-awk shell tests were included. The candidate
+changes 73 files in total; outside `tests/job_corpus/jobs/` it changes 14
+Python files and 2,154 net Python lines, inside the 92-file and 9,600-line
+ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
 property models, exhaustive failure/status controls, reference diagnostic
@@ -1208,7 +1232,8 @@ same figure from the same command.
 
 ### Current validation record
 
-The 2026-12-18 candidate completes EP-M2–EP-M5 and its assessment repairs with
+The 2026-12-19 candidate completes EP-M2–EP-M5, its assessment repairs, the
+owner-accepted red-first deviation record, and the OBS-03 reconciliation, with
 **356 passed** tests and two passing snapshots, and first-party coverage of
 3,730/3,824 lines (97.54%). The sequential gate logs are under
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
@@ -2041,9 +2066,9 @@ observations that bear on it, and what would close it:
 - Q3: interim, read-only fields and one reader (design §4.1); 1.1.2 ratifies
   this for v1, and 6.1.1 decides any expansion; OBS-07.
 - Q4: interim, built-in catalogue only; OBS-04.
-- Q5: interim, ADR-0002 as proposed; OBS-01, OBS-02, OBS-03, OBS-06, OBS-08.
-- Q6: interim, `digits`, `hexstr`, `int`, `float` as DC-3; OBS-04, OBS-05,
-  OBS-06, OBS-09.
+- Q5: interim, ADR-0002 as proposed; OBS-01, OBS-02, OBS-06, OBS-08.
+- Q6: interim, `digits`, `hexstr`, `int`, `float` as DC-3; OBS-03, OBS-04,
+  OBS-05, OBS-06, OBS-09.
 - Q7: interim, no thresholds and no speed claims; thresholds must be agreed
   before 5.2.1 measures, so they cannot be fitted to results.
 - Q8: interim, the project owner acts as sponsor and release approver pending
@@ -2370,6 +2395,24 @@ milestone commit with `git revert`.
 
 These entries record observations at their individual checkpoints. `Progress`
 and `Outcomes & retrospective` state the current milestone status.
+
+- Owner decision and compensating red controls (2026-12-19): the project owner
+  accepted the EP-M2 and EP-M3 red-first process deviation on 2026-12-19 and
+  accepted the compensating verification below. The original red-first
+  executions were not recorded and are not reconstructed. Each control made a
+  temporary tracked edit, ran one focused command, and reverted the edit:
+  - a stub `report.render_report` returning `""` made `uv run pytest -q -n 0
+    tests/test_job_corpus_report.py` report `2 failed`;
+  - an empty `docs/decision-register.md` made `uv run pytest -q -n 0
+    tests/test_job_corpus_register.py::test_repository_register_is_complete_and_consistent`
+    error with `EvidenceFormatError: docs/decision-register.md: : register
+    markers not found`;
+  - a stub `tests/job_corpus/jobs/aggregate-status-counts/reference.py`
+    printing nothing made `uv run pytest -q -n 0
+    tests/test_job_corpus_alternatives.py -k 'reference_reproduces_expected and
+    aggregate-status-counts'` report `2 failed, 1 passed, 42 deselected`, the
+    failures naming `aggregate-status-counts/access-log` and
+    `aggregate-status-counts/invalid-utf8`.
 
 EP-M2–EP-M5 were executed in sequence on 2026-12-18 and landed together in
 commit `dc36b71`; the entries below preserve the command outcomes in milestone

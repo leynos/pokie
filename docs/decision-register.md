@@ -106,10 +106,10 @@ open questions in terms of reference §9.
   `exit` semantics as proposed; revise them for the observed corpus; or defer
   lowering until farther evidence exists.
 - **Corpus evidence:** OBS-01 and OBS-02 in `filter-error-lines` (line-ending
-  and decoding granularity), OBS-03 in `filter-server-errors` (`$9.isascii()`
-  lexical ambiguity), OBS-06 in `validate-optional-unit` (missing versus empty
-  unit), OBS-08 in `validate-last-good-uid` (explicit binding transaction), and
-  the `filter-first-timeouts` and `filter-skip-comments` lifecycle cases.
+  and decoding granularity), OBS-06 in `validate-optional-unit` (missing versus
+  empty unit), OBS-08 in `validate-last-good-uid` (explicit binding
+  transaction), and the `filter-first-timeouts` and `filter-skip-comments`
+  lifecycle cases.
 - **What would close it:** ratification of the semantic contract in 1.1.2,
   confirmed by the corpus counterexamples.
 
@@ -119,7 +119,8 @@ open questions in terms of reference §9.
   contract DC-3.
 - **Options:** retain those four adapters; narrow `int` and `float`; or add
   adapters only after further corpus evidence.
-- **Corpus evidence:** OBS-04, OBS-05 (`int` spellings), OBS-06 (optional
+- **Corpus evidence:** OBS-03 in `filter-server-errors` (`$9.isascii()`
+  lexical ambiguity), OBS-04, OBS-05 (`int` spellings), OBS-06 (optional
   capture), and OBS-09 (`float` accepts `nan` and `inf`) in
   `filter-server-errors`, `validate-user-records`, `validate-request-ids`,
   `validate-optional-unit`, and `aggregate-endpoint-latency`.
