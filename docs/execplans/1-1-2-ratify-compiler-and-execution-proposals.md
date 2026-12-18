@@ -365,6 +365,15 @@ plan is edited in the same change. Counts compare against the merge base with
     and host-semantics line 146), and the restored `sigpipe.py` probe. The
     `OrderedDriver` matches the table; `EndInFinally` runs `end:` on every
     record-phase failure and agrees on startup rows.
+  - Scope complete (commit checkpoint): `test_contract_scope.py` (279 lines)
+    and the `main_module.py` probe. Scope has no port or adapter; the six
+    host-evidence tests exercise CPython directly and run the three declared
+    scope probes through `CorpusProbeRunner`. The tests cover SCOPE-1 module
+    shape and pickling (registered prints `pickled`, dict control prints
+    `PicklingError`, fork pool prints `pool [9]`), SCOPE-2 one-unit
+    annotations versus two-unit `__annotate__` overwrite, SCOPE-4
+    module-level function statements, SCOPE-5 writable reserved globals, and
+    SCOPE-7 `sys.argv` and `sys.path[0]` in child interpreters.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
@@ -410,6 +419,17 @@ plan is edited in the same change. Counts compare against the merge base with
 - Observation: Python 3.14 evaluates annotations and `type` aliases lazily,
   so they read a record-scoped global from a later record, as generator
   expression bodies do. Lambda defaults are eager. Impact: BIND-5.
+- Observation: in CPython 3.14, separate `exec` compilation units replace the
+  module `__annotate__` thunk, so reading `__annotations__` after two units
+  returns only the second unit's annotations; a
+  `from __future__ import annotations` in the first unit does not stringize
+  annotations in a second unit. Impact: SCOPE-2 requires one compilation unit
+  for every section and the generated record loop.
+- Observation: CPython 3.14 isolated mode (`-I`) replaces `sys.path[0]` with a
+  standard-library zip path rather than the script directory or the empty
+  string denoting the current directory. Impact: the SCOPE-7 host test runs the
+  interpreter without `-I` under an environment allowlist; a `ProcessRunner`
+  reference probe cannot provide SCOPE-7 path evidence.
 - Observation: when standard output cannot be flushed at exit, CPython exits
   with status 120. A `print` wrapped in `except Exception` keeps running after
   a broken pipe. Restoring the default `SIGPIPE` disposition gives status 141
