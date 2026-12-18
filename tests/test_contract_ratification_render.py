@@ -85,6 +85,15 @@ def test_normalize_table_trims_cells_and_ignores_separators() -> None:
     assert decision_index.normalize_table(text) == expected, why
 
 
+def test_normalize_table_keeps_backslash_preceded_pipes_in_one_cell() -> None:
+    """A pipe immediately preceded by backslashes is not a cell separator."""
+    row = r"| A | foo\\|bar |"
+    expected = (("A", r"foo\\|bar"),)
+    assert decision_index.normalize_table(row) == expected, (
+        "GitHub keeps the backslash-pipe sequence inside one cell"
+    )
+
+
 _CELL_TEXT = st.text(
     alphabet=st.characters(blacklist_categories=("Cc", "Cs", "Zs", "Zl", "Zp"))
 )
@@ -97,13 +106,38 @@ _AREA_SUFFIX = st.tuples(
 """An area paired with a numeric decision suffix."""
 
 
+def _expected_escaped_cell(cell: str) -> str:
+    """Return the escaped table text for a raw cell, independently of parser.
+
+    Returns
+    -------
+    str
+    """
+    pieces: list[str] = []
+    for char in cell:
+        match char:
+            case "\\":
+                pieces.append("\\\\")
+            case "|":
+                pieces.append("\\|")
+            case _:
+                pieces.append(char)
+    return "".join(pieces)
+
+
 @hyp.given(cell=_CELL_TEXT)
+@hyp.example(cell="")
+@hyp.example(cell="a|b")
+@hyp.example(cell=r"a\|b")
+@hyp.example(cell=r"a\\|b")
+@hyp.example(cell="tail\\")
+@hyp.example(cell="tail\\\\")
 def test_escaped_table_cells_round_trip_through_normalization(cell: str) -> None:
     """Arbitrary escaped cells survive normalization unchanged."""
-    escaped = decision_index.escape_cell(cell)
-    row = f"| {escaped} | other |"
+    expected = _expected_escaped_cell(cell)
+    row = f"| {decision_index.escape_cell(cell)} | other |"
     normalized = decision_index.normalize_table(row)
-    assert normalized == ((escaped, "other"),), "escaped cell text round-trips"
+    assert normalized == ((expected, "other"),), "escaped cell text round-trips"
 
 
 @hyp.given(cases=st.lists(_AREA_SUFFIX, min_size=1, max_size=20))

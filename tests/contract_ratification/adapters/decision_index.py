@@ -16,7 +16,6 @@ END_MARKER = "<!-- ratified-contracts:end -->"
 """The closing marker of the ratified decision index."""
 
 _SEPARATOR = re.compile(r"^:?-+:?$")
-_CELL_PIECE = re.compile(r"\\.|[\\|]|[^\\|]", re.DOTALL)
 _HEADER = ("Decision", "Area", "Disposition", "Owner verdict", "Decided on")
 
 
@@ -94,7 +93,10 @@ def render_decision_index(register: model.Register) -> str:
 
 
 def _split_cells(line: str) -> tuple[str, ...]:
-    """Split one Markdown table row on unescaped pipes, trimming cells.
+    """Split one Markdown table row on pipes not immediately escaped.
+
+    A pipe immediately preceded by a backslash stays in the cell, matching
+    GitHub's table parser even when that backslash is itself escaped.
 
     Returns
     -------
@@ -105,12 +107,14 @@ def _split_cells(line: str) -> tuple[str, ...]:
         stripped = stripped.removesuffix("|")
     cells: list[str] = []
     current: list[str] = []
-    for piece in _CELL_PIECE.findall(stripped):
-        if piece == "|":
+    previous = ""
+    for char in stripped:
+        if char == "|" and previous != "\\":
             cells.append("".join(current).strip())
             current = []
         else:
-            current.append(piece)
+            current.append(char)
+        previous = char
     cells.append("".join(current).strip())
     return tuple(cells)
 
