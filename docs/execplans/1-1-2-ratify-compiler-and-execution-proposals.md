@@ -454,6 +454,14 @@ plan is edited in the same change. Counts compare against the merge base with
       caption; amend §4 Table 2's `-F` usage, no-input-program operands,
       `SystemExit` and `KeyboardInterrupt`, suppression, and broken-pipe rows;
       and point §2's `Control` placement at CONTROL-4.
+- [x] (2026-12-18) Move Markdown index handling into a contract adapter.
+  - The CodeRabbit Domain Architecture pre-merge check warned that domain
+    module `render.py` parsed and rendered Markdown tables. `render.py` now
+    returns domain-shaped, ordered `DecisionIndexRow` values; the new adapter
+    `adapters/decision_index.py` renders the Markdown table, normalizes cells,
+    extracts the marked block from the document, and compares normalized rows.
+  - Updated the `model.py` docstring, the renderer tests, and the developer
+    guide; the snapshot and round-trip tests remain unchanged.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
@@ -694,6 +702,11 @@ plan is edited in the same change. Counts compare against the merge base with
   interface. Rationale: the strict-xfail index test needs a precise predicate
   that fails with `AssertionError` on missing documents or blocks, not a
   `FileNotFoundError`. Date: 2026-12-17, at EP-M1.
+- Decision: move Markdown index serialization and parsing out of the domain
+  into `adapters/decision_index.py`, while `render.py` returns domain-shaped
+  rows. Rationale: the CodeRabbit Domain Architecture check requires no
+  serialization format in domain code; the adapter owns presentation and
+  document markers. Date: 2026-12-18.
 - Decision: record three reasoned duplication exceptions in `pyproject.toml`
   for the TOML loader's shared import list, parse boundary, and table-shape
   calls. Rationale: the two loaders intentionally share only `toml_values`

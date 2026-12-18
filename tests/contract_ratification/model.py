@@ -1,7 +1,9 @@
 """Frozen domain values for the contract-ratification register.
 
-They mirror `register.toml` and keep `policy` and `render` pure: only
-`contract_ratification.adapters` reads files, starts probes, or parses Python.
+They mirror `register.toml` and keep the domain modules (`policy`, `render`,
+`completeness`, `control_model`, `records_model`, and `ports`) pure: only
+`contract_ratification.adapters` reads files, starts probes, parses Python, or
+formats and compares index tables.
 """
 
 import dataclasses
