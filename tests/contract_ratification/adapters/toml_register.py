@@ -26,7 +26,7 @@ from job_corpus.ports import EvidenceFormatError
 
 from contract_ratification import model
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import pathlib
 
     from job_corpus.adapters.toml_values import Where

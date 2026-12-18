@@ -5,7 +5,7 @@ import typing as typ
 
 from contract_ratification import control_model
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
 
 

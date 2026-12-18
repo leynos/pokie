@@ -8,7 +8,7 @@ import typing as typ
 
 from contract_ratification import model
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
 
 _DECISION_ID = re.compile(r"^[A-Z]+-[1-9][0-9]*$")

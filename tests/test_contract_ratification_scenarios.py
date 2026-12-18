@@ -87,10 +87,11 @@ def verdict_is(contract_scenario: ScenarioState, verdict: str) -> None:
     """Assert the audited register's verdict."""
     report = contract_scenario.report
     assert report is not None, "the scenario must audit a register first"
-    assert report.verdict.value == verdict, (
+    why = (
         f"expected verdict {verdict!r}, got {report.verdict.value!r}; "
         f"findings: {report.findings}"
     )
+    assert report.verdict.value == verdict, why
 
 
 @then("every contract area has an accepted owner verdict")
@@ -164,9 +165,8 @@ def set_counterexample_effect(
     """Change one counterexample's effect."""
     register = contract_scenario.register
     assert register is not None, "the scenario must select a register first"
-    assert any(item.id == counterexample_id for item in register.counterexamples), (
-        counterexample_id
-    )
+    known = any(item.id == counterexample_id for item in register.counterexamples)
+    assert known, counterexample_id
     counterexamples = tuple(
         dataclasses.replace(item, effect=model.Effect(effect))
         if item.id == counterexample_id
@@ -218,6 +218,11 @@ def exactly_one_finding_names(contract_scenario: ScenarioState, subject: str) ->
     report = contract_scenario.report
     assert report is not None, "the scenario must audit a register first"
     named = [item for item in report.findings if item.subject == subject]
-    assert len(named) == 1, (
-        f"expected one finding naming {subject!r}, got {report.findings}"
-    )
+    why = f"expected one finding naming {subject!r}, got {report.findings}"
+    assert len(named) == 1, why
+
+
+def test_every_area_is_accepted_passes_for_an_accepted_register() -> None:
+    """The ratification step passes when every area has an accepted verdict."""
+    state = ScenarioState(register=fixture_register())
+    every_area_is_accepted(state)

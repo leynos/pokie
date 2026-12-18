@@ -9,7 +9,7 @@ import typing as typ
 from contract_ratification import model
 from contract_ratification.completeness import completeness_findings, finding
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
 
     from job_corpus import model as corpus_model

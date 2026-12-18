@@ -8,7 +8,7 @@ import pytest
 from contract_ratification import model, render
 from contract_ratification.adapters import document_trace, toml_register
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     from syrupy.assertion import SnapshotAssertion
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -75,8 +75,10 @@ def test_render_decision_index_snapshot(snapshot: SnapshotAssertion) -> None:
 
 def test_normalize_table_trims_cells_and_ignores_separators() -> None:
     """Cell padding and separator rows cannot change a comparison."""
-    text = "| A | B |\n| :--- | ---: |\n|  `x\\|y`  | z |\n"
-    assert render.normalize_table(text) == (("A", "B"), ("`x\\|y`", "z")), "cells"
+    text = "prose\n| A | B |\n| :--- | ---: |\n|  `x\\|y`  | z |\n| tail\\\n"
+    expected = (("A", "B"), ("`x\\|y`", "z"), ("tail\\",))
+    why = "prose lines are skipped and trailing backslashes survive"
+    assert render.normalize_table(text) == expected, why
 
 
 def test_index_comparison_detects_a_deleted_row_or_changed_disposition() -> None:
@@ -90,9 +92,8 @@ def test_index_comparison_detects_a_deleted_row_or_changed_disposition() -> None
     lines = [line for line in document.splitlines() if "`SCOPE-1`" not in line]
     deleted = document_trace.marked_block("\n".join(lines), START_MARKER, END_MARKER)
     assert deleted is not None, "the deleted document must hold the markers"
-    assert not render.index_matches(RENDER_REGISTER, deleted), (
-        "deleting one index row must fail the comparison"
-    )
+    why = "deleting one index row must fail the comparison"
+    assert not render.index_matches(RENDER_REGISTER, deleted), why
 
     changed_register = dataclasses.replace(
         RENDER_REGISTER,
@@ -103,9 +104,39 @@ def test_index_comparison_detects_a_deleted_row_or_changed_disposition() -> None
             for decision in RENDER_REGISTER.decisions
         ),
     )
-    assert not render.index_matches(changed_register, block), (
-        "changing one disposition must fail the comparison"
+    why = "changing one disposition must fail the comparison"
+    assert not render.index_matches(changed_register, block), why
+
+
+def _repository_documents(register: model.Register) -> dict[str, str]:
+    """Read the existing documents the register's decisions name.
+
+    Returns
+    -------
+    dict[str, str]
+    """
+    return document_trace.read_documents(
+        REPOSITORY_ROOT,
+        sorted(
+            document
+            for decision in register.decisions
+            for document in decision.documents
+            if (REPOSITORY_ROOT / document).is_file()
+        ),
     )
+
+
+def _contracts_index_block() -> str | None:
+    """Return the marked decision index block in docs/design-contracts.md.
+
+    Returns
+    -------
+    str | None
+    """
+    contracts = (REPOSITORY_ROOT / "docs/design-contracts.md").read_text(
+        encoding="utf-8"
+    )
+    return document_trace.marked_block(contracts, START_MARKER, END_MARKER)
 
 
 @pytest.mark.xfail(
@@ -118,36 +149,30 @@ def test_contract_index_matches_register() -> None:
     register = toml_register.load_register_file(
         REPOSITORY_ROOT / REGISTER_RELATIVE, REGISTER_RELATIVE
     )
-    documents = document_trace.read_documents(
-        REPOSITORY_ROOT,
-        sorted(
-            document
-            for decision in register.decisions
-            for document in decision.documents
-            if (REPOSITORY_ROOT / document).is_file()
-        ),
+    missing = document_trace.missing_decision_mentions(
+        register, _repository_documents(register)
     )
-    missing = document_trace.missing_decision_mentions(register, documents)
-    assert not missing, f"decision ids absent from their documents: {missing}"
-    contracts = (REPOSITORY_ROOT / "docs/design-contracts.md").read_text(
-        encoding="utf-8"
-    )
-    block = document_trace.marked_block(contracts, START_MARKER, END_MARKER)
-    assert block is not None, (
-        "docs/design-contracts.md must hold the ratified-contracts markers"
-    )
-    assert render.index_matches(register, block), (
-        "the marked index must equal render_decision_index(register)"
-    )
+    block = _contracts_index_block()
+    matches = block is not None and render.index_matches(register, block)
+    marker_why = "docs/design-contracts.md must hold the ratified-contracts markers"
+    match_why = "the marked index must equal render_decision_index(register)"
+    why = match_why if block is not None else marker_why
+    reasons = []
+    if missing:
+        reasons.append(f"decision ids absent from their documents: {missing}")
+    if not matches:
+        reasons.append(why)
+    failure = "; ".join(reasons)
+    assert not failure, failure
 
 
-def test_document_trace_helpers_resolve_anchors_tasks_and_tests(
-    tmp_path: pathlib.Path,
-) -> None:
-    """Anchors, roadmap tasks, contract test nodes, and document reads work."""
-    assert document_trace.heading_slug("4.1. Input and fields") == (
-        "41-input-and-fields"
-    ), "heading slug"
+def _write_guide(tmp_path: pathlib.Path) -> pathlib.Path:
+    """Write the guide document used by the trace helper tests.
+
+    Returns
+    -------
+    pathlib.Path
+    """
     documentation = tmp_path / "docs"
     documentation.mkdir()
     guide = documentation / "guide.md"
@@ -155,16 +180,34 @@ def test_document_trace_helpers_resolve_anchors_tasks_and_tests(
         "# 4.1. Input and fields\n\nBody.\n\n[^1]: A footnote.\n",
         encoding="utf-8",
     )
-    anchors = document_trace.anchors(guide.read_text(encoding="utf-8"))
+    return guide
+
+
+def test_document_trace_resolves_anchors_citations_and_tasks(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Anchors, citations, roadmap tasks, and document reads work."""
+    slug = document_trace.heading_slug("4.1. Input and fields")
+    assert slug == "41-input-and-fields", "heading slug"
+    guide = _write_guide(tmp_path)
+    text = guide.read_text(encoding="utf-8")
+    anchors = document_trace.anchors(text)
     assert anchors == frozenset({"41-input-and-fields", "fn-1"}), "anchors"
-    assert document_trace.collect_citations(tmp_path) == frozenset({
+    citations = frozenset({
         "docs/guide.md#41-input-and-fields",
         "docs/guide.md#fn-1",
-    }), "citations"
+    })
+    assert document_trace.collect_citations(tmp_path) == citations, "citations"
     roadmap = "- [ ] 2.1.2. Do a task.\n- [x] 1.2.2. Do another.\n- [ ] prose\n"
-    assert document_trace.roadmap_task_ids(roadmap) == frozenset({"2.1.2", "1.2.2"}), (
-        "tasks"
-    )
+    expected_tasks = frozenset({"2.1.2", "1.2.2"})
+    assert document_trace.roadmap_task_ids(roadmap) == expected_tasks, "tasks"
+    expected_docs = {"docs/guide.md": text}
+    read_docs = document_trace.read_documents(tmp_path, ["docs/guide.md"])
+    assert read_docs == expected_docs, "documents"
+
+
+def test_document_trace_lists_contract_test_nodes(tmp_path: pathlib.Path) -> None:
+    """Contract test nodes come from test functions in test_contract modules."""
     tests = tmp_path / "tests"
     tests.mkdir()
     (tests / "test_contract_demo.py").write_text(
@@ -177,23 +220,21 @@ def test_document_trace_helpers_resolve_anchors_tasks_and_tests(
         "def test_ignored():\n    pass\n", encoding="utf-8"
     )
     nodes = document_trace.contract_test_node_ids(tmp_path)
-    assert nodes == frozenset({
+    expected_nodes = frozenset({
         "tests/test_contract_demo.py::test_one",
         "tests/test_contract_demo.py::test_two",
-    }), "contract test nodes"
-    assert document_trace.read_documents(tmp_path, ["docs/guide.md"]) == {
-        "docs/guide.md": guide.read_text(encoding="utf-8")
-    }, "documents"
+    })
+    assert nodes == expected_nodes, "contract test nodes"
+
+
+def test_document_trace_marked_block_handles_markers() -> None:
+    """Marked blocks are extracted, and absent or unclosed markers give None."""
     marked = f"before {START_MARKER} body {END_MARKER} after"
-    assert document_trace.marked_block(marked, START_MARKER, END_MARKER) == "body", (
-        "marked"
+    block = document_trace.marked_block(marked, START_MARKER, END_MARKER)
+    assert block == "body", "marked"
+    absent = document_trace.marked_block("no markers", START_MARKER, END_MARKER)
+    assert absent is None, "absent markers"
+    unclosed = document_trace.marked_block(
+        f"only {START_MARKER}", START_MARKER, END_MARKER
     )
-
-    assert (
-        document_trace.marked_block("no markers", START_MARKER, END_MARKER) is None
-    ), "absent markers"
-
-    assert (
-        document_trace.marked_block(f"only {START_MARKER}", START_MARKER, END_MARKER)
-        is None
-    ), "unclosed marker"
+    assert unclosed is None, "unclosed marker"

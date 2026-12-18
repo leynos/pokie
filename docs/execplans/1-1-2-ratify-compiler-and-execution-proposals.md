@@ -396,6 +396,21 @@ plan is edited in the same change. Counts compare against the merge base with
     1.1.1 the budget increase it needs (its plan still records 4,797 of 4,800
     net lines). Track B (EP-M3 to EP-M5) cannot start until 1.1.1 merges; the
     plan is therefore set to `BLOCKED (awaiting 1.1.1)` here.
+- [x] (2026-12-18) Hosted coverage repair for pull request #39.
+  - The first hosted `lint-test` run on `f4b2681` failed "Test and Measure
+    Coverage" at 96.06% against the 98.04% baseline (`+/-1.00` tolerance).
+    Reproduced locally with SlipCover under `CI=1`: 5,166 of 5,378 lines.
+  - Causes were counted assertion-message lines in multi-line `assert`
+    statements, `TYPE_CHECKING` import lines, and untested new branches.
+    Restructured the affected assertions and helpers, marked `TYPE_CHECKING`
+    blocks `# pragma: no cover` as `tests/test_test_dead_code.py` does, and
+    added boundary tests for decode failures, reader edge cases, the shape
+    search, escaped driver signals, the unknown-guard errors, and the
+    accepted-verdict scenario step.
+  - Local SlipCover under `CI=1` now reports 5,301 of 5,399 lines (98.18%);
+    `make test` passes with 428 passed and 3 xfailed. Local gates
+    `check-fmt`, `lint`, `typecheck`, `test`, `markdownlint`, `nixie`,
+    `validate`, `audit`, and `test-workflow-contracts` were rerun.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
@@ -515,6 +530,18 @@ plan is edited in the same change. Counts compare against the merge base with
   implementation continues under the user's instruction to complete or reach an
   intractable impasse. At EP-M2 end the inclusive count is 32 files and 5,728
   net lines, while the documented pathspec counts 23 files and 3,506 net lines.
+- Observation: the coverage ratchet fails when counted assertion-message lines
+  and `TYPE_CHECKING` imports are left uncovered. SlipCover treats each line of
+  a multi-line `assert cond, ("long message")` as executable and counts the
+  message lines uncovered whenever the assertion passes. Precomputing messages
+  in local variables, marking static `TYPE_CHECKING` blocks with
+  `# pragma: no cover`, and adding boundary tests raised the CI-profile rate
+  from 96.06% to 98.18%. Impact: later milestones should precompute messages
+  and cover error branches in new code.
+- Observation: the CI Hypothesis profile derandomizes, so the binding property's
+  `<` and `>` comparison lines were not consistently reached in the hosted run,
+  which lowered its measured coverage further. Adding explicit tests for the
+  ordering operators and unknown-guard errors removes that dependence.
 
 ## Decision log
 

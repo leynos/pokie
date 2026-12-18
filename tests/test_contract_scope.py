@@ -13,7 +13,7 @@ import pytest
 from contract_ratification.adapters import probe_runner, toml_register
 from job_corpus.adapters import process_runner
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     from job_corpus import model as corpus_model
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -159,11 +159,12 @@ def test_one_unit_keeps_all_annotations() -> None:
     _execute(module, _ONE_UNIT_SOURCE, "<one-unit>")
     annotations = typ.cast("dict[str, object]", module.__annotations__)
     why = f"one unit must keep every annotation: {annotations!r}"
-    assert annotations == {
+    expected_annotations = {
         "preamble_total": "int",
         "loop_value": "bytes",
         "section_total": "float",
-    }, why
+    }
+    assert annotations == expected_annotations, why
     for function_name, expected in (
         ("preamble_fn", {"value": "int", "return": "str"}),
         ("section_fn", {"value": "float", "return": "int"}),
@@ -197,9 +198,8 @@ def test_two_units_lose_preamble_annotations() -> None:
         "<section>",
     )
     function = split.__dict__["section_fn"]
-    assert function.__annotations__ == {"value": float, "return": int}, (
-        "a future import in one unit must not apply to a separate unit"
-    )
+    why = "a future import in one unit must not apply to a separate unit"
+    assert function.__annotations__ == {"value": float, "return": int}, why
 
 
 def test_module_level_rejects_function_statements() -> None:
@@ -220,9 +220,8 @@ def test_driver_names_are_writable_globals() -> None:
     module = _program_module()
     for name, value in _DRIVER_ASSIGNMENTS:
         _execute(module, f"{name} = {value}\n", "<preamble>")
-        assert module.__dict__[name] == value, (
-            f"{name} must be writable as a program global"
-        )
+        why = f"{name} must be writable as a program global"
+        assert module.__dict__[name] == value, why
 
 
 def _run_python(

@@ -9,7 +9,7 @@ import ast
 import re
 import typing as typ
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
     import pathlib
 

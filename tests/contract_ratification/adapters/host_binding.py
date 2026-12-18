@@ -4,7 +4,7 @@ import typing as typ
 
 from contract_ratification import ports
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
 
 _CHANGED = (
