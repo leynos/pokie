@@ -469,6 +469,10 @@ plan is edited in the same change. Counts compare against the merge base with
     ordering decisions by area and numeric identifier suffix. `escape_cell`
     now doubles backslashes before escaping pipes so cells containing
     backslashes survive table normalization.
+  - Follow-up strengthened the escaping property with an independent
+    expectation and explicit backslash-pipe and trailing-backslash examples,
+    and fixed table splitting to keep pipes immediately preceded by
+    backslashes inside one cell, matching GitHub's table parser.
 - [x] (2026-12-18) Address review architecture and property findings.
   - Moved probe stdout decoding into `adapters/probe_runner.py`, returning the
     domain `model.ProbeOutcome`; `policy.py` compares decoded text, and
