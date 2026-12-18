@@ -6,7 +6,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Conformance basis`, and `Verification plan` must be kept up to date as work
 proceeds.
 
-Status: IN PROGRESS
+Status: BLOCKED (awaiting 1.1.1)
 
 Roadmap item: `docs/roadmap.md` task 1.1.2, "Ratify the compiler and execution
 proposals against the corpus". It requires task 1.1.1.
@@ -344,7 +344,8 @@ plan is edited in the same change. Counts compare against the merge base with
     (including the duplication gate with 3 reasoned exceptions),
     `make test` (331 passed, 3 xfailed), `make markdownlint`, `make nixie`,
     `make validate`, and `make test-workflow-contracts`.
-- [ ] EP-M2 (Track A): host evidence, one commit per contract area.
+- [x] (2026-12-18) EP-M2 (Track A): host evidence, one commit per contract
+  area.
   - Control transfer complete (commit `fe1347c`): `control_model.py`,
     `host_control.py`, `test_contract_control.py`, `swallow_constructs.json`,
     and the `exit_status.py` probe. Host-control and model are 212 and 223
@@ -374,6 +375,27 @@ plan is edited in the same change. Counts compare against the merge base with
     annotations versus two-unit `__annotate__` overwrite, SCOPE-4
     module-level function statements, SCOPE-5 writable reserved globals, and
     SCOPE-7 `sys.argv` and `sys.path[0]` in child interpreters.
+  - EP-M2 end state: all 13 declared probes match their register expectations:
+    witnesses pass and controls differ as predicted. Every `probe:`, `test:`,
+    and `cite:` reference resolves. The repository register audits to verdict
+    `revise-evidence` with 12 findings: 7 unresolved `case:`/`obs:` references
+    to jobs that do not exist yet, and 5 pending owner verdicts. The
+    `test_repository_register_is_ratified` test remains a strict
+    `xfail(raises=AssertionError)`.
+  - Final budget measurement against `BASE` `3b351d5`: inclusive code is 32
+    Python files and 5,728 net lines (limits 32 files, 3,200 net lines); the
+    documented `tests/**/*.py` pathspec measures 23 files and 3,506 net lines
+    because it omits direct `tests/test_*.py` files. Corpus content 0 files
+    and 0 net lines; configuration and data 460 net lines; documentation 16
+    net lines. The net-line tolerance is breached and the file count is at its
+    limit; work continued under the owner's instruction to complete or reach
+    an intractable impasse.
+  - Task 1.1.1 is still incomplete when EP-M2 ends: its roadmap checkbox is
+    unticked, only one corpus job is merged, `docs/job-corpus.md` and
+    `docs/decision-register.md` are absent, and the owner has not granted
+    1.1.1 the budget increase it needs (its plan still records 4,797 of 4,800
+    net lines). Track B (EP-M3 to EP-M5) cannot start until 1.1.1 merges; the
+    plan is therefore set to `BLOCKED (awaiting 1.1.1)` here.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
@@ -491,8 +513,8 @@ plan is edited in the same change. Counts compare against the merge base with
   needing a model, a sketch, a test module, probes, and data. Impact: the
   breach is recorded for the owner; stopping would leave EP-M2 incomplete, so
   implementation continues under the user's instruction to complete or reach an
-  intractable impasse. The likely inclusive file count at EP-M2 end is about 38
-  files.
+  intractable impasse. At EP-M2 end the inclusive count is 32 files and 5,728
+  net lines, while the documented pathspec counts 23 files and 3,506 net lines.
 
 ## Decision log
 
@@ -607,6 +629,12 @@ plan is edited in the same change. Counts compare against the merge base with
   calls. Rationale: the two loaders intentionally share only `toml_values`
   helpers and their schemas diverge immediately after; extracting either
   fragment would couple the schemas. Date: 2026-12-17, at EP-M1.
+- Decision: keep scope host evidence as direct CPython tests with no port or
+  adapter, and run `test_program_argv_and_path` through the interpreter without
+  `-I` under an environment allowlist. Rationale: scope has no port in the
+  verification plan, and CPython's isolated mode replaces `sys.path[0]` with a
+  standard-library zip path, so it cannot witness SCOPE-7's path rule. Date:
+  2026-12-18, at EP-M2.
 
 ## Outcomes & retrospective
 
