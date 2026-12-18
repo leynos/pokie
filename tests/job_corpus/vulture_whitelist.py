@@ -14,11 +14,50 @@ consuming code lands, never added speculatively:
 """
 
 import conftest
+from contract_ratification import model as contract_model
+from contract_ratification import ports as contract_ports
+from contract_ratification.probes import stdin_owner as probe_stdin
 
 from job_corpus import model
 
 # pytest calls this hook by name, so no Python expression ever mentions it.
 _ = (conftest.pytest_configure,)
+
+# The ratification register's TOML strings reach these enum members through
+# `_member`, and a later document renderer reads the free-text fields.
+_ = (
+    contract_model.Disposition.DEFERRED,
+    contract_model.OwnerVerdict.REJECTED,
+    contract_model.Decision.rule,
+    contract_model.Decision.proposal,
+    contract_model.AreaVerdict.decided_in,
+    contract_model.AreaVerdict.exceptions,
+    contract_model.Counterexample.summary,
+)
+
+# The ports are structural types; probes and the loader implement their methods.
+_ = (
+    contract_ports.RegisterLoader,
+    contract_ports.RegisterLoader.load,
+    contract_ports.ProbeRunner,
+    contract_ports.LifecycleDriver,
+    probe_stdin.Guard.fileno,
+    probe_stdin.Guard.isatty,
+    probe_stdin.Guard.readlines,
+)
+
+# Lifecycle scripts are constructed from JSON keys, so Vulture cannot see the
+# failure-schedule fields named here.
+_ = (
+    contract_ports.LifecycleScript.input_fails_at,
+    contract_ports.LifecycleScript.broken_pipe_at,
+    contract_ports.LifecycleScript.predicate_fails_at,
+    contract_ports.LifecycleScript.guard_fails_at,
+    contract_ports.LifecycleScript.adapter_fails_at,
+    contract_ports.LifecycleScript.action_fails_at,
+    contract_ports.LifecycleScript.suppresses_at,
+    contract_ports.LifecycleScript.unwinds_at,
+)
 
 # Failure categories other than `NONE`, which the oracle tests name directly.
 _ = (

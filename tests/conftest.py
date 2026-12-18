@@ -5,6 +5,7 @@ Hypothesis deadline on a merely slow run. The default profile has no deadline;
 `ci` derandomizes, so a failure is reproducible from its seed.
 """
 
+import json
 import os
 import pathlib
 import shutil
@@ -12,11 +13,18 @@ import typing as typ
 
 import hypothesis
 import pytest
+from contract_ratification.adapters import (
+    probe_runner,
+    repository_evidence,
+    toml_register,
+)
 from job_corpus import model
 from job_corpus.adapters import process_runner, toml_jobs
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
+
+    from contract_ratification import model as contract_model
 
 hypothesis.settings.register_profile("default", deadline=None)
 hypothesis.settings.register_profile(
@@ -26,6 +34,20 @@ hypothesis.settings.load_profile("ci" if os.environ.get("CI") else "default")
 
 CORPUS_ROOT = pathlib.Path(__file__).resolve().parent / "job_corpus"
 """The corpus directory: job data, the reference oracle, and the alternatives."""
+
+REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[1]
+"""The checkout root, which fixture registers resolve against."""
+
+RATIFIED_REGISTER_RELATIVE = pathlib.PurePosixPath("tests/data/ratified_register.toml")
+"""The fixture register's path relative to the checkout root."""
+
+REGISTER_DEFECTS_PATH = REPOSITORY_ROOT / "tests/data/register_defects.json"
+"""The seeded-defect table path."""
+
+CONTRACT_REGISTER_RELATIVE = pathlib.PurePosixPath(
+    "tests/contract_ratification/register.toml"
+)
+"""The repository ratification register's path relative to the checkout root."""
 
 
 class AwkFacts(typ.NamedTuple):
@@ -107,6 +129,60 @@ def corpus_root() -> pathlib.Path:
         The directory the corpus loader reads jobs from.
     """
     return CORPUS_ROOT
+
+
+@pytest.fixture(scope="session")
+def ratified_register_text() -> str:
+    """Return the fixture register text, known to audit as `ratified`.
+
+    Returns
+    -------
+    str
+        The fixture register's TOML text.
+    """
+    return (REPOSITORY_ROOT / RATIFIED_REGISTER_RELATIVE).read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="session")
+def register_defect_rows() -> list[dict[str, str]]:
+    """Return each seeded mutation of the fixture and its expected finding.
+
+    Returns
+    -------
+    list[dict[str, str]]
+        The non-clean rows of `register_defects.json`.
+    """
+    defects = json.loads(REGISTER_DEFECTS_PATH.read_text(encoding="utf-8"))
+    return [row for row in defects if row["old"]]
+
+
+@pytest.fixture(scope="session")
+def contract_probe_register() -> contract_model.Register:
+    """Load the repository ratification register for probe tests.
+
+    Returns
+    -------
+    contract_model.Register
+    """
+    return toml_register.load_register_file(
+        REPOSITORY_ROOT / CONTRACT_REGISTER_RELATIVE, CONTRACT_REGISTER_RELATIVE
+    )
+
+
+@pytest.fixture(scope="session")
+def contract_live_outcomes(
+    contract_probe_register: contract_model.Register,
+) -> dict[str, contract_model.ProbeOutcome]:
+    """Run every declared register probe once and return its outcome.
+
+    Returns
+    -------
+    dict[str, contract_model.ProbeOutcome]
+    """
+    runner = probe_runner.CorpusProbeRunner(
+        process_runner.ProcessRunner(corpus_root=REPOSITORY_ROOT)
+    )
+    return repository_evidence.probe_outcomes(contract_probe_register.probes, runner)
 
 
 @pytest.fixture(scope="session")

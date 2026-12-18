@@ -1,0 +1,33 @@
+schema = 1
+
+verdicts = [
+  { area = "scope", owner_verdict = "accepted", decided_on = "2026-12-17", decided_in = "https://example.invalid/ratified", exceptions = [] },
+  { area = "input-ownership", owner_verdict = "accepted", decided_on = "2026-12-17", decided_in = "https://example.invalid/ratified", exceptions = [] },
+  { area = "control-transfer", owner_verdict = "accepted", decided_on = "2026-12-17", decided_in = "https://example.invalid/ratified", exceptions = [] },
+  { area = "binding-visibility", owner_verdict = "accepted", decided_on = "2026-12-17", decided_in = "https://example.invalid/ratified", exceptions = [] },
+  { area = "finalization", owner_verdict = "accepted", decided_on = "2026-12-17", decided_in = "https://example.invalid/ratified", exceptions = [] },
+]
+
+decisions = [
+  { id = "SCOPE-1", area = "scope", rule = "The program namespace is a module object installed as __main__.", disposition = "amended", proposal = "DES-3.1", documents = ["docs/pokie-design.md"], counterexamples = ["CX-01"], evidence = ["probe:PRB-SCOPE-MODULE", "probe:PRB-SCOPE-DICT"], discharged_by = ["2.1.2"] },
+  { id = "SCOPE-2", area = "scope", rule = "A program is one compilation unit.", disposition = "amended", proposal = "DES-3.1", documents = ["docs/pokie-design.md"], counterexamples = ["CX-02"], evidence = ["test:tests/test_contract_scope.py::test_one_unit_keeps_all_annotations"], discharged_by = ["2.1.2"] },
+  { id = "INPUT-1", area = "input-ownership", rule = "One driver-owned reader consumes input operands.", disposition = "ratified", proposal = "DES-4.1", documents = ["docs/pokie-design.md"], counterexamples = ["CX-03"], evidence = ["case:sample/row"], discharged_by = ["2.1.3"] },
+  { id = "CONTROL-1", area = "control-transfer", rule = "next and exit are static errors outside a rule action.", disposition = "ratified", proposal = "DES-4.3", documents = ["docs/pokie-design.md"], counterexamples = ["CX-05"], evidence = ["cite:docs/pokie-design.md#43-control-transfer"], discharged_by = ["2.1.1"] },
+  { id = "BIND-1", area = "binding-visibility", rule = "Candidate bindings stay private until pattern and guard succeed.", disposition = "ratified", proposal = "DES-5", documents = ["docs/pokie-design.md"], counterexamples = ["CX-01", "CX-17"], evidence = ["test:tests/test_contract_binding.py::test_binding_transaction_preserves_prior_state", "obs:OBS-08"], discharged_by = ["3.2.1"] },
+  { id = "FINAL-1", area = "finalization", rule = "end: runs once after EOF or pokie exit iff initialization succeeded.", disposition = "ratified", proposal = "DES-4.2", documents = ["docs/pokie-design.md"], counterexamples = [], evidence = ["probe:PRB-FINAL-EXIT-STATUS"], discharged_by = ["2.2.1"] },
+  { id = "FINAL-2", area = "finalization", rule = "A failure in end: gives status 1 and is not retried.", disposition = "ratified", proposal = "DES-4.2", documents = ["docs/pokie-design.md"], counterexamples = [], evidence = ["cite:docs/pokie-design.md#31-program-structure"], discharged_by = ["2.2.2"] },
+]
+
+counterexamples = [
+  { id = "CX-01", area = "scope", summary = "Fixture amendment counterexample for scope.", effect = "amends", evidence = ["probe:PRB-SCOPE-MODULE", "probe:PRB-SCOPE-DICT"] },
+  { id = "CX-02", area = "scope", summary = "Fixture amendment counterexample for compilation units.", effect = "amends", evidence = ["test:tests/test_contract_scope.py::test_one_unit_keeps_all_annotations"] },
+  { id = "CX-03", area = "input-ownership", summary = "Fixture counterexample for input ownership.", effect = "upholds", evidence = ["case:sample/row"] },
+  { id = "CX-05", area = "control-transfer", summary = "Fixture cite-only counterexample for control transfer.", effect = "clarifies", evidence = ["cite:docs/pokie-design.md#43-control-transfer"] },
+  { id = "CX-17", area = "binding-visibility", summary = "Native match with a false guard leaves its candidates bound.", effect = "upholds", evidence = ["test:tests/test_contract_binding.py::test_binding_transaction_preserves_prior_state"] },
+]
+
+probes = [
+  { id = "PRB-SCOPE-MODULE", role = "witness", script = "probes/main_module.py", args = ["registered"], stdin = "", expected = { stdout = "pickled\n", stdout_prefix = false, exit_status = 0 }, pairs_with = "" },
+  { id = "PRB-SCOPE-DICT", role = "control", script = "probes/main_module.py", args = ["dict"], stdin = "", expected = { stdout = "PicklingError\n", stdout_prefix = false, exit_status = 0 }, pairs_with = "PRB-SCOPE-MODULE" },
+  { id = "PRB-FINAL-EXIT-STATUS", role = "axiom", script = "probes/exit_status.py", args = ["rule-sysexit"], stdin = "", expected = { stdout = "", stdout_prefix = false, exit_status = 0 }, pairs_with = "" },
+]

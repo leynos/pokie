@@ -380,6 +380,32 @@ package = true
 members = ["tests/conftest.py", "tests/test_job_corpus_toml.py"]
 reason = "Both sites are one call to the loader's public API in different roles, with no shared logic to extract."
 
+# Three duplication families with the job loader, considered and kept: both
+# register loaders share the scalar coercion helpers in `toml_values` and walk
+# their own schemas. The shared text is either the import list, the TOML parse
+# boundary, or a call sequence into those shared helpers before constructing
+# different domain values. Nose reports the fragments by file, not name.
+[[tool.duplication_gate.allow]]
+members = [
+  "tests/job_corpus/adapters/toml_jobs.py",
+  "tests/contract_ratification/adapters/toml_register.py",
+]
+reason = "Both loaders import the shared toml_values helpers; re-exporting a lump would hide the dependency."
+
+[[tool.duplication_gate.allow]]
+members = [
+  "tests/job_corpus/adapters/toml_jobs.py",
+  "tests/contract_ratification/adapters/toml_register.py",
+]
+reason = "Both entry points parse TOML and seed a diagnostic location before applying their own schemas; extracting the shared parse error would couple the two schemas."
+
+[[tool.duplication_gate.allow]]
+members = [
+  "tests/job_corpus/adapters/toml_jobs.py",
+  "tests/contract_ratification/adapters/toml_register.py",
+]
+reason = "Both table loaders call _table, _no_unknown_keys and _all_required before building different domain records; there is no logic to extract."
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

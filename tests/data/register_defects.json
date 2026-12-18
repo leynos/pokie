@@ -1,0 +1,191 @@
+[
+  {
+    "name": "clean",
+    "kind": "",
+    "subject": "",
+    "old": "",
+    "new": ""
+  },
+  {
+    "name": "owner-verdict-pending",
+    "kind": "owner",
+    "subject": "control-transfer",
+    "old": "{ area = \"control-transfer\", owner_verdict = \"accepted\"",
+    "new": "{ area = \"control-transfer\", owner_verdict = \"pending\""
+  },
+  {
+    "name": "owner-verdict-rejected",
+    "kind": "owner",
+    "subject": "scope",
+    "old": "{ area = \"scope\", owner_verdict = \"accepted\"",
+    "new": "{ area = \"scope\", owner_verdict = \"rejected\""
+  },
+  {
+    "name": "missing-verdict",
+    "kind": "structure",
+    "subject": "finalization",
+    "old": "  { area = \"finalization\", owner_verdict = \"accepted\", decided_on = \"2026-12-17\", decided_in = \"https://example.invalid/ratified\", exceptions = [] },\n",
+    "new": ""
+  },
+  {
+    "name": "duplicate-verdict",
+    "kind": "structure",
+    "subject": "scope",
+    "old": "  { area = \"scope\", owner_verdict = \"accepted\", decided_on = \"2026-12-17\", decided_in = \"https://example.invalid/ratified\", exceptions = [] },\n",
+    "new": "  { area = \"scope\", owner_verdict = \"accepted\", decided_on = \"2026-12-17\", decided_in = \"https://example.invalid/ratified\", exceptions = [] },\n  { area = \"scope\", owner_verdict = \"accepted\", decided_on = \"2026-12-17\", decided_in = \"https://example.invalid/ratified\", exceptions = [] },\n"
+  },
+  {
+    "name": "verdict-for-no-area",
+    "kind": "structure",
+    "subject": "lexical",
+    "old": "verdicts = [\n",
+    "new": "verdicts = [\n  { area = \"lexical\", owner_verdict = \"accepted\", decided_on = \"2026-12-17\", decided_in = \"https://example.invalid/ratified\", exceptions = [] },\n"
+  },
+  {
+    "name": "area-with-no-decision",
+    "kind": "structure",
+    "subject": "finalization",
+    "old": "  { id = \"FINAL-1\", area = \"finalization\", rule = \"end: runs once after EOF or pokie exit iff initialization succeeded.\", disposition = \"ratified\", proposal = \"DES-4.2\", documents = [\"docs/pokie-design.md\"], counterexamples = [], evidence = [\"probe:PRB-FINAL-EXIT-STATUS\"], discharged_by = [\"2.2.1\"] },\n  { id = \"FINAL-2\", area = \"finalization\", rule = \"A failure in end: gives status 1 and is not retried.\", disposition = \"ratified\", proposal = \"DES-4.2\", documents = [\"docs/pokie-design.md\"], counterexamples = [], evidence = [\"cite:docs/pokie-design.md#31-program-structure\"], discharged_by = [\"2.2.2\"] },\n",
+    "new": ""
+  },
+  {
+    "name": "duplicate-decision-id",
+    "kind": "structure",
+    "subject": "SCOPE-1",
+    "old": "id = \"SCOPE-2\"",
+    "new": "id = \"SCOPE-1\""
+  },
+  {
+    "name": "decision-id-mismatch",
+    "kind": "structure",
+    "subject": "BIND-99",
+    "old": "id = \"SCOPE-2\"",
+    "new": "id = \"BIND-99\""
+  },
+  {
+    "name": "amended-without-counterexample",
+    "kind": "evidence",
+    "subject": "SCOPE-1",
+    "old": "counterexamples = [\"CX-01\"], evidence = [\"probe:PRB-SCOPE-MODULE\", \"probe:PRB-SCOPE-DICT\"]",
+    "new": "counterexamples = [], evidence = [\"probe:PRB-SCOPE-MODULE\", \"probe:PRB-SCOPE-DICT\"]"
+  },
+  {
+    "name": "unknown-counterexample",
+    "kind": "evidence",
+    "subject": "BIND-1",
+    "old": "counterexamples = [\"CX-01\", \"CX-17\"]",
+    "new": "counterexamples = [\"CX-01\", \"CX-17\", \"CX-99\"]"
+  },
+  {
+    "name": "uncited-counterexample",
+    "kind": "evidence",
+    "subject": "CX-04",
+    "old": "  { id = \"CX-17\", area = \"binding-visibility\", summary = \"Native match with a false guard leaves its candidates bound.\", effect = \"upholds\", evidence = [\"test:tests/test_contract_binding.py::test_binding_transaction_preserves_prior_state\"] },\n]",
+    "new": "  { id = \"CX-17\", area = \"binding-visibility\", summary = \"Native match with a false guard leaves its candidates bound.\", effect = \"upholds\", evidence = [\"test:tests/test_contract_binding.py::test_binding_transaction_preserves_prior_state\"] },\n  { id = \"CX-04\", area = \"finalization\", summary = \"Fixture uncited counterexample.\", effect = \"upholds\", evidence = [\"test:tests/test_contract_binding.py::test_binding_transaction_preserves_prior_state\"] },\n]"
+  },
+  {
+    "name": "duplicate-counterexample",
+    "kind": "structure",
+    "subject": "CX-03",
+    "old": "  { id = \"CX-03\", area = \"input-ownership\", summary = \"Fixture counterexample for input ownership.\", effect = \"upholds\", evidence = [\"case:sample/row\"] },\n",
+    "new": "  { id = \"CX-03\", area = \"input-ownership\", summary = \"Fixture counterexample for input ownership.\", effect = \"upholds\", evidence = [\"case:sample/row\"] },\n  { id = \"CX-03\", area = \"input-ownership\", summary = \"Fixture counterexample for input ownership.\", effect = \"upholds\", evidence = [\"case:sample/row\"] },\n"
+  },
+  {
+    "name": "counterexample-without-evidence",
+    "kind": "evidence",
+    "subject": "CX-03",
+    "old": "summary = \"Fixture counterexample for input ownership.\", effect = \"upholds\", evidence = [\"case:sample/row\"]",
+    "new": "summary = \"Fixture counterexample for input ownership.\", effect = \"upholds\", evidence = []"
+  },
+  {
+    "name": "cite-only-counterexample-amends",
+    "kind": "evidence",
+    "subject": "CX-05",
+    "old": "summary = \"Fixture cite-only counterexample for control transfer.\", effect = \"clarifies\"",
+    "new": "summary = \"Fixture cite-only counterexample for control transfer.\", effect = \"amends\""
+  },
+  {
+    "name": "falsifying-counterexample",
+    "kind": "falsification",
+    "subject": "CX-17",
+    "old": "summary = \"Native match with a false guard leaves its candidates bound.\", effect = \"upholds\"",
+    "new": "summary = \"Native match with a false guard leaves its candidates bound.\", effect = \"falsifies\""
+  },
+  {
+    "name": "decision-without-evidence",
+    "kind": "evidence",
+    "subject": "CONTROL-1",
+    "old": "id = \"CONTROL-1\", area = \"control-transfer\", rule = \"next and exit are static errors outside a rule action.\", disposition = \"ratified\", proposal = \"DES-4.3\", documents = [\"docs/pokie-design.md\"], counterexamples = [\"CX-05\"], evidence = [\"cite:docs/pokie-design.md#43-control-transfer\"]",
+    "new": "id = \"CONTROL-1\", area = \"control-transfer\", rule = \"next and exit are static errors outside a rule action.\", disposition = \"ratified\", proposal = \"DES-4.3\", documents = [\"docs/pokie-design.md\"], counterexamples = [\"CX-05\"], evidence = []"
+  },
+  {
+    "name": "unresolved-decision-reference",
+    "kind": "evidence",
+    "subject": "test:tests/test_contract_scope.py::test_missing",
+    "old": "id = \"SCOPE-2\", area = \"scope\", rule = \"A program is one compilation unit.\", disposition = \"amended\", proposal = \"DES-3.1\", documents = [\"docs/pokie-design.md\"], counterexamples = [\"CX-02\"], evidence = [\"test:tests/test_contract_scope.py::test_one_unit_keeps_all_annotations\"]",
+    "new": "id = \"SCOPE-2\", area = \"scope\", rule = \"A program is one compilation unit.\", disposition = \"amended\", proposal = \"DES-3.1\", documents = [\"docs/pokie-design.md\"], counterexamples = [\"CX-02\"], evidence = [\"test:tests/test_contract_scope.py::test_missing\"]"
+  },
+  {
+    "name": "unresolved-counterexample-reference",
+    "kind": "evidence",
+    "subject": "test:tests/test_contract_scope.py::test_missing_cx",
+    "old": "id = \"CX-02\", area = \"scope\", summary = \"Fixture amendment counterexample for compilation units.\", effect = \"amends\", evidence = [\"test:tests/test_contract_scope.py::test_one_unit_keeps_all_annotations\"]",
+    "new": "id = \"CX-02\", area = \"scope\", summary = \"Fixture amendment counterexample for compilation units.\", effect = \"amends\", evidence = [\"test:tests/test_contract_scope.py::test_missing_cx\"]"
+  },
+  {
+    "name": "unresolved-reference-without-kind",
+    "kind": "evidence",
+    "subject": "missing-reference-kind",
+    "old": "evidence = [\"cite:docs/pokie-design.md#31-program-structure\"]",
+    "new": "evidence = [\"missing-reference-kind\"]"
+  },
+  {
+    "name": "unknown-roadmap-task",
+    "kind": "evidence",
+    "subject": "9.9.9",
+    "old": "evidence = [\"probe:PRB-SCOPE-MODULE\", \"probe:PRB-SCOPE-DICT\"], discharged_by = [\"2.1.2\"]",
+    "new": "evidence = [\"probe:PRB-SCOPE-MODULE\", \"probe:PRB-SCOPE-DICT\"], discharged_by = [\"9.9.9\"]"
+  },
+  {
+    "name": "probe-without-outcome",
+    "kind": "evidence",
+    "subject": "PRB-ORPHAN",
+    "old": "  { id = \"PRB-FINAL-EXIT-STATUS\", role = \"axiom\", script = \"probes/exit_status.py\", args = [\"rule-sysexit\"], stdin = \"\", expected = { stdout = \"\", stdout_prefix = false, exit_status = 0 }, pairs_with = \"\" },\n]",
+    "new": "  { id = \"PRB-FINAL-EXIT-STATUS\", role = \"axiom\", script = \"probes/exit_status.py\", args = [\"rule-sysexit\"], stdin = \"\", expected = { stdout = \"\", stdout_prefix = false, exit_status = 0 }, pairs_with = \"\" },\n  { id = \"PRB-ORPHAN\", role = \"axiom\", script = \"probes/exit_status.py\", args = [\"orphan\"], stdin = \"\", expected = { stdout = \"\", stdout_prefix = false, exit_status = 0 }, pairs_with = \"\" },\n]"
+  },
+  {
+    "name": "axiom-outcome-differs",
+    "kind": "evidence",
+    "subject": "PRB-FINAL-EXIT-STATUS",
+    "old": "id = \"PRB-FINAL-EXIT-STATUS\", role = \"axiom\", script = \"probes/exit_status.py\", args = [\"rule-sysexit\"], stdin = \"\", expected = { stdout = \"\", stdout_prefix = false, exit_status = 0 }",
+    "new": "id = \"PRB-FINAL-EXIT-STATUS\", role = \"axiom\", script = \"probes/exit_status.py\", args = [\"rule-sysexit\"], stdin = \"\", expected = { stdout = \"\", stdout_prefix = false, exit_status = 1 }"
+  },
+  {
+    "name": "witness-outcome-differs",
+    "kind": "falsification",
+    "subject": "PRB-SCOPE-MODULE",
+    "old": "expected = { stdout = \"pickled\\n\", stdout_prefix = false, exit_status = 0 }",
+    "new": "expected = { stdout = \"different\\n\", stdout_prefix = false, exit_status = 0 }"
+  },
+  {
+    "name": "control-pairs-without-witness",
+    "kind": "evidence",
+    "subject": "PRB-FINAL-EXIT-STATUS",
+    "old": "id = \"PRB-FINAL-EXIT-STATUS\", role = \"axiom\"",
+    "new": "id = \"PRB-FINAL-EXIT-STATUS\", role = \"control\""
+  },
+  {
+    "name": "witness-without-control",
+    "kind": "evidence",
+    "subject": "PRB-SCOPE-MODULE",
+    "old": "id = \"PRB-SCOPE-DICT\", role = \"control\"",
+    "new": "id = \"PRB-SCOPE-DICT\", role = \"axiom\""
+  },
+  {
+    "name": "vacuous-control",
+    "kind": "evidence",
+    "subject": "PRB-SCOPE-DICT",
+    "old": "stdout = \"PicklingError\\n\"",
+    "new": "stdout = \"pickled\\n\""
+  }
+]

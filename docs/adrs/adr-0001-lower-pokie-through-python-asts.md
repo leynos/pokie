@@ -2,12 +2,14 @@
 
 ## Status
 
-Proposed. The drafting basis selects this direction; semantic and packaging
-evidence remain required before implementation ratification.
+Accepted (2026-12-17): lower a validated pokie IR to Python ASTs and execute
+through CPython. The project owner accepted this decision and the lowering
+constraints below; their contract-register verdicts remain pending until EP-M4
+records them.
 
 ## Date
 
-2026-10-09.
+2026-12-17.
 
 ## Context and problem statement
 
@@ -26,6 +28,23 @@ lowering, a Rust state machine, and RustPython execution.
 Implement the initial compiler in Python. Preserve pokie constructs in an
 explicit IR, lower validated IR to Python ASTs, and compile/execute through
 CPython. Python documents AST compilation into code objects.[^1]
+
+The 1.1.2 plan proposes these owner-accepted lowering constraints; their
+contract-register verdicts remain pending until EP-M4 records them:
+
+- SCOPE-1: the program namespace is a module object installed as
+  `sys.modules["__main__"]`, rather than a plain dictionary.
+- SCOPE-2: the program is one compilation unit, so one `from __future__`
+  import applies to every section and generated helper.
+- BIND-1: case bindings stay private until the pattern and guard succeed;
+  the lowering must not let Python's native `match` bind program names directly.
+- BIND-5: generator expressions and lambdas capture the record that was
+  current when they were created; lazily evaluated nested scopes reject
+  record-scoped names statically.
+- CONTROL-2: `next` and `exit` lower to compiler-owned signals deriving from
+  `BaseException`, not `Exception`, caught only by generated handlers.
+- CONTROL-3: a pending-signal record detects any suppression of those
+  signals at runtime.
 
 ## Consequences
 
