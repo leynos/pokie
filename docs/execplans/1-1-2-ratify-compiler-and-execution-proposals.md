@@ -441,14 +441,16 @@ plan is edited in the same change. Counts compare against the merge base with
     owner verdicts recorded in EP-M4, and Track B cannot start until task
     1.1.1 is complete. This addendum names the exact EP-M5 edits:
     - `docs/pokie-design.md`: set the status line to ratified v0.2 with its
-      date and update the §1 ratification paragraph; apply SCOPE-2 to SCOPE-4
-      and INPUT-6 in §3.1; CONTROL-1 in §3.2; INPUT-1 to INPUT-5, INPUT-7,
-      INPUT-8, and INPUT-10 in §4.1; SCOPE-1, SCOPE-7, FINAL-1 to FINAL-5, and
-      the flush order in §4.2; CONTROL-2 to CONTROL-6 in §4.3; BIND-1 to BIND-7
-      in §5; SCOPE-5 in §7; the CONTROL-3 runtime check, INPUT-5, and FINAL-6
-      in §9; evidence pointers for Table 2 in §10; the lifecycle-spanning
-      cleanup block and `exit STATUS` candidates in §11; and inline decision
-      identifiers.
+      date and update the §1 ratification paragraph; update the §2
+      execution-alternatives table's pipeline row to reflect ADR 0001's
+      accepted direction without claiming pending register verdicts are
+      ratified; apply SCOPE-2 to SCOPE-4 and INPUT-6 in §3.1; CONTROL-1 in
+      §3.2; INPUT-1 to INPUT-5, INPUT-7, INPUT-8, and INPUT-10 in §4.1;
+      SCOPE-1, SCOPE-7, FINAL-1 to FINAL-5, and the flush order in §4.2;
+      CONTROL-2 to CONTROL-6 in §4.3; BIND-1 to BIND-7 in §5; SCOPE-5 in §7;
+      the CONTROL-3 runtime check, INPUT-5, and FINAL-6 in §9; evidence
+      pointers for Table 2 in §10; the lifecycle-spanning cleanup block and
+      `exit STATUS` candidates in §11; and inline decision identifiers.
     - `docs/design-contracts.md`: update the status line; add §6 "Ratified
       semantic decisions" with the rendered index between markers and a
       caption; amend §4 Table 2's `-F` usage, no-input-program operands,
@@ -1981,6 +1983,9 @@ EP-M5 makes these changes:
 - `docs/pokie-design.md`:
   - Update the status line to ratified v0.2 with the date, and the §1
     paragraph on ratification.
+  - Update the §2 execution-alternatives table's pipeline row to reflect ADR
+    0001's accepted direction without claiming pending register verdicts are
+    ratified.
   - Amend §3.1 (SCOPE-2 to SCOPE-4, and INPUT-6), §3.2 (CONTROL-1), §4.1
     (INPUT-1 to INPUT-5, INPUT-7, INPUT-8, and INPUT-10), §4.2 (SCOPE-1,
     SCOPE-7, FINAL-1 to FINAL-5, and the flush order), §4.3 (CONTROL-2 to
