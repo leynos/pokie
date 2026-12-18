@@ -140,3 +140,41 @@ class BindingSemantics(typ.Protocol):
         Namespace
             The namespace after the first accepted case commits.
         """
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class RecordFailure:
+    """Where and why decoding an operand failed."""
+
+    operand: str
+    line: int
+    nr: int
+    message: str
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Records:
+    """The complete records delivered before EOF or a decoding failure."""
+
+    records: tuple[str, ...]
+    failure: RecordFailure | None = None
+
+
+class RecordSource(typ.Protocol):
+    """Decodes one operand's bytes and splits them into records."""
+
+    def records(self, data: bytes, encoding: str = "utf-8") -> Records:
+        """Decode and split one operand.
+
+        Parameters
+        ----------
+        data : bytes
+            The raw operand bytes.
+        encoding : str
+            The operand's strict decoding encoding.
+
+        Returns
+        -------
+        Records
+            The complete records and any decoding failure.
+        """
