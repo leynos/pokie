@@ -12,8 +12,6 @@ from contract_ratification.completeness import completeness_findings, finding
 if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
 
-    from job_corpus import model as corpus_model
-
 
 def _expectation(probe: model.Probe) -> tuple[str, bool, int]:
     """Return the observable outcome a probe expects.
@@ -25,7 +23,7 @@ def _expectation(probe: model.Probe) -> tuple[str, bool, int]:
     return (probe.expected_stdout, probe.expected_stdout_prefix, probe.expected_status)
 
 
-def _outcome_matches(probe: model.Probe, outcome: corpus_model.ObservedOutcome) -> bool:
+def _outcome_matches(probe: model.Probe, outcome: model.ProbeOutcome) -> bool:
     """Return whether an observed outcome satisfies a probe's expectation.
 
     Returns
@@ -34,10 +32,9 @@ def _outcome_matches(probe: model.Probe, outcome: corpus_model.ObservedOutcome) 
     """
     if outcome.timed_out or outcome.exit_status != probe.expected_status:
         return False
-    text = outcome.stdout.decode("utf-8", errors="replace")
     if probe.expected_stdout_prefix:
-        return text.startswith(probe.expected_stdout)
-    return text == probe.expected_stdout
+        return outcome.stdout.startswith(probe.expected_stdout)
+    return outcome.stdout == probe.expected_stdout
 
 
 def _outcome_findings(
@@ -226,6 +223,34 @@ def _merge_findings(
     )
 
 
+def conditions_for(
+    findings: cabc.Iterable[model.Finding], *, is_accepted: bool
+) -> model.VerdictConditions:
+    """Return the verdict conditions implied by findings and acceptance.
+
+    Parameters
+    ----------
+    findings : collections.abc.Iterable[model.Finding]
+        The audit findings.
+    is_accepted : bool
+        Whether every ratified area has an accepted owner verdict.
+
+    Returns
+    -------
+    model.VerdictConditions
+        The four precedence conditions.
+    """
+    kinds = {item.kind for item in findings}
+    return model.VerdictConditions(
+        has_falsification=model.FindingKind.FALSIFICATION in kinds,
+        has_evidence_defect=bool(
+            kinds & {model.FindingKind.STRUCTURE, model.FindingKind.EVIDENCE}
+        ),
+        has_pending_owner=model.FindingKind.OWNER in kinds,
+        is_accepted=is_accepted,
+    )
+
+
 def audit_register(
     register: model.Register, evidence: model.EvidenceIndex
 ) -> model.RatificationReport:
@@ -250,13 +275,5 @@ def audit_register(
         *_pairing_findings(register),
         *owner,
     ])
-    kinds = {item.kind for item in findings}
-    conditions = model.VerdictConditions(
-        has_falsification=model.FindingKind.FALSIFICATION in kinds,
-        has_evidence_defect=bool(
-            kinds & {model.FindingKind.STRUCTURE, model.FindingKind.EVIDENCE}
-        ),
-        has_pending_owner=model.FindingKind.OWNER in kinds,
-        is_accepted=is_accepted,
-    )
+    conditions = conditions_for(findings, is_accepted=is_accepted)
     return model.RatificationReport(derive_verdict(conditions), findings)

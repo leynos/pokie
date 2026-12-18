@@ -6,8 +6,6 @@ import typing as typ
 if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import pathlib
 
-    from job_corpus import model as corpus_model
-
     from contract_ratification import control_model, model
 
 
@@ -40,7 +38,7 @@ class RegisterLoader(typ.Protocol):
 class ProbeRunner(typ.Protocol):
     """Runs one declared subprocess probe and reports what it did."""
 
-    def run(self, probe: model.Probe) -> corpus_model.ObservedOutcome:
+    def run(self, probe: model.Probe) -> model.ProbeOutcome:
         """Run one probe.
 
         Parameters
@@ -50,8 +48,8 @@ class ProbeRunner(typ.Protocol):
 
         Returns
         -------
-        corpus_model.ObservedOutcome
-            The captured output, status, and timeout flag.
+        model.ProbeOutcome
+            The decoded output, status, and timeout flag.
         """
 
 

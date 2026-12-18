@@ -236,12 +236,18 @@ dynamic-execution builtins are forbidden. The boundary test
 counterexamples, and probes. `adapters/toml_register.py` loads it through the
 shared `tests/job_corpus/adapters/toml_values.py` scalar helpers.
 `adapters/probe_runner.py` runs declared probe scripts through the corpus
-`ProcessRunner`, and `adapters/repository_evidence.py` resolves probe, test,
-case, observation, and citation references. Fixtures and reference data live in
-`tests/data/`: `ratified_register.toml` and `render_register.toml` cover
-ratified and rendering cases, `register_defects.json` drives each seeded
-finding, `swallow_constructs.json` records control-transfer constructs, and
-`lifecycle_outcomes.json` is the table-driven finalization oracle.
+`ProcessRunner` and decodes stdout into the domain `model.ProbeOutcome`;
+`ports.ProbeRunner` therefore exposes no raw bytes or corpus outcome type.
+`adapters/document_trace.py` wraps document, test-module, and roadmap read or
+parse failures in `EvidenceFormatError`. `adapters/repository_evidence.py`
+provides `build_evidence` for precomputed probe outcomes and
+`collect_evidence_with_probes` when the declared probes should run. Fixtures
+and reference data live in `tests/data/`: `ratified_register.toml` and
+`render_register.toml` cover ratified and rendering cases,
+`register_defects.json` drives each seeded finding and the generated-register
+Hypothesis properties, `swallow_constructs.json` records control-transfer
+constructs, and `lifecycle_outcomes.json` is the table-driven finalization
+oracle.
 
 The three `[[tool.duplication_gate.allow]]` entries added for
 `tests/contract_ratification/adapters/toml_register.py` cover its shared

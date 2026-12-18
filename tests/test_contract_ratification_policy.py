@@ -6,7 +6,6 @@ the fixture register, which audits as `ratified` against a stub evidence
 index.
 """
 
-import json
 import pathlib
 
 import pytest
@@ -17,7 +16,6 @@ from contract_ratification.adapters import (
     repository_evidence,
     toml_register,
 )
-from job_corpus import model as corpus_model
 from job_corpus import ports
 from job_corpus.adapters import process_runner
 
@@ -30,24 +28,21 @@ REGISTER_RELATIVE = pathlib.PurePosixPath("tests/contract_ratification/register.
 FIXTURE_RELATIVE = pathlib.PurePosixPath("tests/data/ratified_register.toml")
 """The fixture register's path relative to the checkout root."""
 
-FIXTURE_TEXT = (REPOSITORY_ROOT / FIXTURE_RELATIVE).read_text(encoding="utf-8")
-"""The fixture register, known to audit as `ratified`."""
 
-DEFECTS: list[dict[str, str]] = json.loads(
-    (REPOSITORY_ROOT / "tests/data/register_defects.json").read_text(encoding="utf-8")
-)
-"""Each mutation of the fixture register and its single expected finding."""
-
-
-def fixture_register() -> model.Register:
+def fixture_register(text: str) -> model.Register:
     """Return the fixture register loaded under its repository-relative path.
+
+    Parameters
+    ----------
+    text : str
+        The fixture register's TOML text.
 
     Returns
     -------
     model.Register
         The register that audits as `ratified` against `stub_evidence`.
     """
-    return toml_register.load_register(FIXTURE_TEXT, FIXTURE_RELATIVE)
+    return toml_register.load_register(text, FIXTURE_RELATIVE)
 
 
 def stub_evidence(register: model.Register) -> model.EvidenceIndex:
@@ -68,9 +63,8 @@ def stub_evidence(register: model.Register) -> model.EvidenceIndex:
         The identifiers the fixture references, plus its probe outcomes.
     """
     outcomes = {
-        probe.id: corpus_model.ObservedOutcome(
-            stdout=probe.expected_stdout.encode("utf-8"),
-            stderr=b"",
+        probe.id: model.ProbeOutcome(
+            stdout=probe.expected_stdout,
             exit_status=probe.expected_status,
         )
         for probe in register.probes
@@ -94,64 +88,73 @@ def stub_evidence(register: model.Register) -> model.EvidenceIndex:
     )
 
 
-def mutated_register(row: dict[str, str]) -> tuple[model.Register, model.EvidenceIndex]:
+def mutated_register(
+    row: dict[str, str], text: str, clean: model.Register
+) -> tuple[model.Register, model.EvidenceIndex]:
     """Return the fixture register with one seeded defect and its stub index.
 
     Parameters
     ----------
     row : dict[str, str]
         One seeded-defect row, whose ``old`` text occurs once in the fixture.
+    text : str
+        The unmutated fixture register text.
+    clean : model.Register
+        The unmutated fixture register, whose probes define the stub index.
 
     Returns
     -------
     tuple[model.Register, model.EvidenceIndex]
         The mutated register and the stub evidence it is audited against.
     """
-    assert row["old"] in FIXTURE_TEXT, f"mutation must target the fixture: {row}"
-    text = FIXTURE_TEXT.replace(row["old"], row["new"], 1)
+    assert row["old"] in text, f"mutation must target the fixture: {row}"
+    mutated = text.replace(row["old"], row["new"], 1)
     return (
-        toml_register.load_register(text, FIXTURE_RELATIVE),
-        stub_evidence(fixture_register()),
+        toml_register.load_register(mutated, FIXTURE_RELATIVE),
+        stub_evidence(clean),
     )
 
 
-def test_the_fixture_register_audits_as_ratified() -> None:
+def test_the_fixture_register_audits_as_ratified(
+    ratified_register_text: str,
+) -> None:
     """The fixture's clean rows are the table's control: no findings at all."""
-    register = fixture_register()
+    register = fixture_register(ratified_register_text)
     report = policy.audit_register(register, stub_evidence(register))
     why = f"the clean fixture must audit clean, got {report.findings}"
     assert report.verdict is model.RatificationVerdict.RATIFIED, why
     assert not report.findings, why
 
 
-@pytest.mark.parametrize(
-    "row",
-    [pytest.param(row, id=row["name"]) for row in DEFECTS if row["old"]],
-)
 def test_each_seeded_defect_yields_exactly_one_finding(
-    row: dict[str, str],
+    ratified_register_text: str, register_defect_rows: list[dict[str, str]]
 ) -> None:
     """Every seeded defect produces exactly one finding naming its subject."""
-    register, evidence = mutated_register(row)
-    report = policy.audit_register(register, evidence)
-    why = f"{row['name']}: findings were {report.findings}"
-    assert len(report.findings) == 1, why
-    (found,) = report.findings
-    assert (found.kind.value, found.subject) == (row["kind"], row["subject"]), why
+    clean = fixture_register(ratified_register_text)
+    for row in register_defect_rows:
+        register, evidence = mutated_register(row, ratified_register_text, clean)
+        report = policy.audit_register(register, evidence)
+        why = f"{row['name']}: findings were {report.findings}"
+        assert len(report.findings) == 1, why
+        (found,) = report.findings
+        assert (found.kind.value, found.subject) == (row["kind"], row["subject"]), why
 
 
-def test_every_seeded_defect_kind_and_finding_kind_is_covered() -> None:
+def test_every_seeded_defect_kind_and_finding_kind_is_covered(
+    ratified_register_text: str, register_defect_rows: list[dict[str, str]]
+) -> None:
     """The table covers every finding kind and every seeded defect kind."""
-    table_kinds = {row["kind"] for row in DEFECTS if row["old"]}
+    table_kinds = {row["kind"] for row in register_defect_rows}
     why = f"the table must seed every finding kind, got {sorted(table_kinds)}"
     assert table_kinds == {kind.value for kind in model.FindingKind}, why
-    register = fixture_register()
+    register = fixture_register(ratified_register_text)
     evidence = stub_evidence(register)
     observed = {
         finding.kind.value
-        for row in DEFECTS
-        if row["old"]
-        for finding in policy.audit_register(*mutated_register(row)).findings
+        for row in register_defect_rows
+        for finding in policy.audit_register(
+            *mutated_register(row, ratified_register_text, register)
+        ).findings
     }
     assert observed == table_kinds, why
     verdict = policy.audit_register(register, evidence).verdict
@@ -266,9 +269,11 @@ def test_the_repository_register_loads_with_pending_verdicts() -> None:
         ),
     ],
 )
-def test_the_loader_rejects_malformed_registers(old: str, new: str, key: str) -> None:
+def test_the_loader_rejects_malformed_registers(
+    ratified_register_text: str, old: str, new: str, key: str
+) -> None:
     """A malformed register names its relative path and dotted key."""
-    text = FIXTURE_TEXT.replace(old, new, 1)
+    text = ratified_register_text.replace(old, new, 1)
     with pytest.raises(ports.EvidenceFormatError) as raised:
         toml_register.load_register(text, FIXTURE_RELATIVE)
     why = f"{old!r} -> {new!r} must report key {key!r}"
@@ -287,9 +292,11 @@ def test_a_register_that_cannot_be_read_is_reported(tmp_path: pathlib.Path) -> N
     assert raised.value.path == FIXTURE_RELATIVE, "path must remain relative"
 
 
-def test_missing_decision_mentions_are_reported() -> None:
+def test_missing_decision_mentions_are_reported(
+    ratified_register_text: str,
+) -> None:
     """A decision id absent from all its documents is named."""
-    register = fixture_register()
+    register = fixture_register(ratified_register_text)
     documents = {
         document: ""
         for decision in register.decisions
@@ -300,9 +307,11 @@ def test_missing_decision_mentions_are_reported() -> None:
     assert missing == tuple(decision.id for decision in register.decisions), why
 
 
-def test_missing_decision_mentions_are_limited_to_declared_documents() -> None:
+def test_missing_decision_mentions_are_limited_to_declared_documents(
+    ratified_register_text: str,
+) -> None:
     """An id in another document does not discharge a decision's own list."""
-    register = fixture_register()
+    register = fixture_register(ratified_register_text)
     documents = {
         "docs/other.md": "\n".join(decision.id for decision in register.decisions)
     }
@@ -345,7 +354,7 @@ def test_repository_register_is_ratified() -> None:
     runner = probe_runner.CorpusProbeRunner(
         process_runner.ProcessRunner(corpus_root=REPOSITORY_ROOT)
     )
-    evidence = repository_evidence.repository_evidence(
+    evidence = repository_evidence.collect_evidence_with_probes(
         REPOSITORY_ROOT, register, runner
     )
     report = policy.audit_register(register, evidence)

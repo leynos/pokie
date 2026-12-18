@@ -27,9 +27,7 @@ _ = (conftest.pytest_configure,)
 # `_member`, and a later document renderer reads the free-text fields.
 _ = (
     contract_model.Disposition.DEFERRED,
-    contract_model.Effect.AMENDS,
     contract_model.OwnerVerdict.REJECTED,
-    contract_model.ProbeRole.AXIOM,
     contract_model.Decision.rule,
     contract_model.Decision.proposal,
     contract_model.AreaVerdict.decided_in,

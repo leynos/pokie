@@ -6,12 +6,14 @@ resolve against.
 """
 
 import ast
+import pathlib
 import re
 import typing as typ
 
+from job_corpus.ports import EvidenceFormatError
+
 if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
-    import pathlib
 
     from contract_ratification import model
 
@@ -85,6 +87,32 @@ def citation_targets(document: str, markdown: str) -> frozenset[str]:
     return frozenset(f"{document}#{anchor}" for anchor in anchors(markdown))
 
 
+def _read_document(path: pathlib.Path, relative: pathlib.PurePosixPath) -> str:
+    """Read one document and report failures with its repository path.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The document to read.
+    relative : pathlib.PurePosixPath
+        The document's repository-relative path.
+
+    Returns
+    -------
+    str
+
+    Raises
+    ------
+    EvidenceFormatError
+        If the document cannot be read or decoded.
+    """
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        message = f"cannot read document: {error}"
+        raise EvidenceFormatError(message, path=relative, key="") from error
+
+
 def collect_citations(repository_root: pathlib.Path) -> frozenset[str]:
     """Collect citation targets for every Markdown document under ``docs``.
 
@@ -97,11 +125,25 @@ def collect_citations(repository_root: pathlib.Path) -> frozenset[str]:
     -------
     frozenset[str]
         ``PATH#ANCHOR`` targets using repository-relative POSIX paths.
+
+    Raises
+    ------
+    EvidenceFormatError
+        If the ``docs`` tree cannot be listed or a document cannot be read or
+        decoded.
     """
     targets: set[str] = set()
-    for path in sorted((repository_root / "docs").rglob("*.md")):
+    try:
+        paths = sorted((repository_root / "docs").rglob("*.md"))
+    except OSError as error:
+        message = f"cannot list documents: {error}"
+        raise EvidenceFormatError(
+            message, path=pathlib.PurePosixPath("docs"), key=""
+        ) from error
+    for path in paths:
         relative = path.relative_to(repository_root).as_posix()
-        targets.update(citation_targets(relative, path.read_text(encoding="utf-8")))
+        text = _read_document(path, pathlib.PurePosixPath(relative))
+        targets.update(citation_targets(relative, text))
     return frozenset(targets)
 
 
@@ -164,13 +206,31 @@ def contract_test_node_ids(repository_root: pathlib.Path) -> frozenset[str]:
     frozenset[str]
         ``tests/test_contract_*.py::test_name`` identifiers for top-level
         test functions, without executing the modules.
+
+    Raises
+    ------
+    EvidenceFormatError
+        If the ``tests`` directory cannot be listed, a test module cannot be
+        read or decoded, or a test module is not valid Python syntax.
     """
     nodes: set[str] = set()
-    for path in sorted((repository_root / "tests").glob("test_contract_*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        relative = path.relative_to(repository_root).as_posix()
+    try:
+        paths = sorted((repository_root / "tests").glob("test_contract_*.py"))
+    except OSError as error:
+        message = f"cannot list tests: {error}"
+        raise EvidenceFormatError(
+            message, path=pathlib.PurePosixPath("tests"), key=""
+        ) from error
+    for path in paths:
+        relative = pathlib.PurePosixPath(path.relative_to(repository_root).as_posix())
+        text = _read_document(path, relative)
+        try:
+            tree = ast.parse(text)
+        except (SyntaxError, ValueError) as error:
+            message = f"cannot parse test module: {error}"
+            raise EvidenceFormatError(message, path=relative, key="") from error
         nodes.update(
-            f"{relative}::{node.name}"
+            f"{relative.as_posix()}::{node.name}"
             for node in tree.body
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and node.name.startswith("test_")
@@ -182,6 +242,8 @@ def read_documents(
     repository_root: pathlib.Path, documents: cabc.Iterable[str]
 ) -> dict[str, str]:
     """Read named documents into a mapping of path to text.
+
+    Failures surface as `EvidenceFormatError` naming the document's path.
 
     Parameters
     ----------
@@ -195,7 +257,9 @@ def read_documents(
     dict[str, str]
     """
     return {
-        document: (repository_root / document).read_text(encoding="utf-8")
+        document: _read_document(
+            repository_root / document, pathlib.PurePosixPath(document)
+        )
         for document in documents
     }
 

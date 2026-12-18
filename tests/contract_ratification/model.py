@@ -14,8 +14,6 @@ if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
     import pathlib
 
-    from job_corpus import model as corpus_model
-
 
 class ContractArea(enum.StrEnum):
     """The contract areas 1.1.2 ratifies, plus routed lexical items.
@@ -176,14 +174,24 @@ class Register:
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
+class ProbeOutcome:
+    """A probe's decoded, domain-facing result."""
+
+    stdout: str
+    exit_status: int
+    timed_out: bool = False
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
 class EvidenceIndex:
     """The resolvable identifiers an adapter collects from the repository.
 
-    Every field is a set of identifiers, so policy can resolve a reference
-    without touching the filesystem or starting a process.
+    Every field is a set of identifiers or decoded outcomes, so policy can
+    resolve references and compare output without touching bytes, files, or
+    processes.
     """
 
-    probe_outcomes: cabc.Mapping[str, corpus_model.ObservedOutcome]
+    probe_outcomes: cabc.Mapping[str, ProbeOutcome]
     cases: frozenset[str]
     observations: frozenset[str]
     tests: frozenset[str]

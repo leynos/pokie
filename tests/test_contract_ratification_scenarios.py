@@ -75,7 +75,7 @@ def audit_repository(contract_scenario: ScenarioState) -> None:
     runner = probe_runner.CorpusProbeRunner(
         process_runner.ProcessRunner(corpus_root=REPOSITORY_ROOT)
     )
-    evidence = repository_evidence.repository_evidence(
+    evidence = repository_evidence.collect_evidence_with_probes(
         REPOSITORY_ROOT, register, runner
     )
     contract_scenario.evidence = evidence
@@ -113,9 +113,11 @@ def every_area_is_accepted(contract_scenario: ScenarioState) -> None:
 
 
 @given("a register that audits as ratified")
-def ratified_fixture(contract_scenario: ScenarioState) -> None:
+def ratified_fixture(
+    contract_scenario: ScenarioState, ratified_register_text: str
+) -> None:
     """Load the fixture register and assert its clean audit."""
-    register = fixture_register()
+    register = fixture_register(ratified_register_text)
     evidence = stub_evidence(register)
     report = policy.audit_register(register, evidence)
     why = f"the fixture must audit as ratified: {report.findings}"
@@ -222,7 +224,9 @@ def exactly_one_finding_names(contract_scenario: ScenarioState, subject: str) ->
     assert len(named) == 1, why
 
 
-def test_every_area_is_accepted_passes_for_an_accepted_register() -> None:
+def test_every_area_is_accepted_passes_for_an_accepted_register(
+    ratified_register_text: str,
+) -> None:
     """The ratification step passes when every area has an accepted verdict."""
-    state = ScenarioState(register=fixture_register())
+    state = ScenarioState(register=fixture_register(ratified_register_text))
     every_area_is_accepted(state)

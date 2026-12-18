@@ -9,10 +9,10 @@ import typing as typ
 
 from job_corpus import model as corpus_model
 
+from contract_ratification import model
+
 if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     from job_corpus.adapters import process_runner
-
-    from contract_ratification import model
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -28,8 +28,11 @@ class CorpusProbeRunner:
 
     runner: process_runner.ProcessRunner
 
-    def run(self, probe: model.Probe) -> corpus_model.ObservedOutcome:
-        """Run one declared probe and return its observed outcome.
+    def run(self, probe: model.Probe) -> model.ProbeOutcome:
+        """Run one declared probe and return its decoded outcome.
+
+        Invalid UTF-8 bytes in captured output become the Unicode replacement
+        character, keeping the domain independent of raw process bytes.
 
         Parameters
         ----------
@@ -38,8 +41,8 @@ class CorpusProbeRunner:
 
         Returns
         -------
-        corpus_model.ObservedOutcome
-            The captured output, exit status, and timeout flag.
+        model.ProbeOutcome
+            The decoded output, exit status, and timeout flag.
         """
         implementation = corpus_model.ScriptImplementation(
             kind=corpus_model.ScriptKind.REFERENCE,
@@ -58,4 +61,9 @@ class CorpusProbeRunner:
             ),
             earliest_task="1.1.2",
         )
-        return self.runner.run(implementation, case)
+        observed = self.runner.run(implementation, case)
+        return model.ProbeOutcome(
+            stdout=observed.stdout.decode("utf-8", errors="replace"),
+            exit_status=observed.exit_status,
+            timed_out=observed.timed_out,
+        )
