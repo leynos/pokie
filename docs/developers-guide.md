@@ -215,9 +215,11 @@ injectable seam, and rendering runs nothing.
 
 The contract ratification harness lives under `tests/contract_ratification/`.
 Its domain modules are `model.py`, `policy.py`, `render.py`, `completeness.py`,
-`control_model.py`, `records_model.py`, and `ports.py`. The `adapters/` package
-holds the TOML register loader (`toml_register.py`), repository evidence
-collection (`repository_evidence.py`), document tracing (`document_trace.py`),
+`control_model.py`, `records_model.py`, and `ports.py`. `render.py` projects
+register decisions into ordered domain rows without table syntax. The
+`adapters/` package holds the TOML register loader (`toml_register.py`),
+repository evidence collection (`repository_evidence.py`), document tracing
+(`document_trace.py`), index rendering and comparison (`decision_index.py`),
 the probe runner (`probe_runner.py`), and the host-evidence adapters
 (`host_control.py`, `host_binding.py`, `host_reader.py`, and
 `host_lifecycle.py`). The `probes/` directory holds the executable probes cited

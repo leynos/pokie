@@ -6,7 +6,8 @@ import typing as typ
 
 import pytest
 from contract_ratification import model, render
-from contract_ratification.adapters import document_trace, toml_register
+from contract_ratification.adapters import decision_index, document_trace, toml_register
+from contract_ratification.adapters.decision_index import END_MARKER, START_MARKER
 
 if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     from syrupy.assertion import SnapshotAssertion
@@ -25,12 +26,6 @@ RENDER_REGISTER = toml_register.load_register(
 
 REGISTER_RELATIVE = pathlib.PurePosixPath("tests/contract_ratification/register.toml")
 """The repository register's path relative to the checkout root."""
-
-START_MARKER = "<!-- ratified-contracts:start -->"
-"""The opening marker of the ratified decision index."""
-
-END_MARKER = "<!-- ratified-contracts:end -->"
-"""The closing marker of the ratified decision index."""
 
 
 def marked_document(rendered: str) -> str:
@@ -55,8 +50,14 @@ def marked_document(rendered: str) -> str:
 
 def test_the_renderer_escapes_pipes_and_orders_identifiers() -> None:
     """Pipes are escaped; identifiers are backticked and numerically ordered."""
-    rendered = render.render_decision_index(RENDER_REGISTER)
-    rows = render.normalize_table(rendered)
+    domain_rows = render.decision_index_rows(RENDER_REGISTER)
+    domain_ids = [row.identifier for row in domain_rows]
+    expected_ids = ["SCOPE-1", "INPUT-1", "CONTROL-2", "CONTROL-10"]
+    assert domain_ids == expected_ids, "domain rows order identifiers"
+    assert domain_rows[1].owner_verdict is None, "an area without verdict has no owner"
+    assert domain_rows[1].decided_on is None, "an area without verdict has no date"
+    rendered = decision_index.render_decision_index(RENDER_REGISTER)
+    rows = decision_index.normalize_table(rendered)
     identifiers = [row[0] for row in rows[1:]]
     expected = ["`SCOPE-1`", "`INPUT-1`", "`CONTROL-2`", "`CONTROL-10`"]
     assert identifiers == expected, "areas order rows and suffixes sort numerically"
@@ -70,7 +71,8 @@ def test_the_renderer_escapes_pipes_and_orders_identifiers() -> None:
 
 def test_render_decision_index_snapshot(snapshot: SnapshotAssertion) -> None:
     """The fixture register's rendered index is stable."""
-    assert render.render_decision_index(RENDER_REGISTER) == snapshot, "snapshot"
+    rendered = decision_index.render_decision_index(RENDER_REGISTER)
+    assert rendered == snapshot, "snapshot"
 
 
 def test_normalize_table_trims_cells_and_ignores_separators() -> None:
@@ -78,22 +80,22 @@ def test_normalize_table_trims_cells_and_ignores_separators() -> None:
     text = "prose\n| A | B |\n| :--- | ---: |\n|  `x\\|y`  | z |\n| tail\\\n"
     expected = (("A", "B"), ("`x\\|y`", "z"), ("tail\\",))
     why = "prose lines are skipped and trailing backslashes survive"
-    assert render.normalize_table(text) == expected, why
+    assert decision_index.normalize_table(text) == expected, why
 
 
 def test_index_comparison_detects_a_deleted_row_or_changed_disposition() -> None:
     """INV-DOC-1's red step: deleting a row and changing a disposition both fail."""
-    rendered = render.render_decision_index(RENDER_REGISTER)
+    rendered = decision_index.render_decision_index(RENDER_REGISTER)
     document = marked_document(rendered)
-    block = document_trace.marked_block(document, START_MARKER, END_MARKER)
-    assert block is not None, "the synthetic document must hold the index"
-    assert render.index_matches(RENDER_REGISTER, block), "the clean index matches"
+    why = "the clean index matches"
+    assert decision_index.index_matches(RENDER_REGISTER, document), why
+    why = "a document without markers cannot match"
+    assert not decision_index.index_matches(RENDER_REGISTER, "no markers"), why
 
     lines = [line for line in document.splitlines() if "`SCOPE-1`" not in line]
-    deleted = document_trace.marked_block("\n".join(lines), START_MARKER, END_MARKER)
-    assert deleted is not None, "the deleted document must hold the markers"
+    deleted_document = "\n".join(lines)
     why = "deleting one index row must fail the comparison"
-    assert not render.index_matches(RENDER_REGISTER, deleted), why
+    assert not decision_index.index_matches(RENDER_REGISTER, deleted_document), why
 
     changed_register = dataclasses.replace(
         RENDER_REGISTER,
@@ -105,7 +107,7 @@ def test_index_comparison_detects_a_deleted_row_or_changed_disposition() -> None
         ),
     )
     why = "changing one disposition must fail the comparison"
-    assert not render.index_matches(changed_register, block), why
+    assert not decision_index.index_matches(changed_register, document), why
 
 
 def _repository_documents(register: model.Register) -> dict[str, str]:
@@ -126,17 +128,14 @@ def _repository_documents(register: model.Register) -> dict[str, str]:
     )
 
 
-def _contracts_index_block() -> str | None:
-    """Return the marked decision index block in docs/design-contracts.md.
+def _contracts_document() -> str:
+    """Return the design-contracts document text.
 
     Returns
     -------
-    str | None
+    str
     """
-    contracts = (REPOSITORY_ROOT / "docs/design-contracts.md").read_text(
-        encoding="utf-8"
-    )
-    return document_trace.marked_block(contracts, START_MARKER, END_MARKER)
+    return (REPOSITORY_ROOT / "docs/design-contracts.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.xfail(
@@ -152,10 +151,13 @@ def test_contract_index_matches_register() -> None:
     missing = document_trace.missing_decision_mentions(
         register, _repository_documents(register)
     )
-    block = _contracts_index_block()
-    matches = block is not None and render.index_matches(register, block)
+    contracts = _contracts_document()
+    block = document_trace.marked_block(contracts, START_MARKER, END_MARKER)
+    matches = decision_index.index_matches(register, contracts)
     marker_why = "docs/design-contracts.md must hold the ratified-contracts markers"
-    match_why = "the marked index must equal render_decision_index(register)"
+    match_why = (
+        "the marked index must equal decision_index.render_decision_index(register)"
+    )
     why = match_why if block is not None else marker_why
     reasons = []
     if missing:
