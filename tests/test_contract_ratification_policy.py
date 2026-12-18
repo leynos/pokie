@@ -221,7 +221,10 @@ def test_each_precedence_condition_alone_changes_the_verdict(index: int) -> None
     changed = [
         row
         for row in CONDITIONS
-        if expected_verdict(row) != expected_verdict(flipped_condition(row, index))
+        if policy.derive_verdict(model.VerdictConditions(*row)).value
+        != policy.derive_verdict(
+            model.VerdictConditions(*flipped_condition(row, index))
+        ).value
     ]
     why = f"condition {index} must be load-bearing in some row"
     assert changed, why
