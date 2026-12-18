@@ -5,7 +5,8 @@ The interpreter is not implemented. Begin with the
 [technical design](pokie-design.md), `docs/pokie-design.md`, the
 [design contracts](design-contracts.md), `docs/design-contracts.md`, and the
 [repository layout](repository-layout.md), `docs/repository-layout.md`. The
-[contents](contents.md) indexes proposed decision records and the roadmap.
+[contents](contents.md) indexes accepted and proposed decision records and the
+roadmap.
 
 ## Design and interface maintenance
 
