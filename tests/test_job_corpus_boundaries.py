@@ -25,6 +25,7 @@ CONTRACT_DOMAIN_MODULES = (
     "completeness",
     "control_model",
     "ports",
+    "records_model",
 )
 CONTRACT_ROOT = pathlib.Path(__file__).resolve().parent / "contract_ratification"
 FORBIDDEN = {"tomllib", "subprocess", "os", "io", "sys", "shutil", "tempfile"}

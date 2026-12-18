@@ -353,6 +353,12 @@ plan is edited in the same change. Counts compare against the merge base with
     `host_binding.py` (226 lines), `test_contract_binding.py` (351 lines).
     Budget breach recorded in `Surprises & discoveries`; work continues per
     the owner's instruction to complete implementation.
+  - Input ownership complete (commit checkpoint): `records_model.py` (126
+    lines), `host_reader.py` (228 lines), `test_contract_input.py` (188 lines),
+    and the `stdin_owner.py` probe. Four probes' outputs were checked directly.
+    Observed note: `PerRecordDecode` returns a decode failure for UTF-16 and
+    keeps the BOM under `utf-8-sig` only because it splits raw bytes; the
+    rejected control is kept.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
@@ -452,15 +458,15 @@ plan is edited in the same change. Counts compare against the merge base with
   owner can see the gap, and EP-M2 aims to fit the documented command's measure
   and minimize the inclusive count.
 - Observation: the code tolerance is already breached after two of five
-  EP-M2 areas. Including the untracked binding files, the inclusive count is
-  23 files and about 4,206 net Python lines, against limits of 32 files and
-  3,200 net lines. The documented pathspec alone is about 2,568 net lines in
-  17 files. Three more areas (input, finalization, scope) are still to come,
-  each needing a model, a sketch, a test module, probes, and data. Impact: the
-  breach is recorded for the owner; stopping would leave EP-M2 incomplete,
-  so implementation continues under the user's instruction to complete or
-  reach an intractable impasse. The likely inclusive file count at EP-M2 end
-  is about 38 files.
+  EP-M2 areas. Including the untracked binding files, the inclusive count is 23
+  files and about 4,206 net Python lines, against limits of 32 files and 3,200
+  net lines. The documented pathspec alone is about 2,568 net lines in 17
+  files. Three more areas (input, finalization, scope) are still to come, each
+  needing a model, a sketch, a test module, probes, and data. Impact: the
+  breach is recorded for the owner; stopping would leave EP-M2 incomplete, so
+  implementation continues under the user's instruction to complete or reach an
+  intractable impasse. The likely inclusive file count at EP-M2 end is about 38
+  files.
 
 ## Decision log
 

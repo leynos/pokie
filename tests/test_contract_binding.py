@@ -251,7 +251,7 @@ def _failing_cases(
     """
     seen: list[tuple[ports.BindingCase, ...]] = []
 
-    @hyp.settings(database=None, report_multiple_bugs=False)
+    @hyp.settings(database=None, report_multiple_bugs=False, derandomize=True)
     @hyp.given(prior=PRIOR, subject=SUBJECTS, cases=CASES)
     def property_(
         prior: dict[str, object],

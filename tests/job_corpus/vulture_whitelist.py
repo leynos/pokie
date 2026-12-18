@@ -16,6 +16,7 @@ consuming code lands, never added speculatively:
 import conftest
 from contract_ratification import model as contract_model
 from contract_ratification import ports as contract_ports
+from contract_ratification.probes import stdin_owner as probe_stdin
 
 from job_corpus import model
 
@@ -41,6 +42,9 @@ _ = (
     contract_ports.RegisterLoader,
     contract_ports.RegisterLoader.load,
     contract_ports.ProbeRunner,
+    probe_stdin.Guard.fileno,
+    probe_stdin.Guard.isatty,
+    probe_stdin.Guard.readlines,
 )
 
 # Failure categories other than `NONE`, which the oracle tests name directly.
