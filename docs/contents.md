@@ -14,10 +14,13 @@ set.
   adapter, CLI, example, and pipeline artefacts.
 - [Roadmap](roadmap.md) sequences GIST delivery slices and decision gates.
 
-## Proposed decision records
+## Accepted decision records
 
 - [ADR 0001: Lower pokie through Python ASTs](adrs/adr-0001-lower-pokie-through-python-asts.md)
   records the initial compiler/execution direction and alternatives.
+
+## Proposed decision records
+
 - [ADR 0002: Preserve one program scope and ordered lifecycle](adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md)
   records persistent scope, binding commit, and control/finalization policy.
 - [ADR 0003: Resolve adapters through an explicit registry](adrs/adr-0003-resolve-adapters-through-an-explicit-registry.md)
@@ -50,3 +53,6 @@ set.
   - [Establish the representative job corpus and decision register](execplans/1-1-1-establish-the-representative-job-corpus-and-decision-register.md)
     records the plan for the executable job corpus, reference outcomes,
     alternative implementations, and the decision register.
+  - [Ratify the compiler and execution proposals against the corpus](execplans/1-1-2-ratify-compiler-and-execution-proposals.md)
+    records the plan for contract ratification, owner verdicts, and decision
+    index synchronization.

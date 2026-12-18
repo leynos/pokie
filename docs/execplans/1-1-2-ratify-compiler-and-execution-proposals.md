@@ -427,6 +427,33 @@ plan is edited in the same change. Counts compare against the merge base with
     for EP-M5: their edits ratify the contract text and decision index, which
     depend on the corpus evidence and owner verdicts that Track B cannot
     produce while 1.1.1 is incomplete.
+- [x] (2026-12-18) Documentation consistency repair for pull request #39.
+  - ADR 0001 now states that the project owner accepted the decision and its
+    lowering constraints, while their contract-register verdicts remain
+    pending until EP-M4 records them.
+  - Moved ADR 0001 to a new "Accepted decision records" section in
+    `docs/contents.md` and indexed this ExecPlan there. Updated
+    `docs/developers-guide.md` so the contents index is described as covering
+    accepted and proposed decision records.
+  - Chosen option for `docs/pokie-design.md` and `docs/design-contracts.md`:
+    defer their synchronization to EP-M5 rather than edit them in this pull
+    request. Their text depends on the corpus evidence added in EP-M3 and the
+    owner verdicts recorded in EP-M4, and Track B cannot start until task
+    1.1.1 is complete. This addendum names the exact EP-M5 edits:
+    - `docs/pokie-design.md`: set the status line to ratified v0.2 with its
+      date and update the §1 ratification paragraph; apply SCOPE-2 to SCOPE-4
+      and INPUT-6 in §3.1; CONTROL-1 in §3.2; INPUT-1 to INPUT-5, INPUT-7,
+      INPUT-8, and INPUT-10 in §4.1; SCOPE-1, SCOPE-7, FINAL-1 to FINAL-5, and
+      the flush order in §4.2; CONTROL-2 to CONTROL-6 in §4.3; BIND-1 to BIND-7
+      in §5; SCOPE-5 in §7; the CONTROL-3 runtime check, INPUT-5, and FINAL-6
+      in §9; evidence pointers for Table 2 in §10; the lifecycle-spanning
+      cleanup block and `exit STATUS` candidates in §11; and inline decision
+      identifiers.
+    - `docs/design-contracts.md`: update the status line; add §6 "Ratified
+      semantic decisions" with the rendered index between markers and a
+      caption; amend §4 Table 2's `-F` usage, no-input-program operands,
+      `SystemExit` and `KeyboardInterrupt`, suppression, and broken-pipe rows;
+      and point §2's `Control` placement at CONTROL-4.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
@@ -711,9 +738,11 @@ a generated greeting package. The language exists as documents:
   representative program (§1), the IR envelope (§2), the adapter protocol (§3),
   the command-line interface (CLI) and status table (§4, Table 2), and the
   pipeline diagram (§5).
-- `docs/adrs/adr-0001-lower-pokie-through-python-asts.md` and
-  `docs/adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md` are
-  both `Proposed`.
+- `docs/adrs/adr-0001-lower-pokie-through-python-asts.md` is `Accepted`
+  (2026-12-17) with owner-accepted lowering constraints whose register verdicts
+  remain pending until EP-M4, and
+  `docs/adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md` is
+  `Proposed`.
   `docs/adrs/adr-0003-resolve-adapters-through-an-explicit-registry.md` is out
   of scope, because roadmap task 4.1.1 owns it.
 - `docs/execplans/1-1-1-establish-the-representative-job-corpus-and-decision-register.md`
@@ -825,7 +854,8 @@ Upstream artefacts, at `main` commit `7311a47`:
   Identifiers: `DES-2`, `DES-3.1`, `DES-3.2`, `DES-4.1`, `DES-4.2`, `DES-4.3`,
   `DES-5`, `DES-7`, `DES-9`, `DES-10`, and `DES-11`.
 - Design contracts, proposed v0.1 (2026-10-10): `DC-1`, `DC-2`, and `DC-4`.
-- `ADR-0001` (Proposed, 2026-10-09) and `ADR-0002` (Proposed, 2026-10-09).
+- `ADR-0001` (proposed 2026-10-09; accepted 2026-12-17) and `ADR-0002`
+  (proposed 2026-10-09).
 - The 1.1.1 ExecPlan (Status APPROVED) and, once present,
   `docs/job-corpus.md` and `docs/decision-register.md`. Identifiers: OBS-01,
   OBS-02, OBS-03, OBS-06, OBS-07, and OBS-08, and register rows Q3 and Q5.
@@ -1931,10 +1961,10 @@ EP-M5 makes these changes:
   - the field-access options (`FIELDS`, `$(expr)`, and deferral);
   - the non-goals (`getline` look-ahead and multiple output files);
   - Q3 v1 scope, and the 6.1.1 deferral.
-- `docs/adrs/adr-0001-lower-pokie-through-python-asts.md`: add the
-  lowering constraints from SCOPE-1, SCOPE-2, BIND-1, BIND-5, CONTROL-2, and
-  CONTROL-3 to its proposed direction, and keep it `Proposed` unless the owner
-  asks to accept it.
+- `docs/adrs/adr-0001-lower-pokie-through-python-asts.md`: the lowering
+  constraints and the owner-accepted `Accepted (2026-12-17)` status are already
+  present; reconcile the constraint wording with the recorded register verdicts
+  if needed.
 - `docs/pokie-design.md`:
   - Update the status line to ratified v0.2 with the date, and the §1
     paragraph on ratification.
@@ -1982,8 +2012,8 @@ EP-M5 makes these changes:
 - `docs/users-guide.md`: one sentence pointing to `docs/design-contracts.md`
   §6 as ratified future behaviour.
 - `docs/repository-layout.md`: add `tests/contract_ratification/`.
-- `docs/contents.md`: a heading for accepted decision records; ADR 0005; and
-  this ExecPlan.
+- `docs/contents.md`: add ADR 0005, and move ADR 0002 when it becomes
+  accepted, under the accepted decision records heading added during Track A.
 - `docs/roadmap.md`: tick 1.1.2.
 
 ## Concrete steps
