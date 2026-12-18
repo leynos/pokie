@@ -1,8 +1,14 @@
-"""Pure model of record splitting, decoding failures, and field splitting."""
+"""Pure domain model of input planning, record splitting, and field splitting.
+
+This module supplies the domain reference values consumed by
+`contract_ratification.adapters.host_reader` and
+`tests/test_contract_input.py`. `RecordModel` splits already-decoded text;
+the adapter owns byte decoding and constructs `ports.RecordFailure` values,
+so this module performs no input/output and imports no codec or filesystem
+path types.
+"""
 
 import dataclasses
-
-from contract_ratification import ports
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -84,29 +90,17 @@ class InputModel:
 
 
 class RecordModel:
-    """Pure model of record splitting: split on LF after normalizing CRLF."""
+    """Pure text model of record splitting: split on LF after normalizing CRLF."""
 
     @staticmethod
-    def records(data: bytes, encoding: str = "utf-8") -> ports.Records:
-        """Decode and split one operand.
+    def records(text: str) -> tuple[str, ...]:
+        """Split decoded text into records.
 
         Returns
         -------
-        ports.Records
+        tuple[str, ...]
         """
-        try:
-            text = data.decode(encoding, errors="strict")
-        except UnicodeDecodeError as error:
-            return ports.Records(
-                records=(),
-                failure=ports.RecordFailure(
-                    operand="",
-                    line=data.count(b"\n", 0, error.start) + 1,
-                    nr=1,
-                    message=f"invalid {encoding} byte at offset {error.start}",
-                ),
-            )
-        return ports.Records(records=_split(text))
+        return _split(text)
 
 
 def _split(text: str) -> tuple[str, ...]:

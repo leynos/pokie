@@ -1,4 +1,11 @@
-"""Host evidence for input ownership (LEM-IN-2, INV-IN-1, and INPUT-6/7/10)."""
+"""Host evidence for input ownership (LEM-IN-2, INV-IN-1, and INPUT-6/7/10).
+
+Exercises the pure input, field and text record models in
+`contract_ratification.records_model` and the byte decoding strategies in
+`contract_ratification.adapters.host_reader`. Generated and explicit cases
+cover record splitting, incremental decoding, rejected readers, UTF-16 BOMs,
+decode failures, the input guard, and field-splitting edges.
+"""
 
 import typing as typ
 
@@ -33,7 +40,7 @@ def _expected(text: str) -> ports.Records:
     -------
     ports.Records
     """
-    return records_model.RecordModel().records(text.encode(), "utf-8")
+    return ports.Records(records=records_model.RecordModel.records(text))
 
 
 @hyp.given(text=TEXTS)
@@ -201,10 +208,10 @@ def test_field_split_edges() -> None:
     assert model.validate_fs("::") is None, invalid
 
 
-def test_record_model_reports_decode_failure() -> None:
-    """The reference model records an invalid byte's position and line."""
-    outcome = records_model.RecordModel().records(b"ok\n\xff\nlater\n", "utf-8")
-    why = f"the model must report the decode failure: {outcome!r}"
+def test_strict_decode_reports_failure() -> None:
+    """The adapter records an invalid byte's position and line."""
+    outcome = host_reader.StrictDecodeReference().records(b"ok\n\xff\nlater\n", "utf-8")
+    why = f"the adapter must report the decode failure: {outcome!r}"
     assert not outcome.records, why
     failure = outcome.failure
     assert failure is not None, why

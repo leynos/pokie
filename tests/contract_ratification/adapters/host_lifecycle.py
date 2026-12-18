@@ -1,4 +1,13 @@
-"""Host sketches for finalization: ordered drive and end-in-finally rejection."""
+"""Host sketches for finalization (INV-FIN-1 and FINAL-1 to FINAL-6).
+
+A host sketch is a host-side driver that models lifecycle phases without
+starting a real process. This module provides the chosen `OrderedDriver` and
+the rejected `EndInFinally` driver consumed by
+`tests/test_contract_lifecycle.py` against
+`tests/data/lifecycle_outcomes.json`; each exposes the
+`ports.LifecycleDriver` shape and returns a `ports.LifecycleOutcome` for a
+`ports.LifecycleScript`.
+"""
 
 from contract_ratification import ports
 

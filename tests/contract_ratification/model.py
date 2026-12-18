@@ -12,7 +12,6 @@ import typing as typ
 
 if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
-    import pathlib
 
 
 class ContractArea(enum.StrEnum):
@@ -150,11 +149,15 @@ class Counterexample:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Probe:
-    """A declared subprocess probe and its expected observable outcome."""
+    """A declared subprocess probe and its expected observable outcome.
+
+    `script` is a repository-relative POSIX path as text; adapters convert it
+    to a path when they inspect or execute the script.
+    """
 
     id: str
     role: ProbeRole
-    script: pathlib.PurePosixPath
+    script: str
     args: tuple[str, ...]
     stdin: str
     expected_stdout: str

@@ -169,10 +169,12 @@ def _load_probe(value: object, where: Where) -> model.Probe:
     return model.Probe(
         id=_text(table["id"], _dotted(where, "id")),
         role=_member(model.ProbeRole, table["role"], _dotted(where, "role")),
-        script=_corpus_path(
-            _text(table["script"], _dotted(where, "script")),
-            where,
-            key="script",
+        script=str(
+            _corpus_path(
+                _text(table["script"], _dotted(where, "script")),
+                where,
+                key="script",
+            )
         ),
         args=_strings(table["args"], _dotted(where, "args")),
         stdin=_text(table["stdin"], _dotted(where, "stdin")),

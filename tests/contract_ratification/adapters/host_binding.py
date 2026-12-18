@@ -1,4 +1,11 @@
-"""Host sketches for binding visibility: commit after guard and rejections."""
+"""Host sketches for binding visibility (INV-BIND-1 and CX-34).
+
+A host sketch is a generated Python namespace and guard experiment executed
+in-process to observe host binding behaviour. This module provides the
+`CommitAfterGuard`, `NativeMatch` and `TentativeCommit` adapters consumed by
+`tests/test_contract_binding.py`; each exposes the `ports.BindingSemantics`
+method and reports the namespace left after a guard.
+"""
 
 import typing as typ
 

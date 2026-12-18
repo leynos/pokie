@@ -70,7 +70,7 @@ def _probe_pair(index: int) -> tuple[model.Probe, model.Probe]:
     -------
     tuple[model.Probe, model.Probe]
     """
-    script = pathlib.PurePosixPath("probes/main_module.py")
+    script = "probes/main_module.py"
     witness = model.Probe(
         id=f"PRB-W-{index}",
         role=model.ProbeRole.WITNESS,

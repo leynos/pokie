@@ -72,7 +72,9 @@ def probe_outcomes(
     """
     outcomes: dict[str, model.ProbeOutcome] = {}
     for probe in probes:
-        if not (runner.runner.corpus_root / probe.script).is_file():
+        if not (
+            runner.runner.corpus_root / pathlib.PurePosixPath(probe.script)
+        ).is_file():
             continue
         outcomes[probe.id] = runner.run(probe)
     return outcomes

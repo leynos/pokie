@@ -78,7 +78,7 @@ def test_build_evidence_reports_unreadable_roadmap(tmp_path: pathlib.Path) -> No
 
 def _probe(
     probe_id: str,
-    script: pathlib.PurePosixPath,
+    script: str,
     expected_stdout: str,
 ) -> model.Probe:
     """Build an axiom probe with minimal metadata.
@@ -122,7 +122,7 @@ def test_corpus_probe_runner_decodes_invalid_utf8(tmp_path: pathlib.Path) -> Non
     )
     probe = _probe(
         "PRB-INVALID-UTF8",
-        pathlib.PurePosixPath("probes/invalid.py"),
+        "probes/invalid.py",
         "\ufffd",
     )
     outcome = _runner(tmp_path).run(probe)
@@ -135,7 +135,7 @@ def test_probe_outcomes_skips_a_missing_script(tmp_path: pathlib.Path) -> None:
     """A probe without a script is omitted so policy reports its absence."""
     probe = _probe(
         "PRB-MISSING",
-        pathlib.PurePosixPath("probes/missing.py"),
+        "probes/missing.py",
         "",
     )
     assert not repository_evidence.probe_outcomes([probe], _runner(tmp_path)), (
@@ -250,8 +250,8 @@ def test_probe_outcomes_and_collect_evidence_match_build_evidence(
 ) -> None:
     """Probe outcomes drive the same index as the explicit builder."""
     _write_evidence_repository(tmp_path)
-    present = _probe("PRB-HELLO", pathlib.PurePosixPath("probes/hello.py"), "hello\n")
-    missing = _probe("PRB-MISSING", pathlib.PurePosixPath("probes/missing.py"), "")
+    present = _probe("PRB-HELLO", "probes/hello.py", "hello\n")
+    missing = _probe("PRB-MISSING", "probes/missing.py", "")
     runner = _runner(tmp_path)
     outcomes = repository_evidence.probe_outcomes([present, missing], runner)
     expected_outcome = model.ProbeOutcome(stdout="hello\n", exit_status=0)

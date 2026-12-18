@@ -1,4 +1,11 @@
-"""Host evidence for binding visibility (INV-BIND-1 and CX-34)."""
+"""Host evidence for binding visibility (INV-BIND-1 and CX-34).
+
+Exercises the binding-visibility ports through the host sketches in
+`contract_ratification.adapters.host_binding`. Generated binding cases compare
+the accepted commit-after-guard path with native `match` and tentative-commit
+alternatives; examples cover guard helpers, comparison operators, and lazy
+scopes.
+"""
 
 import typing as typ
 
