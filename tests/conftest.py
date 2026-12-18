@@ -6,6 +6,7 @@ Hypothesis deadline on a merely slow run. The default profile has no deadline;
 """
 
 import dataclasses
+import json
 import os
 import pathlib
 import shutil
@@ -40,6 +41,13 @@ ROADMAP_RELATIVE = pathlib.PurePosixPath("docs/roadmap.md")
 JOB_CORPUS_RELATIVE = pathlib.PurePosixPath("docs/job-corpus.md")
 """The repository path of the Phase 1 findings document."""
 
+"""The checkout root, which fixture registers resolve against."""
+
+RATIFIED_REGISTER_RELATIVE = pathlib.PurePosixPath("tests/data/ratified_register.toml")
+"""The fixture register's path relative to the checkout root."""
+
+REGISTER_DEFECTS_PATH = REPOSITORY_ROOT / "tests/data/register_defects.json"
+"""The seeded-defect table path."""
 
 class AwkFacts(typ.NamedTuple):
     """The host awk the corpus runs, resolved once at configuration time."""
@@ -120,6 +128,31 @@ def corpus_root() -> pathlib.Path:
         The directory the corpus loader reads jobs from.
     """
     return CORPUS_ROOT
+
+
+@pytest.fixture(scope="session")
+def ratified_register_text() -> str:
+    """Return the fixture register text, known to audit as `ratified`.
+
+    Returns
+    -------
+    str
+        The fixture register's TOML text.
+    """
+    return (REPOSITORY_ROOT / RATIFIED_REGISTER_RELATIVE).read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="session")
+def register_defect_rows() -> list[dict[str, str]]:
+    """Return each seeded mutation of the fixture and its expected finding.
+
+    Returns
+    -------
+    list[dict[str, str]]
+        The non-clean rows of `register_defects.json`.
+    """
+    defects = json.loads(REGISTER_DEFECTS_PATH.read_text(encoding="utf-8"))
+    return [row for row in defects if row["old"]]
 
 
 @pytest.fixture(scope="session")

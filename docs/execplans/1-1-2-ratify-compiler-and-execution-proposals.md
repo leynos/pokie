@@ -469,6 +469,17 @@ plan is edited in the same change. Counts compare against the merge base with
     ordering decisions by area and numeric identifier suffix. `escape_cell`
     now doubles backslashes before escaping pipes so cells containing
     backslashes survive table normalization.
+- [x] (2026-12-18) Address review architecture and property findings.
+  - Moved probe stdout decoding into `adapters/probe_runner.py`, returning the
+    domain `model.ProbeOutcome`; `policy.py` compares decoded text, and
+    `ports.ProbeRunner` exposes no raw bytes or corpus outcome type.
+  - Wrapped document, test-module, and roadmap read or parse failures in
+    `EvidenceFormatError`; split `build_evidence` from
+    `collect_evidence_with_probes`; moved shared fixture reads into session
+    fixtures in `tests/conftest.py`; added adapter error and decoding tests.
+  - Added generated-register and seeded-defect Hypothesis properties for
+    `audit_register` in `tests/test_contract_ratification_properties.py`, with
+    `@hyp.example` for each seeded defect kind, and updated INV-REG-1.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
@@ -622,11 +633,17 @@ plan is edited in the same change. Counts compare against the merge base with
   required input class, and do not assert event statistics. Rationale:
   statistics cannot be asserted, while examples are deterministic and
   reviewable. Date: 2026-11-14.
-- Decision: cut the register's generated-register property and the
-  lifecycle model, using data tables instead. The lifecycle outcome table
+- Decision: cut the lifecycle model's generated property, using the outcome
+  data table instead. The lifecycle outcome table
   (`tests/data/lifecycle_outcomes.json`), derived row by row from
-  `docs/design-contracts.md` Table 2, is the model. Rationale: the domains are
+  `docs/design-contracts.md` Table 2, is the model. Rationale: that domain is
   finite and small, and the cut frees budget for the controls. Date: 2026-11-14.
+- Decision: add a generated-register Hypothesis property for `audit_register`
+  and seeded-defect combinations, alongside the seeded-defect table. Rationale:
+  review showed INV-REG-1 applies to arbitrary registers, so the finite-domain
+  cut above does not cover it. `tests/test_contract_ratification_properties.py`
+  generates valid registers and conflict-free seeded-defect subsets; the table
+  remains the deterministic example set. Date: 2026-12-18.
 - Decision: keep a small renderer for the decision index, used both for the
   owner dossier and for `docs/design-contracts.md` §6, and snapshot it only for
   a fixture register that exercises escaping and ordering. Rationale: a
@@ -1395,11 +1412,12 @@ adapters:
 - `LifecycleDriver.outcome(script) -> LifecycleOutcome`:
   - `host_lifecycle.OrderedDriver` (chosen);
   - `host_lifecycle.EndInFinally` (rejected).
-- `ProbeRunner.run(probe) -> ObservedOutcome`:
+- `ProbeRunner.run(probe) -> ProbeOutcome`:
   - `adapters.probe_runner.CorpusProbeRunner`. It converts a `Probe` into a
     `ScriptImplementation` and a `JobCase` with no operands and exactly one
-    input (the probe's standard input, possibly empty), then calls
-    `ProcessRunner`.
+    input (the probe's standard input, possibly empty), calls `ProcessRunner`,
+    and decodes captured stdout as UTF-8 with replacement into the domain
+    `ProbeOutcome`.
 
 ### Invariants and lemmas
 
@@ -1417,13 +1435,20 @@ adapters:
       an AST scan of `tests/test_contract_*.py`, or a `cite:` target found in
       the cited document);
     - every `discharged_by` entry is a task id in `docs/roadmap.md`.
-  - Method: a seeded-defect table, `tests/data/register_defects.json`. Each
-    row is one mutation of the fixture register
-    `tests/data/ratified_register.toml`, which audits as `ratified` against
-    a stub evidence index, together with the single expected finding.
-  - Artefacts: `policy.py` and `tests/test_contract_ratification_policy.py`.
-  - Discharge: the clean row has no findings, and each defect row yields
-    exactly one finding, naming its subject.
+  - Method: a seeded-defect table, `tests/data/register_defects.json`, plus a
+    generated-register Hypothesis property in
+    `tests/test_contract_ratification_properties.py`. Each table row is one
+    mutation of the fixture register `tests/data/ratified_register.toml`,
+    which audits as `ratified` against a stub evidence index, together with
+    the single expected finding. The property generates valid registers and
+    conflict-free seeded-defect subsets and audits each against its evidence.
+  - Artefacts: `policy.py`,
+    `tests/test_contract_ratification_policy.py`, and
+    `tests/test_contract_ratification_properties.py`.
+  - Discharge: the clean row has no findings, each defect row yields exactly
+    one finding naming its subject, generated valid registers audit clean,
+    conflict-free defect combinations yield the expected finding kinds and
+    subjects, and `derive_verdict` agrees with `audit_register`.
   - Non-vacuity: the table has one row per defect kind; every finding kind
     in `policy.py` appears in at least one row (asserted); and the seeded
     defects are independent, so "exactly one" is meaningful.

@@ -14,7 +14,7 @@ from contract_ratification.adapters import probe_runner, toml_register
 from job_corpus.adapters import process_runner
 
 if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
-    from job_corpus import model as corpus_model
+    from contract_ratification import model
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[1]
 """The checkout root, where the register and probe scripts live."""
@@ -111,12 +111,12 @@ def _execute(module: types.ModuleType, source: str, filename: str) -> None:
     exec(compile(source, filename, "exec"), module.__dict__)  # ruff: ignore[exec-builtin] - runs fixed host evidence.
 
 
-def _scope_probe_outcomes() -> dict[str, corpus_model.ObservedOutcome]:
+def _scope_probe_outcomes() -> dict[str, model.ProbeOutcome]:
     """Run the scope probes declared in the repository register.
 
     Returns
     -------
-    dict[str, corpus_model.ObservedOutcome]
+    dict[str, model.ProbeOutcome]
     """
     register = toml_register.load_register_file(
         REPOSITORY_ROOT / REGISTER_RELATIVE, REGISTER_RELATIVE
@@ -140,9 +140,9 @@ def test_registered_main_module_pickles() -> None:
 
     outcomes = _scope_probe_outcomes()
     expected = {
-        "PRB-SCOPE-MODULE": b"pickled\n",
-        "PRB-SCOPE-DICT": b"PicklingError\n",
-        "PRB-SCOPE-MP-FORK": b"pool [9]\n",
+        "PRB-SCOPE-MODULE": "pickled\n",
+        "PRB-SCOPE-DICT": "PicklingError\n",
+        "PRB-SCOPE-MP-FORK": "pool [9]\n",
     }
     why = f"scope probe outcomes: {outcomes!r}"
     assert set(outcomes) == set(expected), why
