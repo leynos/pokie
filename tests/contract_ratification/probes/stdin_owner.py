@@ -138,29 +138,33 @@ def _unguarded() -> None:
     print(f"driver records: {len(records)}")
 
 
-def _child_null() -> None:
-    """Give the child end-of-file, then read the driver's private duplicate."""
-    private = _take_descriptor()
+def _run_child_then_report(descriptor: int) -> None:
+    """Run a child `wc -l`, then report records read from a descriptor.
+
+    Parameters
+    ----------
+    descriptor : int
+        The descriptor the driver reads after the child exits.
+    """
     subprocess.run(
         ["/usr/bin/wc", "-l"],
         stdout=subprocess.DEVNULL,
         check=False,
         timeout=10,
     )
-    records = _read_records(private)
+    records = _read_records(descriptor)
     print(f"driver records: {len(records)}")
+
+
+def _child_null() -> None:
+    """Give the child end-of-file, then read the driver's private duplicate."""
+    private = _take_descriptor()
+    _run_child_then_report(private)
 
 
 def _child_inherit() -> None:
     """Let a child consume descriptor 0 before the driver reads it."""
-    subprocess.run(
-        ["/usr/bin/wc", "-l"],
-        stdout=subprocess.DEVNULL,
-        check=False,
-        timeout=10,
-    )
-    records = _read_records(0)
-    print(f"driver records: {len(records)}")
+    _run_child_then_report(0)
 
 
 _MODES = {
