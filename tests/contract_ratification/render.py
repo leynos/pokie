@@ -11,6 +11,7 @@ from contract_ratification import model
 
 _SEPARATOR = re.compile(r"^:?-+:?$")
 _SUFFIX = re.compile(r"-([0-9]+)$")
+_CELL_PIECE = re.compile(r"\\.|[\\|]|[^\\|]", re.DOTALL)
 _HEADER = ("Decision", "Area", "Disposition", "Owner verdict", "Decided on")
 
 
@@ -112,20 +113,12 @@ def _split_cells(line: str) -> tuple[str, ...]:
         stripped = stripped.removesuffix("|")
     cells: list[str] = []
     current: list[str] = []
-    escaped = False
-    for char in stripped:
-        if escaped:
-            current.extend(("\\", char))
-            escaped = False
-        elif char == "\\":
-            escaped = True
-        elif char == "|":
+    for piece in _CELL_PIECE.findall(stripped):
+        if piece == "|":
             cells.append("".join(current).strip())
             current = []
         else:
-            current.append(char)
-    if escaped:
-        current.append("\\")
+            current.append(piece)
     cells.append("".join(current).strip())
     return tuple(cells)
 

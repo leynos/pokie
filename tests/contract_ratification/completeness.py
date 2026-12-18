@@ -117,6 +117,83 @@ def _cite_only(evidence: cabc.Sequence[str]) -> bool:
     return bool(evidence) and all(item.startswith("cite:") for item in evidence)
 
 
+def _duplicate_counterexample_findings(
+    register: model.Register,
+) -> list[model.Finding]:
+    """Report counterexample identifiers declared more than once.
+
+    Returns
+    -------
+    list[model.Finding]
+    """
+    return [
+        finding(model.FindingKind.STRUCTURE, duplicate, "duplicate counterexample")
+        for duplicate in _duplicates(item.id for item in register.counterexamples)
+    ]
+
+
+def _unknown_citation_findings(
+    register: model.Register, known: frozenset[str]
+) -> list[model.Finding]:
+    """Report decisions citing counterexample identifiers not declared.
+
+    Returns
+    -------
+    list[model.Finding]
+    """
+    return [
+        finding(
+            model.FindingKind.EVIDENCE,
+            decision.id,
+            f"cites unknown counterexample {cid}",
+        )
+        for decision in register.decisions
+        for cid in decision.counterexamples
+        if cid not in known
+    ]
+
+
+def _amendment_coverage_findings(
+    register: model.Register,
+) -> list[model.Finding]:
+    """Report amended decisions that cite no counterexample.
+
+    Returns
+    -------
+    list[model.Finding]
+    """
+    return [
+        finding(
+            model.FindingKind.EVIDENCE,
+            decision.id,
+            "amended decision cites no counterexample",
+        )
+        for decision in register.decisions
+        if decision.disposition is model.Disposition.AMENDED
+        and not decision.counterexamples
+    ]
+
+
+def _uncited_counterexample_findings(
+    register: model.Register, cited: frozenset[str]
+) -> list[model.Finding]:
+    """Report counterexamples that no decision cites.
+
+    Returns
+    -------
+    list[model.Finding]
+    """
+    return [
+        finding(
+            model.FindingKind.EVIDENCE,
+            item.id,
+            "counterexample is cited by no decision",
+        )
+        for item in register.counterexamples
+        if item.id not in cited
+    ]
+
+
 def _counterexample_relation_findings(
     register: model.Register,
 ) -> list[model.Finding]:
@@ -126,42 +203,16 @@ def _counterexample_relation_findings(
     -------
     list[model.Finding]
     """
-    cited = {cid for decision in register.decisions for cid in decision.counterexamples}
-    known = {item.id for item in register.counterexamples}
-    found = [
-        finding(model.FindingKind.STRUCTURE, duplicate, "duplicate counterexample")
-        for duplicate in _duplicates(item.id for item in register.counterexamples)
-    ]
-    for decision in register.decisions:
-        found.extend(
-            finding(
-                model.FindingKind.EVIDENCE,
-                decision.id,
-                f"cites unknown counterexample {cid}",
-            )
-            for cid in decision.counterexamples
-            if cid not in known
-        )
-        if decision.disposition is model.Disposition.AMENDED and not (
-            decision.counterexamples
-        ):
-            found.append(
-                finding(
-                    model.FindingKind.EVIDENCE,
-                    decision.id,
-                    "amended decision cites no counterexample",
-                )
-            )
-    found.extend(
-        finding(
-            model.FindingKind.EVIDENCE,
-            item.id,
-            "counterexample is cited by no decision",
-        )
-        for item in register.counterexamples
-        if item.id not in cited
+    cited = frozenset(
+        cid for decision in register.decisions for cid in decision.counterexamples
     )
-    return found
+    known = frozenset(item.id for item in register.counterexamples)
+    return [
+        *_duplicate_counterexample_findings(register),
+        *_unknown_citation_findings(register, known),
+        *_amendment_coverage_findings(register),
+        *_uncited_counterexample_findings(register, cited),
+    ]
 
 
 def _counterexample_effect_findings(

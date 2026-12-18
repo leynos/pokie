@@ -411,6 +411,13 @@ plan is edited in the same change. Counts compare against the merge base with
     `make test` passes with 428 passed and 3 xfailed. Local gates
     `check-fmt`, `lint`, `typecheck`, `test`, `markdownlint`, `nixie`,
     `validate`, `audit`, and `test-workflow-contracts` were rerun.
+- [x] (2026-12-18) Clear local CodeScene delta findings for pull request #39.
+  - The delta from `3b351d5` to `416f2a7` reported two complexity findings
+    and one duplication finding. Split the counterexample relation checks
+    into helpers, tokenized table cells to simplify `_split_cells`, and
+    shared the child-report helper in `probes/stdin_owner.py`.
+  - `cs check` reports 10.00 for all three files, and the full local gate
+    sequence passes on the changed tree.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
