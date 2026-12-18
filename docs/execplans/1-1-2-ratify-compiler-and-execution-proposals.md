@@ -464,6 +464,11 @@ plan is edited in the same change. Counts compare against the merge base with
     extracts the marked block from the document, and compares normalized rows.
   - Updated the `model.py` docstring, the renderer tests, and the developer
     guide; the snapshot and round-trip tests remain unchanged.
+- [x] (2026-12-18) Add property coverage for the decision index.
+  - Added Hypothesis properties for escaped table-cell round trips and for
+    ordering decisions by area and numeric identifier suffix. `escape_cell`
+    now doubles backslashes before escaping pipes so cells containing
+    backslashes survive table normalization.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.

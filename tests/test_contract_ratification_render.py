@@ -4,10 +4,12 @@ import dataclasses
 import pathlib
 import typing as typ
 
+import hypothesis as hyp
 import pytest
 from contract_ratification import model, render
 from contract_ratification.adapters import decision_index, document_trace, toml_register
 from contract_ratification.adapters.decision_index import END_MARKER, START_MARKER
+from hypothesis import strategies as st
 
 if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     from syrupy.assertion import SnapshotAssertion
@@ -81,6 +83,65 @@ def test_normalize_table_trims_cells_and_ignores_separators() -> None:
     expected = (("A", "B"), ("`x\\|y`", "z"), ("tail\\",))
     why = "prose lines are skipped and trailing backslashes survive"
     assert decision_index.normalize_table(text) == expected, why
+
+
+_CELL_TEXT = st.text(
+    alphabet=st.characters(blacklist_categories=("Cc", "Cs", "Zs", "Zl", "Zp"))
+)
+"""Arbitrary trimmed, single-line cell text including pipes and backslashes."""
+
+_AREA_SUFFIX = st.tuples(
+    st.sampled_from(tuple(model.ContractArea)),
+    st.integers(min_value=0, max_value=1_000_000),
+)
+"""An area paired with a numeric decision suffix."""
+
+
+@hyp.given(cell=_CELL_TEXT)
+def test_escaped_table_cells_round_trip_through_normalization(cell: str) -> None:
+    """Arbitrary escaped cells survive normalization unchanged."""
+    escaped = decision_index.escape_cell(cell)
+    row = f"| {escaped} | other |"
+    normalized = decision_index.normalize_table(row)
+    assert normalized == ((escaped, "other"),), "escaped cell text round-trips"
+
+
+@hyp.given(cases=st.lists(_AREA_SUFFIX, min_size=1, max_size=20))
+def test_decision_rows_order_by_area_and_numeric_suffix(
+    cases: list[tuple[model.ContractArea, int]],
+) -> None:
+    """Rows order by area and numeric identifier suffix."""
+    decisions = tuple(
+        model.Decision(
+            id=f"{area.prefix}-{suffix}",
+            area=area,
+            rule="rule",
+            disposition=model.Disposition.RATIFIED,
+            proposal="proposal",
+            documents=(),
+            counterexamples=(),
+            evidence=(),
+            discharged_by=(),
+        )
+        for area, suffix in cases
+    )
+    register = model.Register(
+        verdicts=(), decisions=decisions, counterexamples=(), probes=()
+    )
+    area_order = {area: index for index, area in enumerate(model.ContractArea)}
+    expected = [
+        f"{area.prefix}-{suffix}"
+        for area, suffix in sorted(
+            cases,
+            key=lambda pair: (
+                area_order[pair[0]],
+                pair[1],
+                f"{pair[0].prefix}-{pair[1]}",
+            ),
+        )
+    ]
+    rows = render.decision_index_rows(register)
+    assert [row.identifier for row in rows] == expected, "rows sort by area and number"
 
 
 def test_index_comparison_detects_a_deleted_row_or_changed_disposition() -> None:

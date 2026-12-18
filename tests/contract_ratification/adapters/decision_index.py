@@ -20,14 +20,27 @@ _CELL_PIECE = re.compile(r"\\.|[\\|]|[^\\|]", re.DOTALL)
 _HEADER = ("Decision", "Area", "Disposition", "Owner verdict", "Decided on")
 
 
-def _escape(text: str) -> str:
-    """Escape a cell so an embedded pipe cannot split its table row.
+def escape_cell(text: str) -> str:
+    r"""Escape backslashes and pipes so a cell survives table parsing.
+
+    Parameters
+    ----------
+    text : str
+        Raw cell text.
 
     Returns
     -------
     str
+        Text with backslashes doubled and pipes escaped.
+
+    Examples
+    --------
+    A pipe is escaped before the cell is placed in a row::
+
+        escaped = escape_cell("a|b")
+        assert escaped == r"a\|b"
     """
-    return text.replace("|", r"\|")
+    return text.replace("\\", r"\\").replace("|", r"\|")
 
 
 def _format_row(row: render.DecisionIndexRow) -> tuple[str, ...]:
@@ -75,7 +88,7 @@ def render_decision_index(register: model.Register) -> str:
         "| " + " | ".join("---" for _ in _HEADER) + " |",
     ]
     for row in render.decision_index_rows(register):
-        cells = tuple(_escape(cell) for cell in _format_row(row))
+        cells = tuple(escape_cell(cell) for cell in _format_row(row))
         lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
