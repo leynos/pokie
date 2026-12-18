@@ -178,3 +178,58 @@ class RecordSource(typ.Protocol):
         Records
             The complete records and any decoding failure.
         """
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class LifecycleScript:
+    """Finite section outcomes and record events for one lifecycle run."""
+
+    usage_fails: bool = False
+    static_fails: bool = False
+    preamble_fails: bool = False
+    start_fails: bool = False
+    start_sysexit: int | None = None
+    invalid_fs: bool = False
+    records: int = 0
+    input_fails_at: int = 0
+    broken_pipe_at: int = 0
+    predicate_fails_at: int = 0
+    guard_fails_at: int = 0
+    adapter_fails_at: int = 0
+    action_fails_at: int = 0
+    suppresses_at: int = 0
+    unwinds_at: int = 0
+    rule_sysexit: int | None = None
+    rule_sysexit_at: int = 0
+    exit_at: int = 0
+    end_fails: bool = False
+    end_sysexit: int | None = None
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class LifecycleOutcome:
+    """What a driver observed after one lifecycle script."""
+
+    phase: str
+    end_ran: bool
+    records: int
+    status: int
+    failure: str
+
+
+class LifecycleDriver(typ.Protocol):
+    """Runs one finite lifecycle script and reports its outcome."""
+
+    def outcome(self, script: LifecycleScript) -> LifecycleOutcome:
+        """Run one lifecycle script.
+
+        Parameters
+        ----------
+        script : LifecycleScript
+            The section results and record events to run.
+
+        Returns
+        -------
+        LifecycleOutcome
+            The end: status, delivered count, status, and failure category.
+        """

@@ -42,9 +42,23 @@ _ = (
     contract_ports.RegisterLoader,
     contract_ports.RegisterLoader.load,
     contract_ports.ProbeRunner,
+    contract_ports.LifecycleDriver,
     probe_stdin.Guard.fileno,
     probe_stdin.Guard.isatty,
     probe_stdin.Guard.readlines,
+)
+
+# Lifecycle scripts are constructed from JSON keys, so Vulture cannot see the
+# failure-schedule fields named here.
+_ = (
+    contract_ports.LifecycleScript.input_fails_at,
+    contract_ports.LifecycleScript.broken_pipe_at,
+    contract_ports.LifecycleScript.predicate_fails_at,
+    contract_ports.LifecycleScript.guard_fails_at,
+    contract_ports.LifecycleScript.adapter_fails_at,
+    contract_ports.LifecycleScript.action_fails_at,
+    contract_ports.LifecycleScript.suppresses_at,
+    contract_ports.LifecycleScript.unwinds_at,
 )
 
 # Failure categories other than `NONE`, which the oracle tests name directly.
