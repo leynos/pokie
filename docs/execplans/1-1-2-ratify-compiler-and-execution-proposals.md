@@ -418,6 +418,15 @@ plan is edited in the same change. Counts compare against the merge base with
     shared the child-report helper in `probes/stdin_owner.py`.
   - `cs check` reports 10.00 for all three files, and the full local gate
     sequence passes on the changed tree.
+- [x] (2026-12-18) Developer documentation for the Track A harness.
+  - Added the "Contract ratification register" section to
+    `docs/developers-guide.md` and a `tests/contract_ratification/` row to
+    `docs/repository-layout.md`, addressing the CodeRabbit Developer
+    Documentation warning.
+  - `docs/pokie-design.md` and `docs/design-contracts.md` remain scheduled
+    for EP-M5: their edits ratify the contract text and decision index, which
+    depend on the corpus evidence and owner verdicts that Track B cannot
+    produce while 1.1.1 is incomplete.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
