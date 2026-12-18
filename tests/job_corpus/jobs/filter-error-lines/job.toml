@@ -1,0 +1,72 @@
+schema = 1
+id = "filter-error-lines"
+title = "Print records containing the word ERROR"
+category = "filtering"
+goals = ["G1", "G5"]
+decisions = ["Q1", "Q5"]
+contracts = ["DES-4.1", "DES-9"]
+evidence_status = "Assumption"
+provenance = ["Pement, print only lines which match a regular expression"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "exact"
+divergences = [
+  { case = "invalid-utf8", reason = "awk passes bytes through without encoding validation." },
+]
+
+[[alternatives]]
+kind = "shell"
+path = "alternative.sh"
+comparison = "exact"
+divergences = [
+  { case = "invalid-utf8", reason = "grep passes bytes through without encoding validation." },
+]
+
+[[alternatives]]
+kind = "status-quo"
+description = "grep -w ERROR, which matches words bounded by non-word characters."
+
+[[cases]]
+id = "mixed-levels"
+tags = ["unterminated-final-line"]
+operands = ["events.log"]
+inputs = [{ name = "events.log", text = "2026-10-01T10:00:00 INFO started\n2026-10-01T10:00:01 ERROR disk full\n2026-10-01T10:00:02 WARN retrying\n2026-10-01T10:00:03 ERROR disk still full" }]
+expected = { stdout = "2026-10-01T10:00:01 ERROR disk full\n2026-10-01T10:00:03 ERROR disk still full\n", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
+
+[[cases]]
+id = "empty-input"
+tags = ["empty-input"]
+operands = ["events.log"]
+inputs = [{ name = "events.log", text = "" }]
+expected = { stdout = "", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
+
+[[cases]]
+id = "invalid-utf8"
+tags = ["input-failure"]
+operands = ["events.log"]
+inputs = [{ name = "events.log", hex = "6f6b204552524f52206f6e650afffe204552524f520a6c61746572204552524f520a" }]
+expected = { stdout = "ok ERROR one\n", exit_status = 1, failure = "input" }
+earliest_task = "2.2.2"
+
+[[observations]]
+id = "OBS-01"
+kind = "ambiguity"
+contracts = ["DES-4.1"]
+questions = ["Q5"]
+summary = "\"normalizing standard text line endings\" does not say whether a lone carriage return or U+2028 ends a record."
+
+[[observations]]
+id = "OBS-02"
+kind = "ambiguity"
+contracts = ["DES-4.1", "DES-9"]
+questions = ["Q5"]
+summary = "The design does not fix decoding granularity, so whether output precedes an input failure depends on per-record decoding."

@@ -1,0 +1,19 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+import math
+from collections import defaultdict
+from statistics import fmean
+
+start:
+    samples = defaultdict(list)
+    rejected = 0
+
+when /^(\S+) (\S+)$/:
+    case endpoint, float(ms) if ms >= 0 and math.isfinite(ms):
+        samples[endpoint].append(ms)
+    case _:
+        rejected += 1
+
+end:
+    for endpoint in sorted(samples):
+        print(f"{endpoint} {fmean(samples[endpoint]):.2f}")
+    print(f"rejected {rejected} of {NR}")

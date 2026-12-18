@@ -145,9 +145,9 @@ Three development dependencies carry distinct roles:
   `default` profile with no deadline, because the harness runs child processes
   and coverage instrumentation can make a merely slow run miss one, and a `ci`
   profile that derandomizes so a hosted failure is reproducible from its seed.
-- `syrupy` is available for snapshot tests of multivariant output. No snapshot
-  is committed yet; add one only for a stable output boundary, paired with
-  semantic assertions for the behaviour it represents.
+- `syrupy` is available for snapshot tests of multivariant output. The report
+  snapshots live in `tests/__snapshots__/`; add one only for a stable output
+  boundary, paired with semantic assertions for the behaviour it represents.
 
 `testpaths` and `pythonpath` both point at `tests/`, so the harness imports as
 `job_corpus` and `conftest`. `empty_parameter_set_mark` is `fail_at_collect`: a
@@ -209,6 +209,95 @@ awk. These two are the only places in the harness that start another program.
 stores the executable, banner, and pin status in the session stash, and the
 report header formats those stored facts: discovery and the probe have a narrow
 injectable seam, and rendering runs nothing.
+
+## Job corpus and decision register
+
+The representative jobs live under `tests/job_corpus/jobs/<job-id>/`. Each
+directory contains `job.toml`, the proposed `program.pokie`, a pure-Python
+`reference.py`, and any executable `alternative.awk` or `alternative.sh`.
+`tests/job_corpus/adapters/toml_jobs.py` and `toml_values.py` load the strict
+schema, `toml_source.py` refuses a multiline text carriage return, and
+`markdown_docs.py` parses the decision register and roadmap tasks.
+`tests/features/job_corpus.feature` holds the behavioural scenarios; the
+snapshot of the stable report boundary lives in `tests/__snapshots__/`.
+`docs/job-corpus.md` lists the jobs and Phase 1 findings, and
+`docs/decision-register.md` holds the authoritative ownership table.
+
+### Adding a job red first
+
+1. Create `tests/job_corpus/jobs/<job-id>/` with `job.toml` and
+   `program.pokie`. Label the program as proposed; no interpreter exists yet.
+2. Record `schema = 1`, an identifier matching the directory name, category,
+   goals, decisions, contracts, `evidence_status = "Assumption"`, provenance,
+   program path, alternatives, cases, and observations. A job derived from a
+   user source names that source in `provenance`; a synthetic job says
+   `"synthetic"`.
+3. Add a stub `reference.py` that prints nothing, then run the focused test.
+   It must fail on the expected-versus-observed output rather than pass
+   vacuously.
+4. Implement the reference with exact expected bytes, then add alternatives
+   and run them. Declare a divergence only where the alternative language
+   cannot match the oracle, with the inherent reason.
+5. Record any contract tension as an observation with its kind, contracts,
+   questions, and summary. A contradiction flips the audit verdict to
+   `revise-contracts`; do not hide it.
+
+### Reference and alternative conventions
+
+Reference oracles decode and process records one at a time so output before an
+input failure matches the specified outcome, and they prefix failure
+diagnostics with the failure category (for example `input error:`). They emit
+no standard error on success. When a guard or adapter rejects a candidate,
+implement the binding transaction explicitly: Python's native `match` does not
+isolate candidate bindings from rejected cases (OBS-08). Keep output ordering
+deterministic; where an alternative cannot, use the job's `sorted-lines`
+comparison.
+
+Awk and shell alternatives use only POSIX features, validate encodings
+explicitly with regular expressions where applicable, and run under `LC_ALL=C`.
+The runner sets the locale and environment allowlist for each kind, so
+alternatives must not depend on inherited environment variables. GNU Awk and
+mawk are both exercised; a shell pipeline must be POSIX `sh` and may use `sort`
+and `uniq` only where the job declares sorted-line comparison.
+
+### Register and document maintenance
+
+The authoritative decision-register table sits between
+`<!-- decision-register:start -->` and `<!-- decision-register:end -->`, each
+marker surrounded by blank lines, with the caption outside the markers. Every
+row has seven cells: `ID`, `Decision owner`, `Evidence tasks`, `Decide before`,
+`Gates`, `Corpus evidence`, and `Status`. Run `make fmt` after editing so
+mdtablefix pads the table; the parser tolerates padding and alignment rows but
+requires the exact header, seven cells, a valid question identifier, and a
+non-empty status. Owners must be real roles rather than placeholders. Every
+task named in the register must exist in `docs/roadmap.md`, and a decision
+deadline must not follow one of its gates.
+
+When adding an observation, mention its identifier as a whole token in
+`docs/job-corpus.md`; the audit reports undocumented observations. Keep the
+repository audit clean and the Phase 1 verdict line in `docs/job-corpus.md`
+consistent with the audit.
+
+### Module boundaries and snapshots
+
+Pure domain modules (`model.py`, `findings.py`, `policy.py`,
+`register_policy.py`, `comparison.py`, `audit.py`, and `report.py`) perform no
+I/O and import nothing from `adapters/`, `tomllib`, `subprocess`, `os`, `io`,
+`shutil`, or `tempfile`. Adapters depend only on the domain and the
+`ProgramRunner` port; no adapter imports another. Reuse the existing loaders,
+runner, and policy helpers rather than adding parallel abstractions.
+
+The corpus is Linux-only and requires `awk` on `PATH`. Pin a specific awk with
+`JOB_CORPUS_AWK`; the session resolves and probes it once at configuration and
+reports the version in the pytest header. Update snapshots without xdist to
+avoid concurrent writers:
+
+```bash
+uv run pytest -n 0 tests/test_job_corpus_report.py --snapshot-update
+```
+
+Review every snapshot diff and delete obsolete snapshots, which syrupy reports
+as unused.
 
 ## Automation scripts
 

@@ -380,6 +380,15 @@ package = true
 members = ["tests/conftest.py", "tests/test_job_corpus_toml.py"]
 reason = "Both sites are one call to the loader's public API in different roles, with no shared logic to extract."
 
+[[tool.duplication_gate.allow]]
+members = ["tests/job_corpus/jobs/validate-user-records/reference.py::iterate_records", "tests/job_corpus/jobs/aggregate-endpoint-latency/reference.py::iterate_records", "tests/job_corpus/jobs/aggregate-status-counts/reference.py::iterate_records", "tests/job_corpus/jobs/filter-error-lines/reference.py::iterate_records", "tests/job_corpus/jobs/filter-first-timeouts/reference.py::iterate_records", "tests/job_corpus/jobs/filter-missing-email/reference.py::iterate_records", "tests/job_corpus/jobs/filter-server-errors/reference.py::iterate_records", "tests/job_corpus/jobs/filter-skip-comments/reference.py::iterate_records", "tests/job_corpus/jobs/validate-last-good-uid/reference.py::iterate_records", "tests/job_corpus/jobs/validate-optional-unit/reference.py::iterate_records", "tests/job_corpus/jobs/validate-request-ids/reference.py::iterate_records"]
+reason = "Each job reference is an independent, standalone oracle run under python -I; sharing a record-iterator helper would couple the oracles and hide divergence in the semantics they are meant to specify."
+[[tool.duplication_gate.allow]]
+members = ["tests/job_corpus/jobs/filter-error-lines/reference.py::read_operands", "tests/job_corpus/jobs/filter-first-timeouts/reference.py::process", "tests/job_corpus/jobs/filter-missing-email/reference.py::process", "tests/job_corpus/jobs/filter-server-errors/reference.py::run_operands", "tests/job_corpus/jobs/filter-skip-comments/reference.py::process", "tests/job_corpus/jobs/validate-last-good-uid/reference.py::process", "tests/job_corpus/jobs/validate-optional-unit/reference.py::process"]
+reason = "The operand loop is repeated in independent reference scripts so each oracle is self-contained and runnable in isolation; extracting it would turn the evidence scripts into a shared framework."
+[[tool.duplication_gate.allow]]
+members = ["tests/job_corpus/jobs/filter-error-lines/reference.py", "tests/job_corpus/jobs/filter-first-timeouts/reference.py", "tests/job_corpus/jobs/filter-skip-comments/reference.py", "tests/job_corpus/jobs/validate-last-good-uid/reference.py", "tests/job_corpus/jobs/validate-optional-unit/reference.py"]
+reason = "These reference scripts begin with the same isolated-interpreter import header; the header is a per-file script preamble rather than shared logic, and extracting it outside the scripts would break their -I isolation."
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

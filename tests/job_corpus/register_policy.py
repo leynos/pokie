@@ -68,7 +68,7 @@ def find_register_gaps(
     """
     questions = {row.question for row in register}
     errors = [
-        findings.Finding(findings.FindingKind.REGISTER, question, "missing question")
+        findings.Finding(findings.FindingKind.REGISTER, question, "has no owner")
         for question in model.QuestionId
         if question not in questions
     ]

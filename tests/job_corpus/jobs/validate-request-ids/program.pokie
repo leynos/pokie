@@ -1,0 +1,12 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+start:
+    malformed = 0
+
+when /req=(\S+) ms=(\S+)/:
+    case hexstr(rid), digits(ms):
+        print(rid, ms)
+    case _:
+        malformed += 1
+
+end:
+    print(f"malformed {malformed}")

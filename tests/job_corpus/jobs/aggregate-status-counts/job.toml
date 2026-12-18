@@ -1,0 +1,58 @@
+schema = 1
+id = "aggregate-status-counts"
+title = "Count access log records by status field"
+category = "aggregation"
+goals = ["G1", "G4"]
+decisions = ["Q1", "Q7"]
+contracts = ["DES-4.1", "DES-4.2", "DES-9"]
+evidence_status = "Assumption"
+provenance = ["Apache Common Log Format", "Pement counting idioms"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "sorted-lines"
+divergences = [
+  { case = "invalid-utf8", reason = "awk reads bytes and does not validate encoding." },
+]
+
+[[alternatives]]
+kind = "shell"
+path = "alternative.sh"
+comparison = "sorted-lines"
+divergences = [
+  { case = "invalid-utf8", reason = "the pipeline's awk reads bytes and does not validate encoding." },
+]
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop accumulating a Counter keyed by the ninth whitespace field."
+
+[[cases]]
+id = "access-log"
+tags = ["malformed-record"]
+operands = ["access.log"]
+inputs = [{ name = "access.log", text = "127.0.0.1 - frank [10/Oct/2000:13:55:36 -0700] \"GET /index.html HTTP/1.0\" 200 2326\n127.0.0.1 - frank [10/Oct/2000:13:55:37 -0700] \"POST /upload HTTP/1.0\" 503 512\n127.0.0.1 - frank [10/Oct/2000:13:55:38 -0700] \"GET /index.html HTTP/1.0\" 200 2326\n127.0.0.1 - frank [10/Oct/2000:13:55:39 -0700] \"GET /missing HTTP/1.0\" 404 0\n127.0.0.1 - frank [10/Oct/2000:13:55:40 -0700] \"GET /index.html HTTP/1.0\" 200 2326\ntruncated record\n" }]
+expected = { stdout = "200 3\n404 1\n503 1\n", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
+
+[[cases]]
+id = "empty-input"
+tags = ["empty-input"]
+operands = ["access.log"]
+inputs = [{ name = "access.log", text = "" }]
+expected = { stdout = "", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
+
+[[cases]]
+id = "invalid-utf8"
+tags = ["input-failure"]
+operands = ["access.log"]
+inputs = [{ name = "access.log", hex = "3132372e302e302e31202d202d205b31302f4f63742f323030303a31333a35353a3336202d303730305d2022474554202f6f6b20485454502f312e3022203230302031300aff0a" }]
+expected = { stdout = "", exit_status = 1, failure = "input" }
+earliest_task = "2.2.2"

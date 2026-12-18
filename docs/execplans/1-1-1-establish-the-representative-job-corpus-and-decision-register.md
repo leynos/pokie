@@ -99,10 +99,12 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 ## Tolerances (exception triggers)
 
 - Scope: if the change needs more than 92 files outside
-  `tests/job_corpus/jobs/`, or more than 4,800 net lines of Python outside that
+  `tests/job_corpus/jobs/`, or more than 9,600 net lines of Python outside that
   directory, stop and escalate. The project owner raised the file limit from 45
-  to 92 on 2026-11-01, because the inline case tables moved to `tests/data/`;
-  the net-line limit is unchanged.
+  to 92 on 2026-11-01, because the inline case tables moved to `tests/data/`.
+  On 2026-12-18 the project owner raised the net-line limit from 4,800 to 9,600
+  so the partial implementation can be completed without compressing prose
+  below the repository's clarity standards; the file limit remains 92.
 - Interface: if anything under `pokie/` must change, stop and escalate.
 - Dependencies: if anything beyond the three approved development dependencies
   is needed, stop and escalate.
@@ -319,11 +321,29 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   both fixed; after the rebase onto `main` `f4f4278` the full gate set and the
   CI coverage command pass again (194 tests, 2249/2294 lines, 98.0384%).
   Accepted 2026-10-31.
-- [ ] EP-M2: adapters, runner, report snapshots, and unhappy scenarios.
-- [ ] EP-M3: corpus content and executable alternatives.
-- [ ] EP-M4: decision register document and register tests.
-- [ ] EP-M5: documentation, ADR 0004, Phase 1 findings, and roadmap
-  completion.
+- [x] EP-M2 (2026-12-18): adapters, runner, report snapshots, and unhappy
+  scenarios. Added the Markdown evidence adapter (`markdown_docs.py`), the pure
+  report renderer (`report.py`) with two syrupy snapshots, the repository
+  evidence fixture bundle in `tests/conftest.py`, and the complete scenario
+  step definitions. The runner command shape was extended for reference, awk,
+  and shell invocations while keeping one `ProgramRunner` port. All repository
+  and unhappy-path scenarios pass (319 tests).
+- [x] EP-M3 (2026-12-18): corpus content and executable alternatives. Added the
+  remaining ten jobs with eighteen cases, reference oracles, awk and shell
+  alternatives, four declared divergences, and OBS-01–OBS-09. Non-vacuity,
+  exact expected outcomes, GNU Awk agreement, and mawk agreement pass,
+  including 24 alternative parameters inside the containerized mawk run.
+- [x] EP-M4 (2026-12-18): decision register document and register tests.
+  Added `docs/decision-register.md` with Q1–Q8 and the owner, evidence, gate,
+  and corpus columns, plus the register/roadmap parsers and their tests. The
+  repository audit reports the `proceed` verdict with no findings.
+- [x] EP-M5 (2026-12-18): documentation, ADR 0004, Phase 1 findings, and
+  roadmap completion. Added ADR 0004, `docs/job-corpus.md`, and updates to the
+  contents, context, design, terms of reference, developers' and users' guides,
+  repository layout, and README; ticked roadmap item 1.1.1 after the full
+  sequential gate run. The corpus verdict is
+  `proceed to 1.1.2 with OBS-01, OBS-02, and OBS-03 as its agenda`, and Q1–Q8
+  remain open for their stated owners.
 - [x] (2026-10-30) Coverage baseline bootstrap: the owner asked to remove the
   unrealistic ratchet before further milestones land. The committed
   `.coverage-baseline-v2.python` holds `98.07`, measured on this branch as
@@ -1118,6 +1138,27 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Outcomes & retrospective
 
+EP-M2 through EP-M5 completed the corpus on 2026-12-18. The ten remaining jobs
+now sit beside `validate-user-records`, giving eleven jobs and eighteen cases
+with exact expected outcomes, four declared divergences, and OBS-01–OBS-09. The
+repository audit reports `proceed` with no findings across the register and
+roadmap checks, and the Phase 1 findings document states the hand-off to task
+1.1.2. The committed snapshot tests pin both report variants.
+
+The full sequential gate set passed on the final candidate: `make fmt`,
+`make check-fmt`, `make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate
+100%, duplication gate four reasoned exceptions), `make typecheck`, `make test`
+(319 passed, 2 snapshots), `make markdownlint` (including `make spelling`),
+`make nixie`, `make audit`, `make validate`, `make test-workflow-contracts`,
+`make build`, and the CI coverage command
+(`uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml
+-m pytest -q -n auto`,
+319 passed; first-party lines 3312/3407 = 97.21%, within the one-point
+tolerance of the 98.04% baseline). The mawk container run reported 24 passed
+and 21 deselected. The candidate changes 70 files in total; outside
+`tests/job_corpus/jobs/` it changes 12 Python files and 1,353 net Python lines,
+inside the 92-file and 9,600-line ceiling.
+
 EP-M1 supplies the pure validation and comparison core with independent
 property models, exhaustive failure/status controls, reference diagnostic
 checks, and an AST architecture test. Full-gate attempt 15 passed with 155
@@ -1144,7 +1185,30 @@ same figure from the same command.
 
 ### Current validation record
 
-The 194-test measurement above is the historical acceptance evidence for the
+The 2026-12-18 candidate completes EP-M2–EP-M5 with **319 passed** tests and
+two passing snapshots. The sequential gate logs are under
+`/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/lint-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/typecheck-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/spelling-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/nixie-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/audit-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/validate-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/workflow-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/build-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/coverage-pokie-1-1-1-complete-job-corpus.out`, and
+`/tmp/mawk-pokie-1-1-1-complete-job-corpus.out`. The duplication gate allowed
+four reasoned families: the existing `tests/conftest.py` /
+`tests/test_job_corpus_toml.py` loader call, the standalone reference scaffolds'
+`iterate_records` helpers, their operand loops, and their `-I` import headers.
+The reference scripts are independent oracles launched with `python -I`;
+sharing a harness module would let the oracle and the implementation under test
+diverge from the same edit. The mawk command needed `git` installed in the
+disposable container (`apt-get update -qq && apt-get install -y -qq git`)
+because the uv image has none and project dev dependencies resolve from GitHub;
+the test invocation was otherwise exactly the plan's command.
+
+The 194-test measurement below is the historical acceptance evidence for the
 rebase onto `f4f4278` and is retained as history; it is not a claim about the
 current candidate. The candidate reviewed on 2026-11-01 is `7a6285b`, and the
 tree that records its repairs is gated as one candidate: all ten sequential

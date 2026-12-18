@@ -1,0 +1,22 @@
+# serializer version: 1
+# name: test_report_renders_a_clean_verdict
+  '''
+  verdict: proceed
+  findings: 0
+  
+  '''
+# ---
+# name: test_report_renders_every_finding_kind
+  '''
+  verdict: revise-contracts
+  findings: 7
+  [coverage] subject-coverage: diagnostic for coverage
+  [evidence] subject-evidence: diagnostic for evidence
+  [failure] subject-failure: diagnostic for failure
+  [identity] subject-identity: diagnostic for identity
+  [observation] subject-observation: diagnostic for observation
+  [outcome] subject-outcome: diagnostic for outcome
+  [register] subject-register: diagnostic for register
+  
+  '''
+# ---

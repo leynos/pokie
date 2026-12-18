@@ -1,0 +1,38 @@
+schema = 1
+id = "validate-last-good-uid"
+title = "Keep the last accepted identifier across rejected cases"
+category = "capture-validation"
+goals = ["G2", "G3"]
+decisions = ["Q1", "Q5"]
+contracts = ["DES-5", "ADR-0002"]
+evidence_status = "Assumption"
+provenance = ["synthetic", "derived from DC-1's binding rule"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "exact"
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop with a last-good variable and explicit conversion error handling."
+
+[[cases]]
+id = "rejections-keep-last-good"
+tags = ["binding-isolation", "guard-rejection", "adapter-rejection"]
+operands = ["uids.log"]
+inputs = [{ name = "uids.log", text = "uid=42\nuid=-1\nuid=x\n" }]
+expected = { stdout = "42 1\n", exit_status = 0, failure = "none" }
+earliest_task = "3.2.1"
+
+[[observations]]
+id = "OBS-08"
+kind = "host-divergence"
+contracts = ["DES-5", "ADR-0002"]
+questions = ["Q5"]
+summary = "Python's own match statement leaves uid as -1 here, so the reference implementation and later lowering must implement the binding transaction explicitly rather than relying on native match."

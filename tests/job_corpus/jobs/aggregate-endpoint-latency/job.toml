@@ -1,0 +1,52 @@
+schema = 1
+id = "aggregate-endpoint-latency"
+title = "Average finite non-negative endpoint latencies across files"
+category = "aggregation"
+goals = ["G1", "G3", "G4"]
+decisions = ["Q1", "Q3", "Q6", "Q7"]
+contracts = ["DC-3", "DES-4.1", "DES-5"]
+evidence_status = "Assumption"
+provenance = ["synthetic"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "sorted-lines"
+divergences = [
+  { case = "float-spellings", reason = "The awk decimal pattern rejects exponent notation that Python's float() accepts." },
+]
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop using defaultdict(list), float(), math.isfinite(), and statistics.fmean()."
+
+[[cases]]
+id = "two-files"
+tags = ["multiple-files", "unterminated-final-line"]
+operands = ["a.log", "b.log"]
+inputs = [
+  { name = "a.log", text = "/a 10\n/b 3.5\n/a 20" },
+  { name = "b.log", text = "/b nan\n/a 30\n/b 4.5\n/c -1" },
+]
+expected = { stdout = "/a 20.00\n/b 4.00\nrejected 2 of 7\n", exit_status = 0, failure = "none" }
+earliest_task = "4.1.2"
+
+[[cases]]
+id = "float-spellings"
+tags = []
+operands = ["c.log"]
+inputs = [{ name = "c.log", text = "/d 1e3\n/d inf\n" }]
+expected = { stdout = "/d 1000.00\nrejected 1 of 2\n", exit_status = 0, failure = "none" }
+earliest_task = "4.1.2"
+
+[[observations]]
+id = "OBS-09"
+kind = "ergonomic-smell"
+contracts = ["DC-3"]
+questions = ["Q6"]
+summary = "`float` accepts `nan` and `inf`, so the program needs a `math.isfinite` guard; DC-3 already states that `float` is not a finite-number validator."

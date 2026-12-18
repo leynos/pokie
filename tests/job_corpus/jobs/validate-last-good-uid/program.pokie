@@ -1,0 +1,11 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+start:
+    uid = None
+    accepted = 0
+
+when /uid=(\S+)/:
+    case (int(uid),) if uid >= 0:
+        accepted += 1
+
+end:
+    print(uid, accepted)

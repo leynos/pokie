@@ -30,31 +30,10 @@ _ = (
     model.Failure.BROKEN_PIPE,
 )
 
-# Categories and case tags exercised by jobs EP-M3 adds; only the
-# capture-validation tags are named in Python today.
-_ = (
-    model.JobCategory.AGGREGATION,
-    model.CaseTag.PRESERVED_TEXT,
-    model.CaseTag.OPTIONAL_CAPTURE,
-    model.CaseTag.BINDING_ISOLATION,
-    model.CaseTag.EMPTY_INPUT,
-    model.CaseTag.EMPTY_FIELD,
-    model.CaseTag.OUT_OF_RANGE_FIELD,
-    model.CaseTag.UNTERMINATED_FINAL_LINE,
-    model.CaseTag.INPUT_FAILURE,
-    model.CaseTag.EARLY_EXIT,
-    model.CaseTag.STDIN,
-    model.CaseTag.NEXT_RECORD,
-    model.CaseTag.MULTIPLE_RULES,
-    model.CaseTag.MULTIPLE_FILES,
-)
-
 # The open questions the register rows are keyed by, and the observation
 # vocabulary that decides the phase 1 verdict.
 _ = (
     model.QuestionId.Q2,
-    model.QuestionId.Q4,
-    model.QuestionId.Q5,
     model.QuestionId.Q7,
     model.ObservationKind.HOST_DIVERGENCE,
     model.EvidenceStatus.ESTABLISHED,

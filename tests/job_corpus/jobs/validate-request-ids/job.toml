@@ -1,0 +1,36 @@
+schema = 1
+id = "validate-request-ids"
+title = "Preserve well-formed hexadecimal and decimal request identifiers"
+category = "capture-validation"
+goals = ["G2", "G3"]
+decisions = ["Q1", "Q4", "Q6"]
+contracts = ["DC-3", "DES-5"]
+evidence_status = "Assumption"
+provenance = ["synthetic"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "exact"
+
+[[alternatives]]
+kind = "prior-art"
+tool = "PAWK"
+description = "PAWK has regex captures but no built-in hexstr or digits adapters, so validation stays manual text matching."
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop using re.search, explicit character checks, and a malformed counter."
+
+[[cases]]
+id = "mixed-ids"
+tags = ["malformed-record", "preserved-text"]
+operands = ["requests.log"]
+inputs = [{ name = "requests.log", text = "req=00ff ms=12\nreq=zz01 ms=5\nreq=ABC ms=0x1\nreq=1a2b ms=007\nno request here\n" }]
+expected = { stdout = "00ff 12\n1a2b 007\nmalformed 2\n", exit_status = 0, failure = "none" }
+earliest_task = "4.1.2"

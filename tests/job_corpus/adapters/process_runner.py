@@ -318,11 +318,11 @@ class ProcessRunner:
         """
         match implementation.kind:
             case model.ScriptKind.REFERENCE:
-                head = [sys.executable, "-I", str(script)]
+                head = [sys.executable, "-I", str(script), *implementation.args]
             case model.ScriptKind.AWK:
-                head = [self._require_awk(), "-f", str(script)]
+                head = [self._require_awk(), *implementation.args, "-f", str(script)]
             case model.ScriptKind.SHELL:
-                head = ["sh", str(script)]
+                head = ["sh", str(script), *implementation.args]
             case _:
                 message = f"nothing runs a {implementation.kind} implementation here"
                 raise EvidenceFormatError(
@@ -330,7 +330,7 @@ class ProcessRunner:
                     path=implementation.path,
                     key="kind",
                 )
-        return [*head, *implementation.args, *operands]
+        return [*head, *operands]
 
     def _require_awk(self) -> str:
         """Return the awk executable, refusing to run when none is installed.

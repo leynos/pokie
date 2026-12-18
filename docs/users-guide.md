@@ -20,6 +20,14 @@ Expected output is `hello from Python`. The current package requires Python
 3.14 or newer. This example verifies the scaffold rather than any planned
 record-processing behaviour.
 
+## Representative jobs
+
+The [representative job corpus](job-corpus.md) shows what pokie is intended to
+do for filtering, capture validation, and aggregation. Its proposed programs
+are not executable yet, and its examples are proposed language syntax rather
+than installed behaviour. See the corpus document and the job manifests under
+`tests/job_corpus/jobs/` for inputs and expected outcomes.
+
 ## Quality gates
 
 Generated projects use `make all` as the standard local quality gate. It runs

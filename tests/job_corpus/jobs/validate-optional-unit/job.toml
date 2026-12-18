@@ -1,0 +1,51 @@
+schema = 1
+id = "validate-optional-unit"
+title = "Interpret optional size units with named captures"
+category = "capture-validation"
+goals = ["G2", "G3"]
+decisions = ["Q1", "Q5", "Q6"]
+contracts = ["DES-5"]
+evidence_status = "Assumption"
+provenance = ["synthetic"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "exact"
+
+[[alternatives]]
+kind = "prior-art"
+tool = "PAWK"
+description = "PAWK exposes named captures as text, so the optional group and its absence need explicit checks."
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop with a named-group regular expression and dict lookups."
+
+[[cases]]
+id = "units"
+tags = ["optional-capture"]
+operands = ["sizes.log"]
+inputs = [{ name = "sizes.log", text = "size=10\nsize=2 unit=KiB\nsize=3 unit=parsec\nsize=4 unit=\n" }]
+expected = { stdout = "10 bytes\n2048 bytes\nunknown unit parsec\n4 bytes\n", exit_status = 0, failure = "none" }
+earliest_task = "4.1.2"
+
+[[cases]]
+id = "empty-input"
+tags = ["empty-input"]
+operands = ["sizes.log"]
+inputs = [{ name = "sizes.log", text = "" }]
+expected = { stdout = "", exit_status = 0, failure = "none" }
+earliest_task = "4.1.2"
+
+[[observations]]
+id = "OBS-06"
+kind = "ergonomic-smell"
+contracts = ["DES-5"]
+questions = ["Q5", "Q6"]
+summary = "Because \\w+ cannot match an empty string, `size=4 unit=` leaves the optional group unmatched and is silently treated as bytes; the pattern cannot tell a missing unit from an empty one."

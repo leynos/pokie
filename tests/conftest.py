@@ -5,6 +5,7 @@ Hypothesis deadline on a merely slow run. The default profile has no deadline;
 `ci` derandomizes, so a failure is reproducible from its seed.
 """
 
+import dataclasses
 import os
 import pathlib
 import shutil
@@ -13,7 +14,7 @@ import typing as typ
 import hypothesis
 import pytest
 from job_corpus import model
-from job_corpus.adapters import process_runner, toml_jobs
+from job_corpus.adapters import markdown_docs, process_runner, toml_jobs
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
@@ -26,6 +27,18 @@ hypothesis.settings.load_profile("ci" if os.environ.get("CI") else "default")
 
 CORPUS_ROOT = pathlib.Path(__file__).resolve().parent / "job_corpus"
 """The corpus directory: job data, the reference oracle, and the alternatives."""
+
+REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[1]
+"""The checkout root, used to read the committed register and documentation."""
+
+DECISION_REGISTER_RELATIVE = pathlib.PurePosixPath("docs/decision-register.md")
+"""The repository path of the authoritative decision register."""
+
+ROADMAP_RELATIVE = pathlib.PurePosixPath("docs/roadmap.md")
+"""The repository path of the roadmap whose tasks the register names."""
+
+JOB_CORPUS_RELATIVE = pathlib.PurePosixPath("docs/job-corpus.md")
+"""The repository path of the Phase 1 findings document."""
 
 
 class AwkFacts(typ.NamedTuple):
@@ -110,6 +123,48 @@ def corpus_root() -> pathlib.Path:
 
 
 @pytest.fixture(scope="session")
+def repository_register() -> tuple[model.RegisterEntry, ...]:
+    """Load the committed decision register from its marked table.
+
+    Returns
+    -------
+    tuple[model.RegisterEntry, ...]
+        Every register row in document order.
+    """
+    path = REPOSITORY_ROOT / DECISION_REGISTER_RELATIVE
+    return markdown_docs.load_register(
+        path.read_text(encoding="utf-8"), DECISION_REGISTER_RELATIVE
+    )
+
+
+@pytest.fixture(scope="session")
+def repository_task_ids() -> tuple[str, ...]:
+    """Load the roadmap task identifiers in delivery order.
+
+    Returns
+    -------
+    tuple[str, ...]
+        The task identifiers, without their trailing full stop.
+    """
+    path = REPOSITORY_ROOT / ROADMAP_RELATIVE
+    return markdown_docs.load_roadmap_task_ids(
+        path.read_text(encoding="utf-8"), ROADMAP_RELATIVE
+    )
+
+
+@pytest.fixture(scope="session")
+def job_corpus_findings_text() -> str:
+    """Return the committed Phase 1 findings document.
+
+    Returns
+    -------
+    str
+        The document text that must mention every observation identifier.
+    """
+    return (REPOSITORY_ROOT / JOB_CORPUS_RELATIVE).read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="session")
 def repository_jobs(corpus_root: pathlib.Path) -> tuple[model.CorpusJob, ...]:
     """Load every job committed to the repository corpus, ordered by directory.
 
@@ -135,6 +190,45 @@ def process_runner_instance(
     facts = pytestconfig.stash[AWK_FACTS_KEY]
     return process_runner.ProcessRunner(
         corpus_root=corpus_root, awk_executable=facts.executable
+    )
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class RepositoryEvidence:
+    """The committed corpus, register, roadmap tasks, and findings document."""
+
+    jobs: tuple[model.CorpusJob, ...]
+    """Every loaded job in the repository corpus."""
+
+    register: tuple[model.RegisterEntry, ...]
+    """The committed decision-register rows in document order."""
+
+    task_ids: tuple[str, ...]
+    """The roadmap task identifiers in delivery order."""
+
+    findings_text: str
+    """The Phase 1 findings document that must mention every observation."""
+
+
+@pytest.fixture(scope="session")
+def repository_evidence(
+    repository_jobs: tuple[model.CorpusJob, ...],
+    repository_register: tuple[model.RegisterEntry, ...],
+    repository_task_ids: tuple[str, ...],
+    job_corpus_findings_text: str,
+) -> RepositoryEvidence:
+    """Bundle the committed evidence the repository audit consumes.
+
+    Returns
+    -------
+    RepositoryEvidence
+        The loaded corpus, register, task identifiers, and findings text.
+    """
+    return RepositoryEvidence(
+        repository_jobs,
+        repository_register,
+        repository_task_ids,
+        job_corpus_findings_text,
     )
 
 
