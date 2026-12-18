@@ -210,6 +210,44 @@ stores the executable, banner, and pin status in the session stash, and the
 report header formats those stored facts: discovery and the probe have a narrow
 injectable seam, and rendering runs nothing.
 
+## Contract ratification register
+
+The contract ratification harness lives under `tests/contract_ratification/`.
+Its domain modules are `model.py`, `policy.py`, `render.py`, `completeness.py`,
+`control_model.py`, `records_model.py`, and `ports.py`. The `adapters/` package
+holds the TOML register loader (`toml_register.py`), repository evidence
+collection (`repository_evidence.py`), document tracing (`document_trace.py`),
+the probe runner (`probe_runner.py`), and the host-evidence adapters
+(`host_control.py`, `host_binding.py`, `host_reader.py`, and
+`host_lifecycle.py`). The `probes/` directory holds the executable probes cited
+by the register.
+
+Domain modules must not import adapters or `tomllib`, `subprocess`, `os`, `io`,
+`sys`, `shutil`, or `tempfile`. `pathlib` is limited to `PurePosixPath`, and
+dynamic-execution builtins are forbidden. The boundary test
+`tests/test_job_corpus_boundaries.py` enforces these rules through
+`check_contract_domain_modules` and
+`test_contract_domain_modules_keep_io_outside_policy`.
+
+`register.toml` is the seed register for area verdicts, decisions,
+counterexamples, and probes. `adapters/toml_register.py` loads it through the
+shared `tests/job_corpus/adapters/toml_values.py` scalar helpers.
+`adapters/probe_runner.py` runs declared probe scripts through the corpus
+`ProcessRunner`, and `adapters/repository_evidence.py` resolves probe, test,
+case, observation, and citation references. Fixtures and reference data live in
+`tests/data/`: `ratified_register.toml` and `render_register.toml` cover
+ratified and rendering cases, `register_defects.json` drives each seeded
+finding, `swallow_constructs.json` records control-transfer constructs, and
+`lifecycle_outcomes.json` is the table-driven finalization oracle.
+
+The three `[[tool.duplication_gate.allow]]` entries added for
+`tests/contract_ratification/adapters/toml_register.py` cover its shared
+`toml_values` imports, TOML parse boundary, and table-shape calls with
+`tests/job_corpus/adapters/toml_jobs.py`. The two loaders reuse scalar helpers
+but apply different schemas, so extracting the import list, parse error, or
+table-shape call sequence would couple the schemas without removing real
+duplication.
+
 ## Automation scripts
 
 The [Scripting standards](scripting-standards.md) document provides guidance
