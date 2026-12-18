@@ -359,6 +359,12 @@ plan is edited in the same change. Counts compare against the merge base with
     Observed note: `PerRecordDecode` returns a decode failure for UTF-16 and
     keeps the BOM under `utf-8-sig` only because it splits raw bytes; the
     rejected control is kept.
+  - Finalization complete (commit checkpoint): `ports.py` lifecycle types,
+    `host_lifecycle.py` (141 lines), `test_contract_lifecycle.py` (116 lines),
+    `tests/data/lifecycle_outcomes.json` (26 rows citing Table 2 lines 138-142
+    and host-semantics line 146), and the restored `sigpipe.py` probe. The
+    `OrderedDriver` matches the table; `EndInFinally` runs `end:` on every
+    record-phase failure and agrees on startup rows.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
