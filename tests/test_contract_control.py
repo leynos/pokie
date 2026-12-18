@@ -14,7 +14,7 @@ from contract_ratification import control_model, ports
 from contract_ratification.adapters import host_control
 from hypothesis import strategies as st
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[1]

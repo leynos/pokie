@@ -154,9 +154,9 @@ def test_every_seeded_defect_kind_and_finding_kind_is_covered() -> None:
         for finding in policy.audit_register(*mutated_register(row)).findings
     }
     assert observed == table_kinds, why
-    assert policy.audit_register(register, evidence).verdict is (
-        model.RatificationVerdict.RATIFIED
-    ), "the unmutated fixture must remain ratified"
+    verdict = policy.audit_register(register, evidence).verdict
+    clean_why = "the unmutated fixture must remain ratified"
+    assert verdict is model.RatificationVerdict.RATIFIED, clean_why
 
 
 CONDITIONS: tuple[tuple[bool, bool, bool, bool], ...] = tuple(
@@ -230,13 +230,14 @@ def test_the_repository_register_loads_with_pending_verdicts() -> None:
         REPOSITORY_ROOT / REGISTER_RELATIVE, REGISTER_RELATIVE
     )
     why = "every area verdict must stay pending until EP-M4"
-    assert all(
+    pending = all(
         verdict.owner_verdict is model.OwnerVerdict.PENDING
         for verdict in register.verdicts
-    ), why
-    assert {verdict.area for verdict in register.verdicts} == set(
-        model.RATIFIED_AREAS
-    ), "the register must carry one verdict for each ratified area"
+    )
+    assert pending, why
+    areas = {verdict.area for verdict in register.verdicts}
+    area_why = "the register must carry one verdict for each ratified area"
+    assert areas == set(model.RATIFIED_AREAS), area_why
     assert register.decisions, "the register must declare its decisions"
     assert register.counterexamples, "the register must declare its counterexamples"
     assert register.probes, "the register must declare its probes"
@@ -306,9 +307,9 @@ def test_missing_decision_mentions_are_limited_to_declared_documents() -> None:
         "docs/other.md": "\n".join(decision.id for decision in register.decisions)
     }
     missing = document_trace.missing_decision_mentions(register, documents)
-    assert missing == tuple(decision.id for decision in register.decisions), (
-        "undeclared documents must not count"
-    )
+    expected = tuple(decision.id for decision in register.decisions)
+    why = "undeclared documents must not count"
+    assert missing == expected, why
 
 
 def test_the_repository_register_uses_only_resolvable_citations() -> None:
@@ -348,7 +349,6 @@ def test_repository_register_is_ratified() -> None:
         REPOSITORY_ROOT, register, runner
     )
     report = policy.audit_register(register, evidence)
+    message = f"the repository register must be ratified, got {report.verdict}"
+    assert report.verdict is model.RatificationVerdict.RATIFIED, message
     assert not report.findings, f"unexpected findings: {report.findings}"
-    assert report.verdict is model.RatificationVerdict.RATIFIED, (
-        f"the repository register must be ratified, got {report.verdict}"
-    )

@@ -13,7 +13,7 @@ from job_corpus.adapters import toml_jobs
 from contract_ratification import model
 from contract_ratification.adapters import document_trace, probe_runner
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
 
     from job_corpus import model as corpus_model

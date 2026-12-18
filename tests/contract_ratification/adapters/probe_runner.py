@@ -9,7 +9,7 @@ import typing as typ
 
 from job_corpus import model as corpus_model
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     from job_corpus.adapters import process_runner
 
     from contract_ratification import model

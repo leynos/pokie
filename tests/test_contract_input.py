@@ -99,22 +99,35 @@ def test_split_lines_fails_on_unicode_separator() -> None:
     assert "\u2028" in shrunk, why
 
 
+def _assert_decode_failure(
+    outcome: ports.Records, operand: str, line: int, nr: int
+) -> ports.RecordFailure:
+    """Assert that a reader reported a decode failure at a location.
+
+    Returns
+    -------
+    ports.RecordFailure
+    """
+    why = f"decode failure expected: {outcome!r}"
+    failure = outcome.failure
+    assert failure is not None, why
+    assert failure.operand == operand, why
+    assert failure.line == line, why
+    assert failure.nr == nr, why
+    return failure
+
+
 def test_incremental_decode_stops_before_invalid_byte() -> None:
     """Complete records before an invalid byte are delivered, with its location."""
     data = b"ok\n\xff\nlater\n"
     outcome = host_reader.IncrementalReader(operand="bad.txt").records(data, "utf-8")
     why = f"records before the decode error must survive, got {outcome!r}"
     assert outcome.records == ("ok",), why
-    failure = outcome.failure
-    assert failure is not None, f"the invalid byte must fail: {outcome!r}"
-    assert failure.operand == "bad.txt", why
-    assert failure.line == 2, why
-    assert failure.nr == 2, why
+    failure = _assert_decode_failure(outcome, "bad.txt", 2, 2)
     assert "--encoding" in failure.message, failure.message
     earlier = host_reader.IncrementalReader(operand="bad.txt", prior_nr=4)
     later = earlier.records(data, "utf-8")
-    number = later.failure
-    assert number is not None, f"later operand must still fail: {later!r}"
+    number = _assert_decode_failure(later, "bad.txt", 2, 6)
     assert number.nr == 6, f"NR plus one must be global: {number!r}"
     control = host_reader.UniversalNewlines().records(data, "utf-8")
     assert not control.records, f"text mode delivers no complete record: {control!r}"
@@ -186,3 +199,50 @@ def test_field_split_edges() -> None:
     assert model.validate_fs(".*") is not None, invalid
     assert "literal" in typ.cast("str", model.validate_fs(".*")), invalid
     assert model.validate_fs("::") is None, invalid
+
+
+def test_record_model_reports_decode_failure() -> None:
+    """The reference model records an invalid byte's position and line."""
+    outcome = records_model.RecordModel().records(b"ok\n\xff\nlater\n", "utf-8")
+    why = f"the model must report the decode failure: {outcome!r}"
+    assert not outcome.records, why
+    failure = outcome.failure
+    assert failure is not None, why
+    assert failure.line == 2, why
+    assert failure.nr == 1, why
+    assert "invalid utf-8 byte at offset 3" in failure.message, why
+
+
+def test_incremental_final_decode_error_keeps_earlier_records() -> None:
+    """A truncated multi-byte sequence at EOF fails after earlier records."""
+    data = b"ok\n\xe2\x82"
+    reader = host_reader.IncrementalReader(operand="cut.txt")
+    outcome = reader.records(data, "utf-8")
+    why = f"a truncated sequence must fail at EOF: {outcome!r}"
+    assert outcome.records == ("ok",), why
+    _assert_decode_failure(outcome, "cut.txt", 2, 2)
+
+
+def test_rejected_readers_cover_decode_errors_and_edges() -> None:
+    """SplitLines fails on invalid UTF-8; PerRecordDecode handles empty and CR."""
+    split = host_reader.SplitLines(operand="bad.bin").records(b"\xff", "utf-8")
+    why = f"SplitLines must fail invalid UTF-8: {split!r}"
+    assert not split.records, why
+    _assert_decode_failure(split, "bad.bin", 1, 1)
+    per_record = host_reader.PerRecordDecode()
+    empty = per_record.records(b"", "utf-8")
+    assert not empty.records, f"empty input has no records: {empty!r}"
+    assert empty.failure is None, f"empty input does not fail: {empty!r}"
+    stripped = per_record.records(b"a\r\nb\r", "utf-8")
+    assert stripped.records == ("a", "b"), f"CR is stripped: {stripped!r}"
+
+
+def test_input_guard_reads_when_the_plan_consumes_input() -> None:
+    """A plan that reads input forwards the read and counts it."""
+    model = records_model.InputModel()
+    plan = model.plan(has_rules=True, has_end=False, operands=())
+    guard = host_reader.InputGuard(host_reader.IncrementalReader())
+    outcome = guard.read(plan, b"a\nb\n", "utf-8")
+    why = f"reading plans must reach the reader: {outcome!r}"
+    assert outcome.records == ("a", "b"), why
+    assert guard.reads == 1, f"one read must be counted, got {guard.reads}"

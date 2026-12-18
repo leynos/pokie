@@ -8,7 +8,7 @@ from contract_ratification import ports
 from contract_ratification.adapters import host_binding
 from hypothesis import strategies as st
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
 
 NAMES = ("port", "limit", "a", "b")
@@ -237,6 +237,26 @@ def test_binding_transaction_preserves_prior_state(
 ) -> None:
     """The chosen adapter commits only the first accepted case's bindings."""
     _check(host_binding.CommitAfterGuard(), prior, subject, cases)
+
+
+def test_compare_orders_integers_and_rejects_unknown_operators() -> None:
+    """Ordering comparisons read integers, and an unknown operator is a bug."""
+    assert _compare(1, "<", 2), "one is less than two"
+    assert not _compare(2, "<", 1), "two is not less than one"
+    assert _compare(2, ">", 1), "two is greater than one"
+    assert not _compare(1, ">", 2), "one is not greater than two"
+    with pytest.raises(AssertionError, match="unknown operator"):
+        _compare(1, "~", 1)
+    guard = typ.cast("ports.BindingGuard", object())
+    with pytest.raises(AssertionError, match="unknown guard"):
+        _guard_holds(guard, {}, {"port": 0})
+
+
+def test_guard_expression_rejects_an_unknown_variant() -> None:
+    """An unsupported guard variant cannot be rendered as Python source."""
+    guard = typ.cast("ports.BindingGuard", object())
+    with pytest.raises(TypeError, match="unsupported guard"):
+        host_binding._guard_expr(guard)
 
 
 def _failing_cases(

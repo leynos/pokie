@@ -3,7 +3,7 @@
 import dataclasses
 import typing as typ
 
-if typ.TYPE_CHECKING:
+if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import pathlib
 
     from job_corpus import model as corpus_model
