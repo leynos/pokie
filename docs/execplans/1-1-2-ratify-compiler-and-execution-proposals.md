@@ -486,6 +486,11 @@ plan is edited in the same change. Counts compare against the merge base with
   - Added generated-register and seeded-defect Hypothesis properties for
     `audit_register` in `tests/test_contract_ratification_properties.py`, with
     `@hyp.example` for each seeded defect kind, and updated INV-REG-1.
+  - Added live probe tests in `tests/test_contract_probes.py` asserting every
+    declared probe outcome matches its expectation and that every control
+    outcome differs from its witness. Updated the precedence load-bearing
+    check to call `policy.derive_verdict` directly on original and flipped
+    conditions.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
