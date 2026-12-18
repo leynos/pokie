@@ -1,8 +1,6 @@
 """Shared state, value builders, and guards for the job corpus scenarios.
 
-Keeping these helpers out of the step module holds each scenario module below
-the repository's code-file size limit while the steps still delegate to one
-set of corpus selection and mutation functions.
+The helpers keep each scenario module within the file-size limit.
 """
 
 import dataclasses
@@ -138,11 +136,7 @@ _AWK_COMMAND_NAMES = frozenset({"awk", "gawk", "mawk"})
 """Command names whose presence makes a shell script depend on awk."""
 
 _INSPECTION_FAILURES = (OSError, UnicodeDecodeError, ValueError)
-"""What reading or lexing a shell script raises when it cannot be inspected.
-
-Named because the repository's lint parser predates unparenthesized ``except``
-tuples, which the formatter emits for Python 3.14.
-"""
+"""What reading or lexing a shell script raises, named for the lint parser."""
 
 _SHELL_COMMAND_SEPARATORS = frozenset({"&", "&&", "(", ")", ";", "|", "||", "{"})
 """Shell tokens that start a new command position."""
@@ -202,6 +196,24 @@ def _shell_commands(tokens: list[str]) -> cabc.Iterator[str]:
         expect_command = False
 
 
+def _awk_command(command: str) -> str:
+    """Return the tool a shell command word names, including expansions.
+
+    Returns
+    -------
+    str
+        The command name the shell word invokes.
+    """
+    if command.startswith("${") and command.endswith("}"):
+        variable, separator, default = command[2:-1].partition(":-")
+        if separator:
+            return default.rsplit("/", 1)[-1]
+        return "awk" if variable in {"JOB_CORPUS_AWK", "AWK"} else command
+    if command.startswith("$") and command[1:] in {"JOB_CORPUS_AWK", "AWK"}:
+        return "awk"
+    return command.rsplit("/", 1)[-1]
+
+
 def _script_invokes_awk(script: pathlib.Path) -> bool:
     """Return whether a shell script runs awk at a command position.
 
@@ -223,7 +235,7 @@ def _script_invokes_awk(script: pathlib.Path) -> bool:
     except _INSPECTION_FAILURES:
         return False
     return any(
-        command.rsplit("/", 1)[-1] in _AWK_COMMAND_NAMES
+        _awk_command(command) in _AWK_COMMAND_NAMES
         for command in _shell_commands(tokens)
     )
 

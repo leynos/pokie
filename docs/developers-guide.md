@@ -193,26 +193,30 @@ version 1.
 
 `ProcessRunner` always passes an argument list, never a shell, and gives each
 child an explicit environment allowlist: a reference runs under
-`sys.executable -I`, and the awk and shell alternatives under `LC_ALL=C`.
-Standard input is supplied explicitly, and each run has a ten-second default
-timeout that is reported as a timed-out observation rather than raised.
-`awk_version` probes `-W version` and then `--version` with standard input
-closed, a ten-second timeout, and the same `PATH`/`LC_ALL` allowlist; a probe
-that fails, times out, or prints nothing yields no banner rather than raising.
-It accepts an injectable launcher, so every outcome is testable without a host
-awk. These two are the only places in the harness that start another program.
+`sys.executable -I`, and the awk and shell alternatives under `LC_ALL=C`. Shell
+children also receive the selected awk as `JOB_CORPUS_AWK` when one is
+available, and shell pipelines invoke `${JOB_CORPUS_AWK:-awk}` rather than a
+literal `awk` from `PATH`. Standard input is supplied explicitly, and each run
+has a ten-second default timeout that is reported as a timed-out observation
+rather than raised. `awk_version` probes `-W version` and then `--version` with
+standard input closed, a ten-second timeout, and the same `PATH`/`LC_ALL`
+allowlist; a probe that fails, times out, or prints nothing yields no banner
+rather than raising. It accepts an injectable launcher, so every outcome is
+testable without a host awk. These two are the only places in the harness that
+start another program.
 
 `JOB_CORPUS_AWK` pins the awk the corpus executes; without it the first `awk` on
 `PATH` is used. With neither, the shared missing-awk guard skips locally and
 fails when `CI` is set, so a hosted run cannot quietly lose its awk coverage.
 The guard applies to awk scripts and to shell scripts whose command positions
-invoke `awk` (for example `aggregate-status-counts/alternative.sh`), covering
-both the parameterized alternative sweep and the behavioural awk scenario step;
-reference oracles and shell scripts that do not invoke awk still run.
-`tests/conftest.py` resolves and probes the awk once in `pytest_configure`,
-stores the executable, banner, and pin status in the session stash, and the
-report header formats those stored facts: discovery and the probe have a narrow
-injectable seam, and rendering runs nothing.
+invoke `awk` or a `JOB_CORPUS_AWK` expansion (for example
+`aggregate-status-counts/alternative.sh`), covering both the parameterized
+alternative sweep and the behavioural awk scenario step; reference oracles and
+shell scripts that do not invoke awk still run. `tests/conftest.py` resolves
+and probes the awk once in `pytest_configure`, stores the executable, banner,
+and pin status in the session stash, and the report header formats those stored
+facts: discovery and the probe have a narrow injectable seam, and rendering
+runs nothing.
 
 ## Job corpus and decision register
 
@@ -262,9 +266,11 @@ where an alternative cannot, use the job's `sorted-lines` comparison.
 Awk and shell alternatives use only POSIX features, validate encodings
 explicitly with regular expressions where applicable, and run under `LC_ALL=C`.
 The runner sets the locale and environment allowlist for each kind, so
-alternatives must not depend on inherited environment variables. GNU Awk and
-mawk are both exercised; a shell pipeline must be POSIX `sh` and may use `sort`
-and `uniq` only where the job declares sorted-line comparison.
+alternatives must not depend on inherited environment variables; a shell
+pipeline that invokes awk uses `${JOB_CORPUS_AWK:-awk}` so it runs the selected
+executable even when `PATH` has a different awk or none. GNU Awk and mawk are
+both exercised; a shell pipeline must be POSIX `sh` and may use `sort` and
+`uniq` only where the job declares sorted-line comparison.
 
 ### Register and document maintenance
 
@@ -295,10 +301,10 @@ I/O and import nothing from `adapters/`, `tomllib`, `subprocess`, `os`, `io`,
 `ProgramRunner` port; no adapter imports another. Reuse the existing loaders,
 runner, and policy helpers rather than adding parallel abstractions.
 
-The corpus is Linux-only and requires `awk` on `PATH`. Pin a specific awk with
-`JOB_CORPUS_AWK`; the session resolves and probes it once at configuration and
-reports the version in the pytest header. Update snapshots without xdist to
-avoid concurrent writers:
+The corpus is Linux-only and requires an awk, selected from `JOB_CORPUS_AWK` or
+the first `awk` on `PATH`. Pin a specific awk with `JOB_CORPUS_AWK`; the
+session resolves and probes it once at configuration and reports the version in
+the pytest header. Update snapshots without xdist to avoid concurrent writers:
 
 ```bash
 uv run pytest -n 0 tests/test_job_corpus_report.py --snapshot-update

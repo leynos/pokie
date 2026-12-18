@@ -133,13 +133,17 @@ def _materialize(
     return resolved, b""
 
 
-def _environment(kind: model.ScriptKind) -> dict[str, str]:
+def _environment(
+    kind: model.ScriptKind, *, awk_executable: str | None = None
+) -> dict[str, str]:
     """Return the child's environment allowlist for one implementation kind.
 
     Parameters
     ----------
     kind : model.ScriptKind
         The implementation kind being run.
+    awk_executable : str | None
+        The selected awk, passed to shell children as ``JOB_CORPUS_AWK``.
 
     Returns
     -------
@@ -147,7 +151,13 @@ def _environment(kind: model.ScriptKind) -> dict[str, str]:
         The child's environment; nothing else is inherited from the caller.
     """
     locale = "C.UTF-8" if kind is model.ScriptKind.REFERENCE else "C"
-    return {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LC_ALL": locale}
+    environment = {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "LC_ALL": locale,
+    }
+    if kind is model.ScriptKind.SHELL and awk_executable is not None:
+        environment["JOB_CORPUS_AWK"] = awk_executable
+    return environment
 
 
 def awk_version(
@@ -197,7 +207,8 @@ class ProcessRunner:
     """Run an implementation with a fixed command shape per script kind.
 
     The reference runs under ``sys.executable -I`` so no site or checkout
-    module can change the oracle; awk and shell runs use ``LC_ALL=C``.
+    module can change the oracle; awk and shell runs use ``LC_ALL=C``, and
+    shell runs receive the selected awk as ``JOB_CORPUS_AWK``.
 
     Attributes
     ----------
@@ -278,7 +289,7 @@ class ProcessRunner:
                 capture_output=True,
                 check=False,
                 timeout=self.timeout,
-                env=_environment(kind),
+                env=_environment(kind, awk_executable=self.awk_executable),
             )
         except subprocess.TimeoutExpired:
             return model.ObservedOutcome(

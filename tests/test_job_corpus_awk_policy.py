@@ -9,6 +9,7 @@ import collections.abc as cabc
 import functools
 import importlib
 import pathlib
+import shutil
 
 import pytest
 from job_corpus import model
@@ -99,6 +100,41 @@ def test_requires_awk_classifies_corpus_implementations(
         ),
         pytest.param("cat \"$@\" | /usr/bin/awk '{ print }'\n", True, id="pipeline"),
         pytest.param("if true; then awk '{ print }'; fi\n", True, id="keyword"),
+        pytest.param(
+            'LC_ALL=C "${JOB_CORPUS_AWK:-awk}" \'{ print }\' "$@"\n',
+            True,
+            id="selected-awk-default",
+        ),
+        pytest.param(
+            '"${JOB_CORPUS_AWK:-/usr/bin/awk}" \'{ print }\' "$@"\n',
+            True,
+            id="selected-awk-default-path",
+        ),
+        pytest.param(
+            '"$JOB_CORPUS_AWK" \'{ print }\' "$@"\n',
+            True,
+            id="selected-awk-variable",
+        ),
+        pytest.param(
+            '"${JOB_CORPUS_AWK}" \'{ print }\' "$@"\n',
+            True,
+            id="selected-awk-braces",
+        ),
+        pytest.param(
+            '"${OTHER_TOOL:-awk}" \'{ print }\' "$@"\n',
+            True,
+            id="unrelated-default-awk",
+        ),
+        pytest.param(
+            '"${ODD}" \'{ print }\' "$@"\n',
+            False,
+            id="unrelated-variable",
+        ),
+        pytest.param(
+            '"$OTHER_TOOL" \'{ print }\' "$@"\n',
+            False,
+            id="unrelated-plain-variable",
+        ),
         pytest.param("grep -E 'awk' \"$@\"\n", False, id="argument-not-command"),
         pytest.param(
             "# awk is documented only\nprintf '%s\\n' done\n", False, id="comment"
@@ -130,6 +166,131 @@ def test_script_inspection_ignores_missing_and_malformed_scripts(
     assert not requires_awk(missing, tmp_path), why
     why = "an unlexable script needs no awk"
     assert not requires_awk(broken, tmp_path), why
+
+
+@pytest.mark.parametrize(
+    ("awk", "expected"),
+    [
+        pytest.param(None, {"LC_ALL": "C"}, id="without-awk"),
+        pytest.param(
+            "/opt/awk",
+            {"LC_ALL": "C", "JOB_CORPUS_AWK": "/opt/awk"},
+            id="with-awk",
+        ),
+    ],
+)
+def test_shell_environment_has_the_exact_allowlist(
+    tmp_path: pathlib.Path,
+    awk: str | None,
+    expected: dict[str, str],
+) -> None:
+    """Shell children receive PATH, LC_ALL, and only a selected JOB_CORPUS_AWK."""
+    script = tmp_path / "environment.sh"
+    script.write_text(
+        "env | sed 's/=.*//' | sort; printf '%s|%s\\n' "
+        '"$LC_ALL" "${JOB_CORPUS_AWK-<unset>}"\n',
+        encoding="utf-8",
+    )
+    case = model.JobCase(
+        case_id="environment",
+        tags=(),
+        operands=("fixture.txt",),
+        inputs=(model.InputFile(name="fixture.txt", content=b""),),
+        expected=model.ExpectedOutcome(b"", 0, model.Failure.NONE),
+        earliest_task="1.1.1",
+    )
+    outcome = _runner(tmp_path, awk).run(_shell_implementation(script.name), case)
+    shell_added = {"PWD", "SHLVL", "_"}
+    lines = outcome.stdout.decode().splitlines()
+    names = set(lines[:-1])
+    expected_names = set(expected) | {"PATH", "LC_ALL"}
+    why = f"the shell environment keys must be {sorted(expected_names)}"
+    assert names - shell_added == expected_names, why
+    expected_awk = expected.get("JOB_CORPUS_AWK", "<unset>")
+    assert lines[-1] == f"C|{expected_awk}", why
+    assert outcome.stderr == b"", why
+    assert outcome.exit_status == 0, why
+
+
+def _controlled_path(
+    tmp_path: pathlib.Path, name: str, *, has_failing_awk: bool
+) -> pathlib.Path:
+    """Create a PATH directory with the shell tools and optionally a failing awk.
+
+    Returns
+    -------
+    pathlib.Path
+        The directory containing symlinks to ``sh``, ``sort`` and ``uniq``.
+    """
+    directory = tmp_path / name
+    directory.mkdir()
+    tools = (
+        ["sh", "sort", "uniq", "false"] if has_failing_awk else ["sh", "sort", "uniq"]
+    )
+    for tool in tools:
+        resolved = shutil.which(tool)
+        assert resolved is not None, f"the host must provide {tool}"
+        (directory / tool).symlink_to(resolved)
+    if has_failing_awk:
+        (directory / "awk").symlink_to(directory / "false")
+    return directory
+
+
+def _counted_shell(
+    repository_jobs: tuple[model.CorpusJob, ...],
+    runner: process_runner.ProcessRunner,
+) -> tuple[model.CorpusJob, model.ScriptImplementation, str]:
+    """Return the counted shell job and the resolved selected awk.
+
+    Returns
+    -------
+    tuple[model.CorpusJob, model.ScriptImplementation, str]
+        The job, its shell alternative, and the absolute selected awk.
+    """
+    job = select_job(repository_jobs, "aggregate-status-counts")
+    shell = implementation_of(job, model.ScriptKind.SHELL)
+    skip_without_awk(job, shell, runner)
+    executable = runner.awk_executable
+    assert executable is not None, "the guard must reject a missing awk"
+    selected = shutil.which(executable)
+    assert selected is not None, f"the selected awk {executable!r} must resolve"
+    return job, shell, selected
+
+
+def _assert_shell_pipeline_matches(
+    runner: process_runner.ProcessRunner,
+    job: model.CorpusJob,
+    shell: model.ScriptImplementation,
+) -> None:
+    """Run the shell pipeline on its first case and assert the expected outcome."""
+    case = job.cases[0]
+    outcome = runner.run(shell, case)
+    why = (
+        f"the shell pipeline using {runner.awk_executable!r} must match {case.case_id}"
+    )
+    assert outcome.stdout == case.expected.stdout, why
+    assert outcome.exit_status == case.expected.exit_status, why
+    assert outcome.stderr == b"", why
+
+
+def test_shell_pipeline_uses_selected_awk(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: pathlib.Path,
+    repository_jobs: tuple[model.CorpusJob, ...],
+    process_runner_instance: process_runner.ProcessRunner,
+) -> None:
+    """The shell pipeline runs the selected awk with another or no PATH awk."""
+    job, shell, selected = _counted_shell(repository_jobs, process_runner_instance)
+    for variant, has_failing_awk in (
+        ("different-awk", True),
+        ("no-awk", False),
+    ):
+        directory = _controlled_path(tmp_path, variant, has_failing_awk=has_failing_awk)
+        monkeypatch.setenv("PATH", str(directory))
+        _set_ci(monkeypatch)
+        runner = _runner(process_runner_instance.corpus_root, selected)
+        skip_without_awk(job, shell, runner)
+        _assert_shell_pipeline_matches(runner, job, shell)
 
 
 def test_skip_without_awk_honours_ci_for_awk_and_shell(

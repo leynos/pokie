@@ -337,6 +337,15 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   Added `docs/decision-register.md` with Q1–Q8 and the owner, evidence, gate,
   and corpus columns, plus the register/roadmap parsers and their tests. The
   repository audit reports the `proceed` verdict with no findings.
+- [x] (2026-12-18) Hosted ExecPlan assessment of `ed8c762` (request comment
+  7855044114; CodeRabbit reply 7855082678) returned `incomplete` with two
+  remaining findings. Repaired both: `aggregate-status-counts/alternative.sh`
+  now invokes `${JOB_CORPUS_AWK:-awk}`, the runner passes the selected awk to
+  shell children as `JOB_CORPUS_AWK`, the shared guard recognizes
+  `JOB_CORPUS_AWK` expansions, and tests cover both a different `PATH` awk and a
+  `PATH` with no awk while the selected executable still runs; the EP-M2–EP-M5
+  red–green–refactor evidence is recorded in `Artefacts and notes`, with
+  uncaptured runs stated explicitly.
 - [x] EP-M5 (2026-12-18): documentation, ADR 0004, Phase 1 findings, and
   roadmap completion. Added ADR 0004, `docs/job-corpus.md`, and updates to the
   contents, context, design, terms of reference, developers' and users' guides,
@@ -1156,20 +1165,21 @@ repository audit reports `proceed` with no findings across the register and
 roadmap checks, and the Phase 1 findings document states the hand-off to task
 1.1.2. The committed snapshot tests pin both report variants.
 
-The full sequential gate set passed on the final assessed-incomplete candidate
-and again after its five repair findings: `make fmt`, `make check-fmt`,
-`make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate 100%, duplication
-gate six reasoned exceptions), `make typecheck`, `make test` (346 passed, 2
-snapshots), `make markdownlint` (including `make spelling`), `make nixie`,
-`make audit`, `make validate`, `make test-workflow-contracts`, `make build`,
-and the CI coverage command
+The full sequential gate set passed on the final assessed-incomplete candidate,
+again after its five repair findings, and again after the second assessment's
+two repair findings: `make fmt`, `make check-fmt`, `make lint` (all ten
+sub-gates, Pylint 10.00/10, Interrogate 100%, duplication gate six reasoned
+exceptions), `make typecheck`, `make test` (356 passed, 2 snapshots),
+`make markdownlint` (including `make spelling`), `make nixie`, `make audit`,
+`make validate`, `make test-workflow-contracts`, `make build`, and the CI
+coverage command
 (`uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml
 -m pytest -q -n auto`,
-346 passed; first-party lines 3617/3711 = 97.47%, within the one-point
+356 passed; first-party lines 3730/3824 = 97.54%, within the one-point
 tolerance of the 98.04% baseline). The mawk container run reported 24 passed
-and 21 deselected for the alternatives file, and 36 passed and 21 deselected
-when the new synthetic controls were included. The candidate changes 73 files
-in total; outside `tests/job_corpus/jobs/` it changes 14 Python files and 1,971
+and 21 deselected for the alternatives file, and 25 passed and 41 deselected
+when the selected-awk shell tests were included. The candidate changes 73 files
+in total; outside `tests/job_corpus/jobs/` it changes 14 Python files and 2,148
 net Python lines, inside the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
@@ -1199,8 +1209,8 @@ same figure from the same command.
 ### Current validation record
 
 The 2026-12-18 candidate completes EP-M2–EP-M5 and its assessment repairs with
-**346 passed** tests and two passing snapshots, and first-party coverage of
-3,617/3,711 lines (97.47%). The sequential gate logs are under
+**356 passed** tests and two passing snapshots, and first-party coverage of
+3,730/3,824 lines (97.54%). The sequential gate logs are under
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/lint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/typecheck-pokie-1-1-1-complete-job-corpus.out`,
@@ -1211,9 +1221,10 @@ The 2026-12-18 candidate completes EP-M2–EP-M5 and its assessment repairs with
 `/tmp/workflow-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/build-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/coverage-pokie-1-1-1-complete-job-corpus.out`,
-`/tmp/test-pokie-1-1-1-complete-job-corpus.out`, and
-`/tmp/mawk-pokie-1-1-1-complete-job-corpus.out`. The duplication gate allowed
-six reasoned families: the existing `tests/conftest.py` /
+`/tmp/test-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/mawk-pokie-1-1-1-complete-job-corpus.out`, and
+`/tmp/mawk-shell-pokie-1-1-1-complete-job-corpus.out`. The duplication gate
+allowed six reasoned families: the existing `tests/conftest.py` /
 `tests/test_job_corpus_toml.py` loader call, the standalone reference scaffolds'
 `iterate_records` helpers, their operand loops, a lazy multi-file operand
 reader shared in shape by three updated references and `validate-request-ids`,
@@ -1951,7 +1962,9 @@ standard input), and runs:
   environment `{"PATH": <inherited PATH>, "LC_ALL": "C.UTF-8"}`;
 - awk: `[awk, *args, "-f", script, *operands]` with
   `{"PATH": <inherited PATH>, "LC_ALL": "C"}`;
-- shell: `["sh", script, *operands]` with the awk environment.
+- shell: `["sh", script, *operands]` with the awk environment plus
+  `"JOB_CORPUS_AWK": <selected awk>` when an awk executable is selected, so
+  shell pipelines invoke the validated executable rather than `PATH`'s `awk`.
 
 It uses `capture_output=True` and an injectable timeout (default 10 seconds);
 `subprocess.TimeoutExpired` becomes an `ObservedOutcome` with `timed_out=True`
@@ -2358,6 +2371,76 @@ milestone commit with `git revert`.
 These entries record observations at their individual checkpoints. `Progress`
 and `Outcomes & retrospective` state the current milestone status.
 
+EP-M2–EP-M5 were executed in sequence on 2026-12-18 and landed together in
+commit `dc36b71`; the entries below preserve the command outcomes in milestone
+order and state where a separate red or refactor transcript was not recorded.
+
+- EP-M5 red–green–refactor (2026-12-18, committed as `dc36b71`): red:
+  `make test` failed with `4 failed, 315 passed` in 6.33 seconds, the four
+  scenario failures reporting
+  `NameError: name 'RepositoryEvidence' is not defined` before the runtime
+  import was added for pytest-bdd annotation resolution. Green: `make test`
+  passed 319 tests with two snapshots in 5.87 seconds; `make lint` passed all
+  ten sub-gates (Pylint 10.00/10, Interrogate 100%, four reasoned duplication
+  exceptions); `make typecheck`, `make markdownlint`, `make spelling`,
+  `make nixie`, `make audit`, `make validate`, `make test-workflow-contracts`,
+  and `make build` passed; the container mawk alternative run passed 24 and
+  deselected 21; the SlipCover command passed 319 tests with one warning and
+  measured first-party coverage 3312/3407 = 97.21%, within the one-point
+  tolerance of the 98.04% baseline. Refactor: `make fmt` after the
+  documentation edits rewrote formatting, and `make test` was rerun afterwards,
+  passing 319 tests with two snapshots in 29.33 seconds. No separate
+  refactor-only failure was recorded.
+
+- EP-M4 red–green–refactor (2026-12-18, committed as `dc36b71`): red:
+  `uv run pytest -q -n 0 tests/test_job_corpus_register.py
+  tests/test_job_corpus_scenarios.py -v`
+  reported `4 failed, 20 passed, 4 errors` in 2.52 seconds; all four failures
+  and four errors were `FileNotFoundError` for `docs/job-corpus.md` during the
+  intermediate file move. Green: after the scenario support module and
+  documents were in place, the same focused run passed 28 tests in 1.88 seconds;
+  `uv run ty check tests/test_job_corpus_scenarios.py
+  tests/steps/job_corpus_support.py`
+  passed; the focused register, scenario, alternative, report, boundary, and
+  dead-code suite passed 93 tests with two snapshots in 4.52 seconds. Refactor:
+  no separate refactor-only rerun was recorded for this milestone; the 93-test
+  run followed formatting and lint repairs to the same files.
+
+- EP-M3 red–green–refactor (2026-12-18, committed as `dc36b71`): red: the
+  per-category stub-reference red runs specified in Stage D were not separately
+  captured in the transcript or logs, because each job's manifest, reference,
+  and alternatives were written before the first focused execution; that
+  failure output is not recoverable. The first retained failing run after the
+  corpus content was added was the dead-code guard once the new jobs consumed
+  previously whitelisted tags:
+  `uv run pytest -q -n 0 tests/test_job_corpus_dead_code.py -v` reported
+  `1 failed, 1 passed` in 0.72 seconds with
+  `AssertionError: stale whitelist entries`. Green:
+  `uv run pytest -q -n 0 tests/test_job_corpus_alternatives.py` passed 45 tests
+  in 1.69 seconds; after removing the stale whitelist entries, the dead-code
+  guard passed 2 tests in 0.74 seconds; the container mawk command (with `git`
+  installed for the uv dependency fetch) passed 24 and deselected 21. Refactor:
+  no standalone refactor-only rerun was recorded for the corpus content; the
+  dead-code cleanup rerun is recorded above, and later full runs are recorded
+  under EP-M5.
+
+- EP-M2 red–green–refactor (2026-12-18, committed as `dc36b71`): red: no
+  failing pre-implementation run for the report renderer, Markdown evidence
+  adapter, or register/report tests survives; the adapters and tests were
+  written together and first ran green, so a red transcript cannot be
+  recovered. The baseline before that work was
+  `uv run pytest -q
+  tests/test_job_corpus_toml.py tests/test_job_corpus_policy.py
+  tests/test_job_corpus_audit.py --timeout=30`,
+  which passed 127 tests in 1.03 seconds. Green:
+  `uv run pytest -q -n 0 tests/test_job_corpus_report.py --snapshot-update`
+  generated two snapshots and passed 2 tests in 0.04 seconds;
+  `uv run pytest -q -n 0 tests/test_job_corpus_register.py
+  tests/test_job_corpus_report.py`
+  passed 14 tests with two snapshots in 0.14 seconds. Refactor: no separate
+  EP-M2 refactor rerun was recorded; later scenario and full-suite reruns are
+  recorded under EP-M4 and EP-M5.
+
 - EP-M1 full-gate attempt 15 (2026-10-30): all required formatting, type,
   lint, test, documentation, spelling, diagram, audit, Makefile, and coverage
   checks passed sequentially. Tests and coverage each passed 155 tests. Audit
@@ -2554,12 +2637,16 @@ The awk the corpus runs is resolved once, at `pytest_configure`, and stored on
 the session stash under `AWK_FACTS_KEY` as an `AwkFacts` record.
 `collect_awk_facts` resolves `JOB_CORPUS_AWK` ahead of `PATH` and probes only
 the executable it resolved; `report_header_line` renders the stored facts, so
-the report header never probes a second time. Both the discovery and the probe
-are injectable parameters, which is what lets the tests exercise an absent,
-pinned, or misbehaving awk without depending on the host's. The session
-fixtures are `corpus_root`, `repository_jobs`, `process_runner_instance`, and
-`reference_implementation`; the last selects a reference and its job together,
-so a test never depends on the order alternatives happen to be declared in.
+the report header never probes a second time. Shell children receive that
+selected executable as `JOB_CORPUS_AWK`, and the shell guard recognizes both a
+literal `awk` command and a `JOB_CORPUS_AWK` expansion, so a pipeline uses the
+validated executable even when `PATH` provides a different awk or none. Both
+the discovery and the probe are injectable parameters, which is what lets the
+tests exercise an absent, pinned, or misbehaving awk without depending on the
+host's. The session fixtures are `corpus_root`, `repository_jobs`,
+`process_runner_instance`, and `reference_implementation`; the last selects a
+reference and its job together, so a test never depends on the order
+alternatives happen to be declared in.
 
 `tests/data/` holds the case tables that would otherwise be long inline
 literals: `sample_job.toml` is the known-valid job each mutation is derived
@@ -2766,3 +2853,10 @@ the repository's cyclomatic-complexity limit is 8).
   condensed to bring the candidate back inside the net-line budget. Effect:
   same corpus, same acceptance criteria, and a loader that cannot run a foreign
   script.
+- 2026-12-18: repaired the two findings of hosted assessment
+  `PLAN-1-1-1-20261218-02`. Shell pipelines now receive the selected awk as
+  `JOB_CORPUS_AWK` rather than resolving `awk` from `PATH`, and
+  `Artefacts and notes` records the available EP-M2–EP-M5 red–green–refactor
+  evidence while naming the transcripts that were not captured. Effect: the
+  same corpus and contracts, with shell awk selection independent of `PATH` and
+  complete milestone evidence.
