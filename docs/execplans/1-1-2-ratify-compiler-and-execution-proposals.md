@@ -345,6 +345,14 @@ plan is edited in the same change. Counts compare against the merge base with
     `make test` (331 passed, 3 xfailed), `make markdownlint`, `make nixie`,
     `make validate`, and `make test-workflow-contracts`.
 - [ ] EP-M2 (Track A): host evidence, one commit per contract area.
+  - Control transfer complete (commit `fe1347c`): `control_model.py`,
+    `host_control.py`, `test_contract_control.py`, `swallow_constructs.json`,
+    and the `exit_status.py` probe. Host-control and model are 212 and 223
+    lines; the test module is 395 lines.
+  - Binding visibility complete (commit checkpoint): `ports.py` binding types,
+    `host_binding.py` (226 lines), `test_contract_binding.py` (351 lines).
+    Budget breach recorded in `Surprises & discoveries`; work continues per
+    the owner's instruction to complete implementation.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
@@ -442,7 +450,17 @@ plan is edited in the same change. Counts compare against the merge base with
   files and 2,590 net lines when those direct test files are included. Impact:
   the plan retains its original limits; Progress records both counts so the
   owner can see the gap, and EP-M2 aims to fit the documented command's measure
-  and minimise the inclusive count.
+  and minimize the inclusive count.
+- Observation: the code tolerance is already breached after two of five
+  EP-M2 areas. Including the untracked binding files, the inclusive count is
+  23 files and about 4,206 net Python lines, against limits of 32 files and
+  3,200 net lines. The documented pathspec alone is about 2,568 net lines in
+  17 files. Three more areas (input, finalization, scope) are still to come,
+  each needing a model, a sketch, a test module, probes, and data. Impact: the
+  breach is recorded for the owner; stopping would leave EP-M2 incomplete,
+  so implementation continues under the user's instruction to complete or
+  reach an intractable impasse. The likely inclusive file count at EP-M2 end
+  is about 38 files.
 
 ## Decision log
 

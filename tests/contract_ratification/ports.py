@@ -1,5 +1,6 @@
 """Ports the register domain depends on, and the adapters that satisfy them."""
 
+import dataclasses
 import typing as typ
 
 if typ.TYPE_CHECKING:
@@ -73,4 +74,69 @@ class UnwindSemantics(typ.Protocol):
         -------
         control_model.Trace
             The ordered trace entries.
+        """
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class BindingConst:
+    """A guard that is always true or always false."""
+
+    value: bool
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class BindingCompare:
+    """A guard comparing two candidate or global names."""
+
+    left: str
+    operator: str
+    right: str
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class BindingHelper:
+    """A guard calling a helper with a candidate, reading committed globals."""
+
+    name: str
+
+
+type BindingGuard = BindingConst | BindingCompare | BindingHelper
+"""One real guard expression over candidates and globals."""
+
+type Namespace = dict[str, object]
+"""A program namespace mapping names to values."""
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class BindingCase:
+    """One sequence pattern with capture names and a guard."""
+
+    names: tuple[str, ...]
+    guard: BindingGuard
+
+
+class BindingSemantics(typ.Protocol):
+    """Applies an ordered list of guarded cases to a program namespace."""
+
+    def namespace_after(
+        self,
+        prior: Namespace,
+        subject: tuple[object, ...],
+        cases: tuple[BindingCase, ...],
+    ) -> Namespace:
+        """Return the namespace after applying the cases to the subject.
+
+        Parameters
+        ----------
+        prior : Namespace
+            The namespace before the cases run.
+        subject : tuple[object, ...]
+            The tuple whose length decides which patterns match.
+        cases : tuple[BindingCase, ...]
+            The ordered cases to try.
+
+        Returns
+        -------
+        Namespace
+            The namespace after the first accepted case commits.
         """
