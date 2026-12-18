@@ -1,11 +1,50 @@
-"""Host sketches for input ownership: incremental decoding and rejected readers."""
+"""Host sketches for input ownership (LEM-IN-2, INV-IN-1, and INPUT-6/7/10).
+
+A host sketch is a reader strategy over raw operand bytes that models how the
+host decodes and splits records. This module supplies the adapter reference
+decoder `StrictDecodeReference`, the chosen `IncrementalReader`, the rejected
+`UniversalNewlines`, `SplitLines` and `PerRecordDecode` strategies, and
+`InputGuard`, all consumed by `tests/test_contract_input.py`. Each reader
+exposes the `ports.RecordSource` method; decoding failures are built here so
+`contract_ratification.records_model` remains a pure text model.
+"""
 
 import codecs
+import dataclasses
 import io
 
 from contract_ratification import ports, records_model
 
 _CHUNK = 8192
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class StrictDecodeReference:
+    """Reference adapter: strict whole-operand decode, then domain splitting."""
+
+    operand: str = ""
+
+    def records(self, data: bytes, encoding: str = "utf-8") -> ports.Records:
+        """Decode one operand strictly and split its text through the domain.
+
+        Returns
+        -------
+        ports.Records
+        """
+        try:
+            text = data.decode(encoding, errors="strict")
+        except UnicodeDecodeError as error:
+            line = data.count(b"\n", 0, error.start) + 1
+            return ports.Records(
+                records=(),
+                failure=ports.RecordFailure(
+                    operand=self.operand,
+                    line=line,
+                    nr=1,
+                    message=f"invalid {encoding} byte at offset {error.start}",
+                ),
+            )
+        return ports.Records(records=records_model.RecordModel.records(text))
 
 
 def _decode_error(

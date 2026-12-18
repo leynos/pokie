@@ -5,6 +5,7 @@ maps directly onto `ScriptImplementation` and `JobCase`.
 """
 
 import dataclasses
+import pathlib
 import typing as typ
 
 from job_corpus import model as corpus_model
@@ -46,7 +47,7 @@ class CorpusProbeRunner:
         """
         implementation = corpus_model.ScriptImplementation(
             kind=corpus_model.ScriptKind.REFERENCE,
-            path=probe.script,
+            path=pathlib.PurePosixPath(probe.script),
             args=probe.args,
         )
         case = corpus_model.JobCase(

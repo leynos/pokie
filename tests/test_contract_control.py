@@ -1,4 +1,8 @@
-"""Host evidence for control transfer (INV-CTL-1 and CX-13 to CX-33)."""
+"""Host evidence for control transfer (INV-CTL-1 and CX-13 to CX-33).
+
+Compares `host_control` sketches with `control_model.UnwindModel` through
+generated cases and `tests/data/swallow_constructs.json`.
+"""
 
 import contextlib
 import dataclasses

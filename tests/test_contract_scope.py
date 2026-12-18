@@ -1,4 +1,11 @@
-"""Host evidence for scope (SCOPE-1, SCOPE-2, SCOPE-4, SCOPE-5, SCOPE-7)."""
+"""Host evidence for scope (SCOPE-1, SCOPE-2, SCOPE-4, SCOPE-5, SCOPE-7).
+
+Runs real CPython subprocesses for the scope probes declared in the repository
+register and exercises annotation, module-level, and driver-namespace rules.
+The `probe_runner` and `toml_register` adapters supply the declared probes;
+the tests also check that `__main__`, pickling, and `argv`/`sys.path` behave
+as the scope contract requires.
+"""
 
 import builtins
 import json

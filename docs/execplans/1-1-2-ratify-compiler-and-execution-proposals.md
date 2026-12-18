@@ -491,6 +491,11 @@ plan is edited in the same change. Counts compare against the merge base with
     outcome differs from its witness. Updated the precedence load-bearing
     check to call `policy.derive_verdict` directly on original and flipped
     conditions.
+  - Moved byte decoding and decode-failure construction out of
+    `records_model.py` into `adapters/host_reader.py`, leaving `RecordModel`
+    to split decoded text, and changed `model.Probe.script` to a
+    repository-relative string converted by the adapters. Expanded the module
+    docstrings and added a boundary check for codec and pathlib imports.
 - [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
@@ -1415,7 +1420,8 @@ adapters:
   - `host_binding.NativeMatch` (rejected);
   - `host_binding.TentativeCommit` (rejected).
 - `RecordSource.records(data, encoding) -> Records`:
-  - `records_model.RecordModel`;
+  - `records_model.RecordModel.records(text)` is the text-splitting reference;
+  - `host_reader.StrictDecodeReference` (adapter decode reference);
   - `host_reader.IncrementalReader` (chosen);
   - `host_reader.UniversalNewlines` (rejected);
   - `host_reader.SplitLines` (rejected);
@@ -1424,11 +1430,12 @@ adapters:
   - `host_lifecycle.OrderedDriver` (chosen);
   - `host_lifecycle.EndInFinally` (rejected).
 - `ProbeRunner.run(probe) -> ProbeOutcome`:
-  - `adapters.probe_runner.CorpusProbeRunner`. It converts a `Probe` into a
-    `ScriptImplementation` and a `JobCase` with no operands and exactly one
-    input (the probe's standard input, possibly empty), calls `ProcessRunner`,
-    and decodes captured stdout as UTF-8 with replacement into the domain
-    `ProbeOutcome`.
+  - `adapters.probe_runner.CorpusProbeRunner`. It converts the
+    repository-relative `Probe.script` string to a `PurePosixPath`, then turns
+    the `Probe` into a `ScriptImplementation` and a `JobCase` with no operands
+    and exactly one input (the probe's standard input, possibly empty), calls
+    `ProcessRunner`, and decodes captured stdout as UTF-8 with replacement
+    into the domain `ProbeOutcome`.
 
 ### Invariants and lemmas
 

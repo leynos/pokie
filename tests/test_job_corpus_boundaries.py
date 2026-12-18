@@ -28,7 +28,16 @@ CONTRACT_DOMAIN_MODULES = (
     "records_model",
 )
 CONTRACT_ROOT = pathlib.Path(__file__).resolve().parent / "contract_ratification"
-FORBIDDEN = {"tomllib", "subprocess", "os", "io", "sys", "shutil", "tempfile"}
+FORBIDDEN = {
+    "tomllib",
+    "subprocess",
+    "os",
+    "io",
+    "sys",
+    "shutil",
+    "tempfile",
+    "codecs",
+}
 
 
 def forbidden_imports(tree: ast.AST, package: str = "job_corpus") -> set[str]:
@@ -81,6 +90,29 @@ def forbidden_calls(tree: ast.AST) -> set[str]:
             case ast.Call(func=ast.Name(id=name)) if name in forbidden:
                 names.add(name)
     return names
+
+
+def imported_roots(tree: ast.AST) -> set[str]:
+    """Return the top-level module names a tree imports.
+
+    Parameters
+    ----------
+    tree : ast.AST
+        The parsed source tree to inspect.
+
+    Returns
+    -------
+    set[str]
+        The root module of every import statement.
+    """
+    roots = set()
+    for node in ast.walk(tree):
+        match node:
+            case ast.Import(names=names):
+                roots.update(alias.name.split(".")[0] for alias in names)
+            case ast.ImportFrom(module=module) if module:
+                roots.add(module.split(".")[0])
+    return roots
 
 
 def imported_modules(node: ast.ImportFrom, package: str = "job_corpus") -> set[str]:
@@ -216,6 +248,15 @@ def test_contract_domain_modules_keep_io_outside_policy(
             check_contract_domain_modules(tmp_path)
     else:
         check_contract_domain_modules(CONTRACT_ROOT)
+
+
+@pytest.mark.parametrize("module", ["model", "records_model"])
+def test_contract_value_modules_import_no_codec_or_pathlib(module: str) -> None:
+    """The contract value models import no codec or path module."""
+    source = (CONTRACT_ROOT / f"{module}.py").read_text(encoding="utf-8")
+    imported = imported_roots(ast.parse(source))
+    prohibited = imported & {"codecs", "pathlib"}
+    assert not prohibited, f"{module} imports {sorted(prohibited)}"
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,11 @@
-"""Host evidence for finalization (INV-FIN-1 and FINAL-1 to FINAL-6)."""
+"""Host evidence for finalization (INV-FIN-1 and FINAL-1 to FINAL-6).
+
+Drives the lifecycle host sketches in
+`contract_ratification.adapters.host_lifecycle` against the 26-row table in
+`tests/data/lifecycle_outcomes.json`. The tests check the chosen
+`OrderedDriver` and the rejected `EndInFinally` driver, including partial
+records and failure phases.
+"""
 
 import dataclasses
 import json

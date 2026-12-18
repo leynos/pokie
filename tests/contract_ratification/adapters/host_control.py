@@ -1,4 +1,12 @@
-"""Host sketches for control transfer: rendered Python and rejected lowerings."""
+"""Host sketches for control transfer (INV-CTL-1 and CX-13 to CX-33).
+
+A host sketch is rendered Python executed in-process to observe host control
+behaviour. This module provides the chosen `BaseExceptionSignals` lowering
+and the rejected `ExceptionSignals` and `ContinueLowering` adapters consumed
+by `tests/test_contract_control.py`; each satisfies the
+`ports.UnwindSemantics` shape by returning a `control_model.Trace` for
+comparison with `control_model.UnwindModel`.
+"""
 
 import contextlib
 import typing as typ
