@@ -15,7 +15,8 @@ import pytest
 from hypothesis import strategies as st
 from job_corpus import comparison, findings, model
 from job_corpus.adapters import process_runner, toml_jobs
-from steps.job_corpus_support import implementation_of, skip_without_awk
+from steps.job_corpus_policy import skip_without_awk
+from steps.job_corpus_support import implementation_of
 
 CORPUS_ROOT = pathlib.Path(__file__).resolve().parent / "job_corpus"
 

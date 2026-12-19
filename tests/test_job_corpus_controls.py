@@ -15,10 +15,10 @@ import typing as typ
 import pytest
 from job_corpus import model
 from job_corpus.adapters import process_runner
+from steps.job_corpus_policy import skip_without_awk
 from steps.job_corpus_support import (
     implementation_of,
     select_job,
-    skip_without_awk,
 )
 
 if typ.TYPE_CHECKING:
@@ -166,6 +166,22 @@ CONTROLS = (
             ),
         ),
         id="latency-unmatched-records-skipped",
+    ),
+    pytest.param(
+        Control(
+            "filter-error-lines",
+            _case(
+                "bracketed-word-boundary",
+                (
+                    (
+                        "events.log",
+                        b"[ERROR] bracketed\nERROR_code joined\nERROR valid\n",
+                    ),
+                ),
+                b"[ERROR] bracketed\nERROR valid\n",
+            ),
+        ),
+        id="filter-error-lines-ascii-word-boundaries",
     ),
 )
 

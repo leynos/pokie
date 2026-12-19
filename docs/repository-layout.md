@@ -10,6 +10,7 @@ are defined in `docs/pokie-design.md` §7.
 | `tests/`               | Top-level scaffold, corpus, and tooling-contract tests.                                           |
 | `tests/job_corpus/`    | Domain types and policy, adapters, runner, and the representative job directories under `jobs/`.  |
 | `tests/features/`      | Gherkin feature files for behavioural scenarios.                                                  |
+| `tests/steps/`         | Pytest-bdd step helpers for scenario state, policy, execution, and shell inspection.              |
 | `tests/__snapshots__/` | Syrupy snapshots for stable output boundaries.                                                    |
 | `docs/`                | Product scope, vocabulary, proposed design and contracts, roadmap, and operational guides.        |
 | `docs/adrs/`           | Architectural decision records, named `adr-nnnn-title-slug.md`.                                   |

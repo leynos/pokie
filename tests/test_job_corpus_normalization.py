@@ -12,11 +12,10 @@ import pathlib
 import pytest
 from job_corpus import comparison, model
 from job_corpus.adapters import process_runner, toml_jobs
+from steps.job_corpus_policy import clear_ci, skip_without_awk
 from steps.job_corpus_support import (
-    clear_ci,
     implementation_of,
     select_job,
-    skip_without_awk,
 )
 
 CORPUS_ROOT = pathlib.Path(__file__).resolve().parent / "job_corpus"

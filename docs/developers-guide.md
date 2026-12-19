@@ -328,6 +328,15 @@ I/O and import nothing from `adapters/`, `tomllib`, `subprocess`, `os`, `io`,
 `ProgramRunner` port; no adapter imports another. Reuse the existing loaders,
 runner, and policy helpers rather than adding parallel abstractions.
 
+The pytest-bdd step helpers live under `tests/steps/`.
+`tests/steps/job_corpus_support.py` owns shared scenario state, job and
+implementation lookup, and replacement builders.
+`tests/steps/job_corpus_policy.py` owns the CI and missing-awk guards, and
+`tests/steps/job_corpus_execution.py` runs cases and reads recorded outcomes.
+`tests/steps/shell_awk.py` delegates command-substitution extraction and
+masking to `tests/steps/shell_substitutions.py`, then tokenizes command
+positions to decide whether an alternative needs awk.
+
 The corpus is Linux-only and requires an awk, selected from `JOB_CORPUS_AWK` or
 the first `awk` on `PATH`. Pin a specific awk with `JOB_CORPUS_AWK`; the
 session resolves and probes it once at configuration and reports the version in

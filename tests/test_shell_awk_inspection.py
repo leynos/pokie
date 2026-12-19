@@ -12,13 +12,15 @@ import typing as typ
 import pytest
 from job_corpus import model, ports
 from job_corpus.adapters import process_runner
-from steps.job_corpus_support import (
+from steps.job_corpus_policy import (
     assert_missing_awk_policy,
-    implementation_of,
     requires_awk,
-    select_job,
     shell_implementation,
     skip_without_awk,
+)
+from steps.job_corpus_support import (
+    implementation_of,
+    select_job,
 )
 from steps.shell_awk import AwkInspection, script_invokes_awk
 

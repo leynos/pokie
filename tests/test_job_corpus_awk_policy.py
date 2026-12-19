@@ -18,14 +18,16 @@ if typ.TYPE_CHECKING:
     import pathlib
 
 
-from steps.job_corpus_support import (
-    ScenarioState,
+from steps.job_corpus_policy import (
     assert_missing_awk_policy,
-    implementation_of,
-    select_job,
     set_ci,
     shell_implementation,
     skip_without_awk,
+)
+from steps.job_corpus_support import (
+    ScenarioState,
+    implementation_of,
+    select_job,
 )
 
 

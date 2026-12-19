@@ -18,21 +18,23 @@ from job_corpus.adapters import (
     toml_jobs,
 )
 from pytest_bdd import given, parsers, scenarios, then, when
+from steps.job_corpus_execution import (
+    audit_report_of,
+    outcome_for,
+    require_temp_root,
+    run_cases,
+)
+from steps.job_corpus_policy import skip_without_awk
 from steps.job_corpus_support import (
     MALFORMED_JOB,
     OBSERVATION_ID,
     ScenarioState,
-    audit_report_of,
     implementation_of,
-    outcome_for,
     reference_of,
     replace_alternative,
     replace_case,
     replace_job,
-    require_temp_root,
-    run_cases,
     select_job,
-    skip_without_awk,
 )
 
 scenarios("job_corpus.feature")

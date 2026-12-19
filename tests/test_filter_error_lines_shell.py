@@ -121,6 +121,24 @@ def test_filter_error_lines_shell_rejects_a_missing_operand(
     assert completed.stderr != b"", why
 
 
+def test_filter_error_lines_shell_matches_ascii_word_boundaries(
+    tmp_path: pathlib.Path,
+    repository_jobs: tuple[model.CorpusJob, ...],
+    corpus_root: pathlib.Path,
+) -> None:
+    """The shell matcher accepts bracketed ERROR and rejects ERROR_code."""
+    script = _shell_filter_script(repository_jobs, corpus_root)
+    operand = tmp_path / "events.log"
+    operand.write_bytes(b"[ERROR] bracketed\nERROR_code joined\nERROR valid\n")
+    completed = _run_shell_filter(script, (str(operand),), cwd=tmp_path)
+    why = _outcome_message(
+        "the shell matcher must accept [ERROR] and reject ERROR_code", completed
+    )
+    assert completed.returncode == 0, why
+    assert completed.stdout == b"[ERROR] bracketed\nERROR valid\n", why
+    assert completed.stderr == b"", why
+
+
 def test_filter_error_lines_shell_propagates_od_failure_after_partial_output(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: pathlib.Path,
