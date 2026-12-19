@@ -218,6 +218,11 @@ changes the audit verdict from `proceed` to `revise-contracts`.
     and the pull request body counts are corrected to twenty-three cases and
     seven declared job/case divergence pairs with refreshed validation
     evidence.
+  - hosted `lint-test` on `c6c7368` then failed with six
+    `typing-only-*-import` findings in the new step modules; moving the
+    annotation-only imports in `job_corpus_support.py` and
+    `job_corpus_execution.py` into `TYPE_CHECKING` blocks repaired them, and
+    the full local gates were rerun.
 - [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-14` (reply
   7868727699 on `156242b`) returned **incomplete** with one finding: the
   scanner repair made `tests/steps/shell_substitutions.py` 409 lines, over the
@@ -1492,13 +1497,13 @@ uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 505 tests; first-party lines 4671/4785 = 97.62%, within
+The coverage run passed 505 tests; first-party lines 4671/4789 = 97.54%, within
 the one-point tolerance of the 98.04% baseline. The mawk container runs
 reported 30 passed and 26 deselected for the alternatives file, 76 passed for
 the controls, normalization, and shell filter controls files, and the
 normalization and substitution files pass under the same mawk environment. The
 candidate changes 97 files in total; outside `tests/job_corpus/jobs/` it
-changes 52 files, including 32 Python files with 4,096 net Python lines, inside
+changes 52 files, including 32 Python files with 4,102 net Python lines, inside
 the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
@@ -1539,7 +1544,7 @@ explicit shell inspection outcomes and the missing-operand control, the
 assessment-13 substitution-masking repair, the assessment-14 module-size
 repair, and the formal-review word-boundary, step-module split, and
 documentation repairs, with **505 passed** tests and two passing snapshots, and
-first-party coverage of 4,671/4,785 lines (97.62%). The sequential gate logs
+first-party coverage of 4,671/4,789 lines (97.54%). The sequential gate logs
 are under `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,

@@ -4,11 +4,14 @@ These helpers run an implementation over a job's cases and read the state a
 pytest-bdd scenario recorded through its shared fixture.
 """
 
-import pathlib
+import typing as typ
 
-from job_corpus import findings, model, ports
+if typ.TYPE_CHECKING:
+    import pathlib
 
-from steps.job_corpus_support import ScenarioState
+    from job_corpus import findings, model, ports
+
+    from steps.job_corpus_support import ScenarioState
 
 
 def run_cases(

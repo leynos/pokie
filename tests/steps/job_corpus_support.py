@@ -6,9 +6,12 @@ accessors live in `job_corpus_execution.py`.
 """
 
 import dataclasses
-import pathlib
+import typing as typ
 
 from job_corpus import findings, model, ports
+
+if typ.TYPE_CHECKING:
+    import pathlib
 
 OBSERVATION_ID = "OBS-99"
 """A temporary observation identifier that cannot collide with the corpus."""
