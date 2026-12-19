@@ -7,9 +7,12 @@ substitutions.
 """
 
 import functools
-import typing as typ
+import pathlib
+import tempfile
 
+import hypothesis as hyp
 import pytest
+from hypothesis import strategies as st
 from job_corpus import model, ports
 from job_corpus.adapters import process_runner
 from steps.job_corpus_policy import (
@@ -23,9 +26,6 @@ from steps.job_corpus_support import (
     select_job,
 )
 from steps.shell_awk import AwkInspection, script_invokes_awk
-
-if typ.TYPE_CHECKING:
-    import pathlib
 
 
 def test_requires_awk_classifies_corpus_implementations(
@@ -229,6 +229,21 @@ def test_script_inspection_reports_unlexable_shell(
     assert script_invokes_awk(script) is AwkInspection.UNINSPECTABLE, why
     with pytest.raises(ports.EvidenceFormatError, match="could not be read"):
         requires_awk(shell_implementation(script.name), tmp_path)
+
+
+@hyp.given(source=st.text())
+@hyp.example(source="awk '{ print }'\n")
+@hyp.example(source="echo \"$(awk '{ print }')\"\n")
+@hyp.example(source="echo '$(awk)'\n# awk\n")
+@hyp.example(source='echo "unterminated\n')
+def test_script_inspection_classifies_arbitrary_text(source: str) -> None:
+    """Arbitrary script text yields one of the three inspection values."""
+    with tempfile.TemporaryDirectory() as directory:
+        script = pathlib.Path(directory) / "probe.sh"
+        script.write_text(source, encoding="utf-8")
+        result = script_invokes_awk(script)
+    why = f"script_invokes_awk must classify {source!r}; got {result!r}"
+    assert isinstance(result, AwkInspection), why
 
 
 def test_commented_substitution_guard_honours_ci(

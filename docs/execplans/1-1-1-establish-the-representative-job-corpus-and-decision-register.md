@@ -199,6 +199,21 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Progress
 
+- [x] (2026-12-19) Hosted review convergence on `f482c4f`:
+  - assessments `PLAN-1-1-1-20261219-15` through `-17` found no further
+    in-scope implementation defect; the latest verdict was **substantially
+    complete, subject to hosted checks**, and hosted `lint-test`,
+    `act-validation`, and Gecko Security Review all passed on `f482c4f`.
+  - the resumed formal review `6424757432` recorded no inline findings and
+    reframed the single failed pre-merge check, Testing (Property / Proof),
+    which asked for Hypothesis property coverage of the shell substitution
+    scanner and awk classifier. `tests/test_shell_substitutions.py` now
+    proves that arbitrary text never raises, that complete masking leaves no
+    nested substitutions for the outer lexer, and that text without `$(`, a
+    backtick, or a double quote passes through unchanged. The existing
+    parameterized scanner and inspection cases remain as named regression
+    tests, and `tests/test_shell_awk_inspection.py` proves arbitrary script
+    text always yields one of the three `AwkInspection` values.
 - [x] (2026-12-19) Formal review `6424228573` on `a771be1` requested changes
   with one inline finding and two failed pre-merge checks, all verified and
   repaired:
@@ -1484,12 +1499,13 @@ shell-pipeline and opening-failure repairs, the formal-review repairs, the
 assessment-11 POSIX byte-filter repair, the pre-merge repairs for explicit
 shell inspection outcomes and the missing-operand control, and the
 assessment-13 substitution-masking repair, the assessment-14 module-size
-repair, and the formal-review word-boundary, step-module split, and
-documentation repairs: `make fmt`, `make check-fmt`, `make lint` (all ten
-sub-gates, Pylint 10.00/10, Interrogate 100%, duplication gate 37 allowed
-families), `make typecheck`, `make test` (505 passed, 2 snapshots),
-`make markdownlint` (including `make spelling`), `make nixie`, `make audit`,
-`make validate`, `make test-workflow-contracts`, `make build`,
+repair, the formal-review word-boundary, step-module split, and documentation
+repairs, and the property-test repair for the refreshed CodeRabbit pre-merge
+check: `make fmt`, `make check-fmt`, `make lint` (all ten sub-gates, Pylint
+10.00/10, Interrogate 100%, duplication gate 37 allowed families),
+`make typecheck`, `make test` (509 passed, 2 snapshots), `make markdownlint`
+(including `make spelling`), `make nixie`, `make audit`, `make validate`,
+`make test-workflow-contracts`, `make build`,
 `cs delta 3b351d5 --error-on-warnings`, and the CI coverage command:
 
 ```bash
@@ -1497,13 +1513,13 @@ uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 505 tests; first-party lines 4671/4789 = 97.54%, within
+The coverage run passed 509 tests; first-party lines 4716/4833 = 97.58%, within
 the one-point tolerance of the 98.04% baseline. The mawk container runs
 reported 30 passed and 26 deselected for the alternatives file, 76 passed for
 the controls, normalization, and shell filter controls files, and the
 normalization and substitution files pass under the same mawk environment. The
 candidate changes 97 files in total; outside `tests/job_corpus/jobs/` it
-changes 52 files, including 32 Python files with 4,102 net Python lines, inside
+changes 52 files, including 32 Python files with 4,156 net Python lines, inside
 the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
@@ -1542,10 +1558,11 @@ the assessment-08 CRLF-control parameterization, the probe-marker collision
 fix, the assessment-11 POSIX byte-filter repair, the pre-merge repairs for
 explicit shell inspection outcomes and the missing-operand control, the
 assessment-13 substitution-masking repair, the assessment-14 module-size
-repair, and the formal-review word-boundary, step-module split, and
-documentation repairs, with **505 passed** tests and two passing snapshots, and
-first-party coverage of 4,671/4,789 lines (97.54%). The sequential gate logs
-are under `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
+repair, the formal-review word-boundary, step-module split, and documentation
+repairs, and the property-test repair for the refreshed CodeRabbit pre-merge
+check, with **509 passed** tests and two passing snapshots, and first-party
+coverage of 4,716/4,833 lines (97.58%). The sequential gate logs are under
+`/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/lint-pokie-1-1-1-complete-job-corpus.out`,

@@ -4,7 +4,9 @@ The scanner extracts ``$(...)`` and backtick substitutions from raw shell text
 so the missing-awk guard can inspect commands hidden inside double quotes.
 """
 
+import hypothesis as hyp
 import pytest
+from hypothesis import strategies as st
 from steps.shell_substitutions import mask_substitutions, nested_substitutions
 
 
@@ -148,3 +150,41 @@ def test_mask_substitutions_reports_incomplete_shell(source: str) -> None:
     masked, complete = mask_substitutions(source)
     why = f"mask_substitutions({source!r}) must be incomplete; got {masked!r}"
     assert complete is False, why
+
+
+@hyp.given(source=st.text())
+@hyp.example(source="echo \"$(awk '{print}')\"\n")
+@hyp.example(source='result="$(printf \'%s\' "can\'t")"; echo done\n')
+def test_substitution_scanner_accepts_arbitrary_text(source: str) -> None:
+    """The scanner and masker accept arbitrary text without raising."""
+    masked, complete = mask_substitutions(source)
+    nested = list(nested_substitutions(source))
+    why = f"masking {source!r} returned {masked!r} and nested {nested!r}"
+    assert isinstance(masked, str), why
+    assert isinstance(complete, bool), why
+
+
+@hyp.given(source=st.text())
+@hyp.example(source="echo \"$(awk '{print}')\"\n")
+@hyp.example(source='echo "$(printf \'%s\' "can\'t")"\n')
+def test_complete_masking_leaves_no_substitutions(source: str) -> None:
+    """Complete masking leaves no substitution opener for the outer lexer."""
+    masked, complete = mask_substitutions(source)
+    if not complete:
+        return
+    remaining = list(nested_substitutions(masked))
+    why = f"masked {source!r} as {masked!r}, which still yields {remaining!r}"
+    assert not remaining, why
+
+
+@hyp.given(source=st.text())
+@hyp.example(source="echo ok\n")
+@hyp.example(source="echo 'literal'\n")
+def test_masking_preserves_text_without_substitutions_or_quotes(source: str) -> None:
+    """Text with no substitution opener, backtick, or double quote is unchanged."""
+    hyp.assume(not any(marker in source for marker in ("$(", "`", '"')))
+    masked, complete = mask_substitutions(source)
+    why = f"plain text {source!r} must pass through unchanged"
+    assert (masked, complete) == (source, True), why
+    plain_nested = list(nested_substitutions(source))
+    assert not plain_nested, why
