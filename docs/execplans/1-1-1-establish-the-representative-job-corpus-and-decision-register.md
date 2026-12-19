@@ -199,6 +199,16 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Progress
 
+- [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-14` (reply
+  7868727699 on `156242b`) returned **incomplete** with one finding: the
+  scanner repair made `tests/steps/shell_substitutions.py` 409 lines, over the
+  400-line file limit, and hosted `lint-test` failed with Pylint `C0302`. The
+  repair folds the double-quoted scan into `_append_double_quoted`, compacts
+  the private helper docstrings while keeping their `Returns` sections, and
+  brings the module to 379 lines; the scanner and masking behaviour and tests
+  are unchanged. Hosted `act-validation` and Gecko passed on `156242b`; the
+  failed lint step prevented the remaining hosted jobs from running, so they
+  are rerun on this repair.
 - [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-13` (reply
   7868276833 on `cba35c5`) returned **incomplete** with one finding: a valid
   shell script whose command substitution contains its own quoted fragment,
@@ -1449,11 +1459,12 @@ and again after each assessment repair round, including the latest assessment's
 shell-pipeline and opening-failure repairs, the formal-review repairs, the
 assessment-11 POSIX byte-filter repair, the pre-merge repairs for explicit
 shell inspection outcomes and the missing-operand control, and the
-assessment-13 substitution-masking repair: `make fmt`, `make check-fmt`,
-`make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate 100%, duplication
-gate 37 allowed families), `make typecheck`, `make test` (502 passed, 2
-snapshots), `make markdownlint` (including `make spelling`), `make nixie`,
-`make audit`, `make validate`, `make test-workflow-contracts`, `make build`,
+assessment-13 substitution-masking repair and the assessment-14 module-size
+repair: `make fmt`, `make check-fmt`, `make lint` (all ten sub-gates, Pylint
+10.00/10, Interrogate 100%, duplication gate 37 allowed families),
+`make typecheck`, `make test` (502 passed, 2 snapshots), `make markdownlint`
+(including `make spelling`), `make nixie`, `make audit`, `make validate`,
+`make test-workflow-contracts`, `make build`,
 `cs delta 3b351d5 --error-on-warnings`, and the CI coverage command:
 
 ```bash
@@ -1461,13 +1472,13 @@ uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 502 tests; first-party lines 4643/4757 = 97.60%, within
+The coverage run passed 502 tests; first-party lines 4639/4753 = 97.60%, within
 the one-point tolerance of the 98.04% baseline. The mawk container runs
 reported 30 passed and 26 deselected for the alternatives file, 73 passed for
 the controls, normalization, and shell filter controls files, and the
 normalization and substitution files pass under the same mawk environment. The
 candidate changes 95 files in total; outside `tests/job_corpus/jobs/` it
-changes 50 files, including 30 Python files with 4,064 net Python lines, inside
+changes 50 files, including 30 Python files with 4,034 net Python lines, inside
 the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
@@ -1504,10 +1515,11 @@ formal-review repairs, the assessment-06 CRLF-normalization and
 quoted-substitution repairs, the assessment-07 comment-in-substitution repair,
 the assessment-08 CRLF-control parameterization, the probe-marker collision
 fix, the assessment-11 POSIX byte-filter repair, the pre-merge repairs for
-explicit shell inspection outcomes and the missing-operand control, and the
-assessment-13 substitution-masking repair, with **502 passed** tests and two
-passing snapshots, and first-party coverage of 4,643/4,757 lines (97.60%). The
-sequential gate logs are under `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
+explicit shell inspection outcomes and the missing-operand control, the
+assessment-13 substitution-masking repair, and the assessment-14 module-size
+repair, with **502 passed** tests and two passing snapshots, and first-party
+coverage of 4,639/4,753 lines (97.60%). The sequential gate logs are under
+`/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/lint-pokie-1-1-1-complete-job-corpus.out`,

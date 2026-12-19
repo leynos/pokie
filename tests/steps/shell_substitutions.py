@@ -168,49 +168,6 @@ def _backtick_end(source: str, index: int) -> int | None:
     return None
 
 
-def _double_quoted_piece(source: str, index: int) -> tuple[str, list[str], int, bool]:
-    """Return a masked double-quoted fragment and the substitutions inside it.
-
-    Parameters
-    ----------
-    source : str
-        The shell script's text.
-    index : int
-        The index of the opening double quote.
-
-    Returns
-    -------
-    tuple[str, list[str], int, bool]
-        The double-quoted fragment with substitutions replaced by a
-        placeholder, the inner scripts of those substitutions, the index just
-        past the closing quote (or the end when unterminated), and whether the
-        quote closed.
-    """
-    pieces = ['"']
-    nested: list[str] = []
-    complete = True
-    cursor = index + 1
-    while cursor < len(source):
-        character = source[cursor]
-        if character == '"':
-            pieces.append('"')
-            return "".join(pieces), nested, cursor + 1, complete
-        found = _substitution_at(source, cursor)
-        if found is not None:
-            body, cursor, closed = found
-            nested.append(body)
-            complete &= closed
-            pieces.append(_SUBSTITUTION_PLACEHOLDER)
-            continue
-        if character == "\\":
-            pieces.append(source[cursor : cursor + 2])
-            cursor += 2
-            continue
-        pieces.append(character)
-        cursor += 1
-    return "".join(pieces), nested, cursor, False
-
-
 def _is_comment_start(character: str, *, at_word_start: bool) -> bool:
     """Return whether ``character`` opens a shell comment at a word start.
 
@@ -270,10 +227,30 @@ def _append_double_quoted(
     tuple[int, bool]
         The index after the fragment and whether the fragment closed.
     """
-    piece, inner, end, complete = _double_quoted_piece(source, index)
-    masked.append(piece)
-    nested.extend(inner)
-    return end, complete
+    pieces = ['"']
+    complete = True
+    cursor = index + 1
+    while cursor < len(source):
+        character = source[cursor]
+        if character == '"':
+            pieces.append('"')
+            masked.append("".join(pieces))
+            return cursor + 1, complete
+        found = _substitution_at(source, cursor)
+        if found is not None:
+            body, cursor, closed = found
+            nested.append(body)
+            complete &= closed
+            pieces.append(_SUBSTITUTION_PLACEHOLDER)
+            continue
+        if character == "\\":
+            pieces.append(source[cursor : cursor + 2])
+            cursor += 2
+            continue
+        pieces.append(character)
+        cursor += 1
+    masked.append("".join(pieces))
+    return cursor, False
 
 
 def _append_substitution(
@@ -316,17 +293,10 @@ def _append_escaped_or_single(
 def _scan_substitutions(source: str) -> tuple[str, list[str], bool]:
     """Return masked shell text, substitution bodies, and completeness.
 
-    Parameters
-    ----------
-    source : str
-        The shell script's text.
-
     Returns
     -------
     tuple[str, list[str], bool]
-        The text with each command substitution replaced by a placeholder
-        word, the inner script of each substitution, and whether every
-        substitution and double-quoted fragment closed.
+        The masked source, inner substitution scripts, and closure status.
     """
     masked: list[str] = []
     nested: list[str] = []
