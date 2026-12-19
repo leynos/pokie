@@ -1,4 +1,5 @@
 # Independent POSIX awk implementation of the filter-skip-comments job.
+{ sub(/\r+$/, "") }
 /^#/ {
     next
 }

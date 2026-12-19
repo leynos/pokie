@@ -3,11 +3,15 @@
 The shared missing-awk guard reads a shell script as text. It splits unquoted
 newlines into explicit command separators first, because `shlex` discards
 linefeeds as whitespace and would otherwise treat a command on the next line
-as an argument to the previous one.
+as an argument to the previous one. Command substitutions inside double quotes
+hide their own command positions from `shlex`, so their bodies are inspected
+as shell scripts in turn.
 """
 
 import shlex
 import typing as typ
+
+from steps.shell_substitutions import nested_substitutions
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
@@ -249,6 +253,56 @@ def _awk_command(command: str) -> str:
     return command.rsplit("/", 1)[-1]
 
 
+def _tokens(source: str) -> list[str]:
+    """Lex one shell script into words and operator tokens.
+
+    Parameters
+    ----------
+    source : str
+        The shell script's text.
+
+    Returns
+    -------
+    list[str]
+        The tokens `shlex` produces after separating newlines.
+    """
+    lexer = shlex.shlex(
+        _separate_newlines(source), posix=True, punctuation_chars="();<>|&"
+    )
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    return list(lexer)
+
+
+def _source_invokes_awk(source: str) -> bool:
+    """Return whether any shell text invokes awk, including in substitutions.
+
+    Parameters
+    ----------
+    source : str
+        The shell script's text.
+
+    Returns
+    -------
+    bool
+        ``True`` when a command word, directly or nested, names awk.
+    """
+    pending = [source]
+    while pending:
+        current = pending.pop()
+        try:
+            tokens = _tokens(current)
+        except _INSPECTION_FAILURES:
+            continue
+        if any(
+            _awk_command(command) in _AWK_COMMAND_NAMES
+            for command in _shell_commands(tokens)
+        ):
+            return True
+        pending.extend(nested_substitutions(current))
+    return False
+
+
 def script_invokes_awk(script: pathlib.Path) -> bool:
     """Return whether a shell script runs awk at a command position.
 
@@ -260,19 +314,11 @@ def script_invokes_awk(script: pathlib.Path) -> bool:
     Returns
     -------
     bool
-        ``True`` when an unquoted command word invokes awk.
+        ``True`` when a command word, including inside a command substitution,
+        invokes awk.
     """
     try:
         source = script.read_text(encoding="utf-8")
-        lexer = shlex.shlex(
-            _separate_newlines(source), posix=True, punctuation_chars="();<>|&"
-        )
-        lexer.whitespace_split = True
-        lexer.commenters = ""
-        tokens = list(lexer)
     except _INSPECTION_FAILURES:
         return False
-    return any(
-        _awk_command(command) in _AWK_COMMAND_NAMES
-        for command in _shell_commands(tokens)
-    )
+    return _source_invokes_awk(source)

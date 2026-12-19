@@ -1,0 +1,183 @@
+"""Inspection tests for shell command positions that invoke awk.
+
+The shared missing-awk guard inspects shell scripts as text. These tests cover
+the corpus classification and the shell syntax forms that do and do not place
+an awk invocation at a command position, including quoted command
+substitutions.
+"""
+
+import typing as typ
+
+import pytest
+from job_corpus import model
+from steps.job_corpus_support import (
+    implementation_of,
+    requires_awk,
+    select_job,
+    shell_implementation,
+)
+
+if typ.TYPE_CHECKING:
+    import pathlib
+
+
+def test_requires_awk_classifies_corpus_implementations(
+    repository_jobs: tuple[model.CorpusJob, ...], corpus_root: pathlib.Path
+) -> None:
+    """Awk scripts and awk-invoking shell pipelines need awk; other kinds do not."""
+    counted = select_job(repository_jobs, "aggregate-status-counts")
+    awk_script = implementation_of(counted, model.ScriptKind.AWK)
+    shell_pipeline = implementation_of(counted, model.ScriptKind.SHELL)
+    why = "an awk script must require awk"
+    assert requires_awk(awk_script, corpus_root), why
+    why = "a shell pipeline invoking awk must require awk"
+    assert requires_awk(shell_pipeline, corpus_root), why
+
+    filtered = select_job(repository_jobs, "filter-error-lines")
+    shell_script = implementation_of(filtered, model.ScriptKind.SHELL)
+    reference = implementation_of(filtered, model.ScriptKind.REFERENCE)
+    why = "a shell script not invoking awk must not require awk"
+    assert not requires_awk(shell_script, corpus_root), why
+    why = "a reference oracle must not require awk"
+    assert not requires_awk(reference, corpus_root), why
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param(
+            "LC_ALL=C awk '{ print }' \"$@\"\n", True, id="environment-prefix"
+        ),
+        pytest.param(
+            "printf ready\nawk '{ print }' \"$@\"\n", True, id="newline-separated"
+        ),
+        pytest.param(
+            "# leading comment\nawk '{ print }' \"$@\"\n", True, id="after-comment"
+        ),
+        pytest.param("printf '\n' awk\n", False, id="quoted-newline-not-separator"),
+        pytest.param(
+            "printf 'a\nb'\nawk '{ print }'\n", True, id="quoted-newline-content"
+        ),
+        pytest.param(
+            "printf ready \\\nawk '{ print }' \"$@\"\n", False, id="line-continuation"
+        ),
+        pytest.param("cat \"$@\" | /usr/bin/awk '{ print }'\n", True, id="pipeline"),
+        pytest.param("if true; then awk '{ print }'; fi\n", True, id="keyword"),
+        pytest.param(
+            'LC_ALL=C "${JOB_CORPUS_AWK:-awk}" \'{ print }\' "$@"\n',
+            True,
+            id="selected-awk-default",
+        ),
+        pytest.param(
+            '"${JOB_CORPUS_AWK:-/usr/bin/awk}" \'{ print }\' "$@"\n',
+            True,
+            id="selected-awk-default-path",
+        ),
+        pytest.param(
+            '"$JOB_CORPUS_AWK" \'{ print }\' "$@"\n',
+            True,
+            id="selected-awk-variable",
+        ),
+        pytest.param(
+            '"${JOB_CORPUS_AWK}" \'{ print }\' "$@"\n',
+            True,
+            id="selected-awk-braces",
+        ),
+        pytest.param(
+            '"${OTHER_TOOL:-awk}" \'{ print }\' "$@"\n',
+            True,
+            id="unrelated-default-awk",
+        ),
+        pytest.param(
+            '"${ODD}" \'{ print }\' "$@"\n',
+            False,
+            id="unrelated-variable",
+        ),
+        pytest.param(
+            '"$OTHER_TOOL" \'{ print }\' "$@"\n',
+            False,
+            id="unrelated-plain-variable",
+        ),
+        pytest.param(
+            'result="$(awk \'{print}\' "$@")"; printf \'%s\\n\' "$result"\n',
+            True,
+            id="quoted-substitution-assignment",
+        ),
+        pytest.param(
+            "printf '%s\\n' \"$(awk '{print}' \"$@\")\"\n",
+            True,
+            id="quoted-substitution-argument",
+        ),
+        pytest.param(
+            "echo \"`awk '{print}'`\"\n", True, id="quoted-backtick-substitution"
+        ),
+        pytest.param(
+            "result=\"$(printf '%s' \"$(awk '{print}')\")\"\n",
+            True,
+            id="quoted-nested-substitution",
+        ),
+        pytest.param(
+            'echo "$(printf ready)"\n',
+            False,
+            id="quoted-substitution-without-awk",
+        ),
+        pytest.param(
+            "echo '$(awk \"{print}\")'\n",
+            False,
+            id="single-quoted-substitution-literal",
+        ),
+        pytest.param(
+            "# $(awk '{print}')\nprintf done\n",
+            False,
+            id="quoted-substitution-in-comment",
+        ),
+        pytest.param("grep -E 'awk' \"$@\"\n", False, id="argument-not-command"),
+        pytest.param(
+            "# awk is documented only\nprintf '%s\\n' done\n", False, id="comment"
+        ),
+        pytest.param(
+            "echo \"a\\\nb\"\nawk '{ print }'\n",
+            True,
+            id="quoted-line-continuation",
+        ),
+        pytest.param(
+            'printf "a\\"b"\nawk \'{ print }\'\n',
+            True,
+            id="escaped-quote-in-double-quotes",
+        ),
+        pytest.param("printf \\a\n", False, id="escaped-character-word"),
+        pytest.param(
+            "echo x#$(awk '{print}')\n",
+            True,
+            id="substitution-after-word-hash",
+        ),
+        pytest.param('echo "abc\\', False, id="trailing-backslash-in-quote"),
+        pytest.param("printf done \\", False, id="trailing-backslash"),
+        pytest.param("echo 'unterminated", False, id="unterminated-single-quote"),
+    ],
+)
+def test_requires_awk_inspects_shell_command_positions(
+    tmp_path: pathlib.Path,
+    source: str,
+    expected: bool,  # ruff: ignore[boolean-type-hint-positional-argument] - pytest supplies parametrized values positionally
+) -> None:
+    """Only an awk command at a shell command position requires awk."""
+    script = tmp_path / "probe.sh"
+    script.write_text(source, encoding="utf-8")
+    implementation = shell_implementation(script.name)
+    why = f"requires_awk must be {expected} for {source!r}"
+    assert requires_awk(implementation, tmp_path) is expected, why
+
+
+def test_script_inspection_ignores_missing_and_malformed_scripts(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A missing or unlexable shell script does not claim to require awk."""
+    malformed = tmp_path / "malformed.sh"
+    malformed.write_text("if true; then 'unterminated\n", encoding="utf-8")
+    missing = shell_implementation("missing.sh")
+    broken = shell_implementation(malformed.name)
+    why = "a missing script needs no awk"
+    assert not requires_awk(missing, tmp_path), why
+    why = "an unlexable script needs no awk"
+    assert not requires_awk(broken, tmp_path), why

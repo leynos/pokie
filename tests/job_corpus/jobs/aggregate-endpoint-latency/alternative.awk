@@ -3,6 +3,7 @@
 # explicit decimal pattern is the declared divergence on float-spellings, and
 # the job compares the output as sorted lines. Records outside the rule's
 # two-field shape are skipped but still count in NR, the rejection denominator.
+{ sub(/\r+$/, "") }
 /^[^ \t]+ [^ \t]+$/ {
     endpoint = $1
     text = $2

@@ -8,6 +8,7 @@
 # divergence.
 #
 # Only POSIX features are used, because CI's `awk` is mawk rather than GNU Awk.
+{ sub(/\r+$/, "") }
 {
     if (match($0, /user=[A-Za-z_][A-Za-z0-9_]* uid=[^ ]+/)) {
         pair = substr($0, RSTART, RLENGTH)

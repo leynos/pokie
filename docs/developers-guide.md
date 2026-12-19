@@ -278,16 +278,17 @@ the job's `sorted-lines` comparison.
 Awk and shell alternatives use only POSIX features, validate encodings
 explicitly with regular expressions where applicable, and run under `LC_ALL=C`.
 Awk alternatives remove trailing carriage returns before matching, splitting,
-or printing so CRLF records follow the reference's normalization. The runner
-sets the locale and environment allowlist for each kind, so alternatives must
-not depend on inherited environment variables; a shell pipeline that invokes
-awk uses `${JOB_CORPUS_AWK:-awk}` so it runs the selected executable even when
-`PATH` has a different awk or none. GNU Awk and mawk are both exercised; a
-shell pipeline must be POSIX `sh` and may use `sort` and `uniq` only where the
-job declares sorted-line comparison. Because POSIX `sh` has no `pipefail` and a
-pipeline reports only its last command's status, a shell alternative must check
-each upstream stage explicitly so a failed stage cannot be hidden by later
-partial output.
+or printing, and shell alternatives strip them from filtered records, so CRLF
+records follow the reference's normalization without removing carriage returns
+inside a record. The runner sets the locale and environment allowlist for each
+kind, so alternatives must not depend on inherited environment variables; a
+shell pipeline that invokes awk uses `${JOB_CORPUS_AWK:-awk}` so it runs the
+selected executable even when `PATH` has a different awk or none. GNU Awk and
+mawk are both exercised; a shell pipeline must be POSIX `sh` and may use `sort`
+and `uniq` only where the job declares sorted-line comparison. Because POSIX
+`sh` has no `pipefail` and a pipeline reports only its last command's status, a
+shell alternative must check each upstream stage explicitly so a failed stage
+cannot be hidden by later partial output.
 
 ### Register and document maintenance
 

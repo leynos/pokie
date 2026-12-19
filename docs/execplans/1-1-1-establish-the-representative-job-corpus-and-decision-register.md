@@ -199,6 +199,25 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Progress
 
+- [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-06` (reply
+  7860901972 on head `2c035c5`) returned **incomplete** with two findings, both
+  verified and repaired:
+  - every awk alternative now strips trailing carriage returns before
+    matching, splitting, or printing, and both shell alternatives do the
+    same (the filter shell strips only trailing returns through POSIX shell
+    parameter expansion), with CRLF parity and interior-return controls in
+    `tests/test_job_corpus_normalization.py` and the developers' guide
+    updated to state the convention for both kinds;
+  - the missing-awk guard now inspects command substitutions inside double
+    quotes and backticks, including nested substitutions, through
+    `tests/steps/shell_substitutions.py`, with quoted-assignment, argument,
+    backtick, nested, escaped, literal, comment, and unterminated controls.
+  All gates were rerun on the repaired tree: `make fmt`, `make check-fmt`,
+  `make lint`, `make typecheck`, `make test` (437 passed, two snapshots),
+  `make markdownlint` (including spelling), `make nixie`, `make audit`,
+  `make validate`, `make test-workflow-contracts`, `make build`, SlipCover (437
+  passed; first-party 4,360/4,468 lines, 97.58%), the mawk container runs, and
+  `cs delta 3b351d5 --error-on-warnings`.
 - [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-05` (reply
   7859542125 on head `69e306f`) found the implementation complete subject to
   the documented limitations and confirmed the prior markdownlint correction.
@@ -1326,7 +1345,7 @@ and again after each assessment repair round, including the latest assessment's
 shell-pipeline and opening-failure repairs and the formal-review repairs:
 `make fmt`, `make check-fmt`, `make lint` (all ten sub-gates, Pylint 10.00/10,
 Interrogate 100%, duplication gate 37 allowed families), `make typecheck`,
-`make test` (399 passed, 2 snapshots), `make markdownlint` (including
+`make test` (437 passed, 2 snapshots), `make markdownlint` (including
 `make spelling`), `make nixie`, `make audit`, `make validate`,
 `make test-workflow-contracts`, `make build`,
 `cs delta 3b351d5 --error-on-warnings`, and the CI coverage command:
@@ -1336,12 +1355,13 @@ uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 399 tests; first-party lines 4048/4160 = 97.31%, within
+The coverage run passed 437 tests; first-party lines 4360/4468 = 97.58%, within
 the one-point tolerance of the 98.04% baseline. The mawk container runs
-reported 30 passed and 26 deselected for the alternatives file, and 21 passed
-for the controls file. The candidate changes 89 files in total; outside
-`tests/job_corpus/jobs/` it changes 45 files, including 25 Python files with
-2,814 net Python lines, inside the 92-file and 9,600-line ceiling.
+reported 30 passed and 26 deselected for the alternatives file, 21 passed for
+the controls file, and the normalization and substitution files pass under the
+same mawk environment. The candidate changes 94 files in total; outside
+`tests/job_corpus/jobs/` it changes 49 files, including 29 Python files with
+3,382 net Python lines, inside the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
 property models, exhaustive failure/status controls, reference diagnostic
@@ -1372,10 +1392,11 @@ same figure from the same command.
 The 2026-12-19 candidate completes EP-M2–EP-M5, its assessment repairs, the
 owner-accepted red-first deviation record, the OBS-03 reconciliation, declared
 divergence outcomes, the user-record input-failure classification, shell
-pipeline failure propagation, reference opening-failure classification, and the
-formal-review repairs, with **399 passed** tests and two passing snapshots, and
-first-party coverage of 4,048/4,160 lines (97.31%). The sequential gate logs
-are under `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
+pipeline failure propagation, reference opening-failure classification, the
+formal-review repairs, and the assessment-06 CRLF-normalization and
+quoted-substitution repairs, with **437 passed** tests and two passing
+snapshots, and first-party coverage of 4,360/4,468 lines (97.58%). The
+sequential gate logs are under `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/lint-pokie-1-1-1-complete-job-corpus.out`,

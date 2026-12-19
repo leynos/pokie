@@ -3,6 +3,7 @@
 # POSIX awk has no capture groups. match(), substr(), and split() recover the
 # number and the optional unit; an empty unit is indistinguishable from an
 # absent one, which matches the proposed pattern's behaviour.
+{ sub(/\r+$/, "") }
 /size=[0-9]+/ {
     if (match($0, /size=[0-9]+( unit=[A-Za-z0-9_]+)?/)) {
         text = substr($0, RSTART, RLENGTH)

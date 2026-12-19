@@ -1,4 +1,5 @@
 # Independent POSIX awk implementation of the validate-request-ids job.
+{ sub(/\r+$/, "") }
 {
     if (match($0, /req=[^ \t]+ ms=[^ \t]+/)) {
         pair = substr($0, RSTART, RLENGTH)

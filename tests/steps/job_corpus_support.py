@@ -5,6 +5,7 @@ The helpers keep each scenario module within the file-size limit.
 
 import dataclasses
 import os
+import pathlib
 import typing as typ
 
 import pytest
@@ -13,8 +14,6 @@ from job_corpus import findings, model, ports
 from steps.shell_awk import script_invokes_awk
 
 if typ.TYPE_CHECKING:
-    import pathlib
-
     from job_corpus.adapters import process_runner
 
 OBSERVATION_ID = "OBS-99"
@@ -130,6 +129,24 @@ def implementation_of(
     ]
     assert found, f"{job.job_id} declares no {kind} implementation"
     return found[0]
+
+
+def shell_implementation(name: str) -> model.ScriptImplementation:
+    """Return a shell implementation descriptor for a script path.
+
+    Parameters
+    ----------
+    name : str
+        The script's path relative to the corpus root.
+
+    Returns
+    -------
+    model.ScriptImplementation
+        The shell implementation descriptor.
+    """
+    return model.ScriptImplementation(
+        kind=model.ScriptKind.SHELL, path=pathlib.PurePosixPath(name)
+    )
 
 
 def requires_awk(

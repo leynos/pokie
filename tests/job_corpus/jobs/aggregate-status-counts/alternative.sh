@@ -8,7 +8,8 @@
 # each stage separately so an upstream failure cannot be hidden by partial
 # output that later stages turn into an apparently valid aggregate.
 statuses=$(
-  LC_ALL=C "${JOB_CORPUS_AWK:-awk}" 'NF >= 9 { print $9 }' "$@"
+  LC_ALL=C "${JOB_CORPUS_AWK:-awk}" \
+    '{ sub(/\r+$/, ""); if (NF >= 9) print $9 }' "$@"
 ) || exit $?
 [ -n "$statuses" ] || exit 0
 sorted=$(
