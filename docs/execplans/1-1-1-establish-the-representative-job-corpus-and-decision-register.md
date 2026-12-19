@@ -252,6 +252,17 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   first-party 4,026/4,135 lines, 97.36%), the mawk container runs (30
   alternatives passed and 26 deselected; 21 controls passed), and
   `cs delta 3b351d5 --error-on-warnings`.
+- [x] (2026-12-19) Follow-up to the Codex carriage-return finding in
+  `fc7aba6`: CodeRabbit reported that the scanner's raw-text context search
+  could be fooled by a divergence `reason` string or a preceding comment
+  containing `expected =`. The scan now replaces the candidate multiline
+  literal with a unique probe marker, parses the resulting document, and
+  locates the marker's TOML key path, so strings and comments cannot masquerade
+  as schema keys. Full-job regressions cover a reason string and a preceding
+  comment; an expected-`stdout` CRLF source stays accepted. All gates pass:
+  `make test` (399 passed, two snapshots), SlipCover (399 passed; first-party
+  4,048/4,160 lines, 97.31%), the mawk container runs (30 alternatives and 21
+  controls passed), and `cs delta 3b351d5 --error-on-warnings`.
 - [x] (2026-10-15) Branch renamed to
   `1-1-1-establish-the-representative-job-corpus-and-decision-register`,
   tracking the same name on `origin`.
@@ -1315,7 +1326,7 @@ and again after each assessment repair round, including the latest assessment's
 shell-pipeline and opening-failure repairs and the formal-review repairs:
 `make fmt`, `make check-fmt`, `make lint` (all ten sub-gates, Pylint 10.00/10,
 Interrogate 100%, duplication gate 37 allowed families), `make typecheck`,
-`make test` (394 passed, 2 snapshots), `make markdownlint` (including
+`make test` (399 passed, 2 snapshots), `make markdownlint` (including
 `make spelling`), `make nixie`, `make audit`, `make validate`,
 `make test-workflow-contracts`, `make build`,
 `cs delta 3b351d5 --error-on-warnings`, and the CI coverage command:
@@ -1325,12 +1336,12 @@ uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 394 tests; first-party lines 4026/4135 = 97.36%, within
+The coverage run passed 399 tests; first-party lines 4048/4160 = 97.31%, within
 the one-point tolerance of the 98.04% baseline. The mawk container runs
 reported 30 passed and 26 deselected for the alternatives file, and 21 passed
 for the controls file. The candidate changes 89 files in total; outside
 `tests/job_corpus/jobs/` it changes 45 files, including 25 Python files with
-2,772 net Python lines, inside the 92-file and 9,600-line ceiling.
+2,814 net Python lines, inside the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
 property models, exhaustive failure/status controls, reference diagnostic
@@ -1362,8 +1373,8 @@ The 2026-12-19 candidate completes EP-M2–EP-M5, its assessment repairs, the
 owner-accepted red-first deviation record, the OBS-03 reconciliation, declared
 divergence outcomes, the user-record input-failure classification, shell
 pipeline failure propagation, reference opening-failure classification, and the
-formal-review repairs, with **394 passed** tests and two passing snapshots, and
-first-party coverage of 4,026/4,135 lines (97.36%). The sequential gate logs
+formal-review repairs, with **399 passed** tests and two passing snapshots, and
+first-party coverage of 4,048/4,160 lines (97.31%). The sequential gate logs
 are under `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,

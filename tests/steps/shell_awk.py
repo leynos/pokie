@@ -93,8 +93,10 @@ def _quoted_fragment(source: str, index: int) -> tuple[str, int]:
     return "".join(pieces), index
 
 
-def _escape_fragment(source: str, index: int) -> tuple[str | None, int]:
-    """Return one backslash escape and the index just past it.
+def _consume_escape(
+    source: str, index: int, *, at_word_start: bool
+) -> tuple[str, int, bool]:
+    """Return one backslash escape, its end index, and word-start state.
 
     Parameters
     ----------
@@ -102,17 +104,22 @@ def _escape_fragment(source: str, index: int) -> tuple[str | None, int]:
         The shell script's text.
     index : int
         The index of the backslash.
+    at_word_start : bool
+        Whether the escape begins at a word boundary.
 
     Returns
     -------
-    tuple[str | None, int]
-        The escaped pair, or ``None`` for a backslash-newline continuation,
-        and the index after both characters.
+    tuple[str, int, bool]
+        The escaped pair, or an empty string for a backslash-newline
+        continuation, the index after the consumed characters, and whether
+        the following character starts a word.
     """
+    if index + 1 >= len(source):
+        return source[index], index + 1, False
     following = source[index + 1]
     if following == "\n":
-        return None, index + 2
-    return source[index : index + 2], index + 2
+        return "", index + 2, at_word_start
+    return source[index : index + 2], index + 2, False
 
 
 def _skip_comment(source: str, index: int) -> int:
@@ -162,11 +169,11 @@ def _separate_newlines(source: str) -> str:
             pieces.append(fragment)
             at_word_start = False
             continue
-        if character == "\\" and index + 1 < len(source):
-            escape, index = _escape_fragment(source, index)
-            if escape is not None:
-                pieces.append(escape)
-                at_word_start = False
+        if character == "\\":
+            escape, index, at_word_start = _consume_escape(
+                source, index, at_word_start=at_word_start
+            )
+            pieces.append(escape)
             continue
         if character == "#" and at_word_start:
             index = _skip_comment(source, index)

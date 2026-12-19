@@ -258,6 +258,13 @@ _REFUSED_DIVERGENCES = [
 ]
 """Divergence ``stdout`` sources whose physical CR must not be normalized."""
 
+_SAMPLE_DIVERGENCE = (
+    'divergences = [{ case = "sample-case", '
+    'reason = "POSIX leaves array order unspecified.", '
+    'stdout = "a\\n", exit_status = 0 }]'
+)
+"""The sample's divergence line, replaced by complete-document regressions."""
+
 
 @pytest.mark.parametrize("source", _REFUSED)
 def test_a_multiline_text_holding_a_carriage_return_is_refused(source: str) -> None:
@@ -277,6 +284,34 @@ def test_a_multiline_divergence_stdout_holding_a_carriage_return_is_refused(
         toml_jobs.load_job(source, RELATIVE)
     assert raised.value.path == RELATIVE, source
     assert raised.value.key == "alternatives.divergences.stdout", source
+
+
+@pytest.mark.parametrize(
+    ("prefix", "reason"),
+    [
+        pytest.param(
+            "# expected = ignored\n",
+            "POSIX leaves array order unspecified.",
+            id="preceding-comment",
+        ),
+        pytest.param("", "expected = different", id="reason-string"),
+    ],
+)
+def test_context_strings_do_not_mask_a_divergence_stdout_carriage_return(
+    prefix: str, reason: str
+) -> None:
+    """A comment or reason naming expected must not hide divergence ``stdout``."""
+    replacement = (
+        f'{prefix}divergences = [{{ case = "sample-case", reason = "{reason}", '
+        'stdout = """a\r\nb""", exit_status = 0 }]'
+    )
+    document = DOCUMENT.replace(_SAMPLE_DIVERGENCE, replacement, 1)
+    with pytest.raises(ports.EvidenceFormatError) as raised:
+        toml_jobs.load_job(document, RELATIVE)
+    assert raised.value.path == RELATIVE, "the corpus path must survive"
+    assert raised.value.key == "alternatives.divergences.stdout", (
+        "the divergence stdout must be named even after context strings"
+    )
 
 
 @pytest.mark.parametrize("source", _ACCEPTED)

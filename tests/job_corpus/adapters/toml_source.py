@@ -4,7 +4,6 @@
 never reaches the decoded value; this scan reads raw source before parsing.
 """
 
-import re
 import tomllib
 import typing as typ
 
@@ -14,11 +13,9 @@ if typ.TYPE_CHECKING:
     import collections.abc as cabc
     import pathlib
 
-_BARE_KEY = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
-_SPACE = " \t\r\n"
 _CONTENT_QUOTES = 2  # TOML lets 1-2 quotes before the delimiter be content.
 _MESSAGE = "carriage returns need the 'hex' encoding"
-_ENCODED_KEY = re.compile(r"\b(expected|divergences)\s*=")
+_MARKER = "__pokie_carriage_return_probe__"
 
 
 def reject_multiline_text_carriage_returns(
@@ -45,7 +42,7 @@ def reject_multiline_text_carriage_returns(
     for start, end in _multiline_spans(document_text):
         if "\r" not in document_text[start:end]:
             continue
-        key = _names_content_key(document_text, start)
+        key = _names_content_key(document_text, start, end)
         if key is not None:
             raise EvidenceFormatError(_MESSAGE, path=relative, key=key)
 
@@ -115,75 +112,78 @@ def _closing_end(document_text: str, start: int) -> int:
     return end + len(extra) - len(extra.lstrip(quote))
 
 
-def _key_text_before(document_text: str, start: int) -> str | None:
-    """Return the TOML key text immediately before an ``=`` at ``start``.
+def _unused_marker(document_text: str) -> str:
+    """Return a probe marker absent from ``document_text``.
 
     Returns
     -------
-    str | None
-        The key token, including quotes when present, or ``None`` when the
-        literal is not a value assigned after ``=``.
+    str
+        A TOML-safe marker that identifies the replaced literal uniquely.
     """
-    before = document_text[:start].rstrip(_SPACE)
-    if not before.endswith("="):
-        return None
-    key = before[:-1].rstrip(_SPACE)
-    if key.endswith(('"', "'")):
-        return key[key.rfind(key[-1], 0, len(key) - 1) :]
-    return key[len(key.rstrip(_BARE_KEY)) :]
+    marker = _MARKER
+    while marker in document_text:
+        marker += "_"
+    return marker
 
 
-def _decoded_key_name(key: str) -> str | None:
-    """Return the final key component decoded from TOML key text.
+def _marker_path(document: object, marker: str) -> tuple[str, ...] | None:
+    """Return the dictionary-key path to ``marker`` in a parsed document.
 
     Returns
     -------
-    str | None
-        The leaf key name, or ``None`` when the key text does not parse.
+    tuple[str, ...] | None
+        The key path, without list indices, or ``None`` when absent.
     """
-    try:
-        document = tomllib.loads(f"{key} = 0")
-    except tomllib.TOMLDecodeError:
-        return None
-    name = ""
-    while isinstance(document, dict) and len(document) == 1:
-        ((name, document),) = document.items()
-    return name
+    stack: list[tuple[object, tuple[str, ...]]] = [(document, ())]
+    while stack:
+        value, path = stack.pop()
+        match value:
+            case str():
+                if value == marker:
+                    return path
+            case dict():
+                stack.extend((item, (*path, str(key))) for key, item in value.items())
+            case list():
+                stack.extend((item, path) for item in value)
+    return None
 
 
-def _stdout_content_key(document_text: str, start: int) -> str | None:
-    """Return the divergence stdout key unless the context is expected output.
-
-    Returns
-    -------
-    str | None
-        ``alternatives.divergences.stdout`` outside an ``expected`` table, or
-        ``None`` when the ``stdout`` key belongs to expected output.
-    """
-    contexts = list(_ENCODED_KEY.finditer(document_text[:start]))
-    if contexts and contexts[-1].group(1) == "expected":
-        return None
-    return "alternatives.divergences.stdout"
-
-
-def _names_content_key(document_text: str, start: int) -> str | None:
-    """Return the encoded-content schema key the literal at ``start`` names.
-
-    A quoted basic-string key decodes escapes, so an escaped letter names the
-    key too. ``stdout`` is divergence content only when it is not expected
-    output.
+def _schema_key(path: tuple[str, ...]) -> str | None:
+    """Return the encoded-content schema key for a parsed value's path.
 
     Returns
     -------
     str | None
         ``cases.inputs.text``, ``alternatives.divergences.stdout``, or ``None``.
     """
-    key = _key_text_before(document_text, start)
-    if key is None:
+    if not path:
         return None
-    name = _decoded_key_name(key)
+    name = path[-1]
     if name == "text":
         return "cases.inputs.text"
     if name != "stdout":
         return None
-    return _stdout_content_key(document_text, start)
+    if "expected" in path[:-1]:
+        return None
+    return "alternatives.divergences.stdout"
+
+
+def _names_content_key(document_text: str, start: int, end: int) -> str | None:
+    """Return the encoded-content schema key the literal at ``start`` names.
+
+    Parsing a probe document with the literal replaced by a marker resolves
+    its TOML path without mistaking strings or comments for schema keys.
+
+    Returns
+    -------
+    str | None
+        ``cases.inputs.text``, ``alternatives.divergences.stdout``, or ``None``.
+    """
+    marker = _unused_marker(document_text)
+    probe = f'{document_text[:start]}"{marker}"{document_text[end:]}'
+    try:
+        document = tomllib.loads(probe)
+    except tomllib.TOMLDecodeError:
+        return None
+    path = _marker_path(document, marker)
+    return None if path is None else _schema_key(path)
