@@ -199,6 +199,10 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Progress
 
+- [x] (2026-12-19) Formal review `6425751653` on `ad53c7a` recorded one minor
+  inline finding: the ExecPlan described the Hypothesis property tests as
+  proofs for all inputs and scripts. The wording now states that Hypothesis
+  samples inputs to check those behaviours; no code or test behaviour changed.
 - [x] (2026-12-19) Hosted review convergence on `f482c4f`:
   - assessments `PLAN-1-1-1-20261219-15` through `-17` found no further
     in-scope implementation defect; the latest verdict was **substantially
@@ -208,12 +212,13 @@ changes the audit verdict from `proceed` to `revise-contracts`.
     reframed the single failed pre-merge check, Testing (Property / Proof),
     which asked for Hypothesis property coverage of the shell substitution
     scanner and awk classifier. `tests/test_shell_substitutions.py` now
-    proves that arbitrary text never raises, that complete masking leaves no
-    nested substitutions for the outer lexer, and that text without `$(`, a
-    backtick, or a double quote passes through unchanged. The existing
-    parameterized scanner and inspection cases remain as named regression
-    tests, and `tests/test_shell_awk_inspection.py` proves arbitrary script
-    text always yields one of the three `AwkInspection` values.
+    samples arbitrary text to check that the scanner raises nothing, that
+    complete masking leaves no nested substitutions for the outer lexer, and
+    that text without `$(`, a backtick, or a double quote passes through
+    unchanged. The existing parameterized scanner and inspection cases remain
+    as named regression tests, and `tests/test_shell_awk_inspection.py` samples
+    arbitrary script text to check that inspection always yields one of the
+    three `AwkInspection` values.
 - [x] (2026-12-19) Formal review `6424228573` on `a771be1` requested changes
   with one inline finding and two failed pre-merge checks, all verified and
   repaired:
