@@ -390,6 +390,13 @@ changes the audit verdict from `proceed` to `revise-contracts`.
     before any final aggregate is printed. A synthetic subprocess control
     passes a valid operand followed by a missing operand to every reference
     oracle and asserts status 1, empty stdout, the prefix, and no traceback.
+- [x] (2026-12-19) Hosted ExecPlan assessment of `0f821ff` (request comment
+  7859446464; CodeRabbit reply 7859482594; Assessment-ID
+  `PLAN-1-1-1-20261219-04`) found no blocking implementation defect and one
+  non-blocking documentation correction: the plan said `make markdownlint` did
+  not include `make spelling`, though the Makefile runs spelling from that
+  target. The sentence now identifies `make validate` as the separate target
+  and records that `make markdownlint` also runs `make spelling`.
 - [x] (2026-12-18) Hosted ExecPlan assessment of `2200352` (request comment
   7853445762; CodeRabbit reply 7853518475) returned `incomplete` with five
   findings. Repaired all five: multi-file reference lifecycles now share one
@@ -2392,9 +2399,9 @@ first and formats second cannot log a passing `check-fmt` for the tree it
 leaves behind, so a reader would have to re-run the check to learn whether the
 formatted tree still passes. Formatting first makes every later gate —
 `check-fmt` included — describe one fixed tree, which is also the tree that
-gets committed. `make spelling` and `make validate` are separate targets
-(`make markdownlint` does not include them), and `make audit` is the
-`pip-audit` gate named in `AGENTS.md`. The coverage command must be run through
+gets committed. `make validate` is a separate target, while `make markdownlint`
+also runs `make spelling`; `make audit` is the `pip-audit` gate named in
+`AGENTS.md`. The coverage command must be run through
 `uv run --with 'slipcover'`: `uv tool run` installs an isolated environment in
 which `pytest` is not importable, so that form fails before collecting tests
 rather than reporting coverage.
