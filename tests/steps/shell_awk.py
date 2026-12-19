@@ -12,7 +12,11 @@ import enum
 import shlex
 import typing as typ
 
-from steps.shell_substitutions import line_end, nested_substitutions
+from steps.shell_substitutions import (
+    line_end,
+    mask_substitutions,
+    nested_substitutions,
+)
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
@@ -277,6 +281,24 @@ def _tokens(source: str) -> list[str]:
     return list(lexer)
 
 
+def _masked_tokens(source: str) -> list[str] | None:
+    """Mask command substitutions and tokenize a shell fragment.
+
+    Returns
+    -------
+    list[str] | None
+        The fragment's tokens, or ``None`` when the fragment is incomplete
+        or fails tokenization.
+    """
+    masked, is_complete = mask_substitutions(source)
+    if not is_complete:
+        return None
+    try:
+        return _tokens(masked)
+    except _LEX_FAILURES:
+        return None
+
+
 def _source_invokes_awk(source: str) -> AwkInspection:
     """Classify whether any shell text invokes awk, including substitutions.
 
@@ -301,9 +323,8 @@ def _source_invokes_awk(source: str) -> AwkInspection:
     while pending:
         current = pending.pop()
         pending.extend(nested_substitutions(current))
-        try:
-            tokens = _tokens(current)
-        except _LEX_FAILURES:
+        tokens = _masked_tokens(current)
+        if tokens is None:
             uninspectable = True
             continue
         if any(

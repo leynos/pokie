@@ -5,7 +5,7 @@ so the missing-awk guard can inspect commands hidden inside double quotes.
 """
 
 import pytest
-from steps.shell_substitutions import nested_substitutions
+from steps.shell_substitutions import mask_substitutions, nested_substitutions
 
 
 @pytest.mark.parametrize(
@@ -103,3 +103,48 @@ def test_nested_substitutions_recovers_inner_scripts(
     observed = list(nested_substitutions(source))
     why = f"nested_substitutions({source!r}) must yield {expected!r}; got {observed!r}"
     assert observed == expected, why
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param(
+            'result="$(printf \'%s\' "can\'t")"; echo done\n',
+            'result="__command_substitution__"; echo done\n',
+            id="independently-quoted-double-quoted-substitution",
+        ),
+        pytest.param(
+            "x=$(one); y=`two`\n",
+            "x=__command_substitution__; y=__command_substitution__\n",
+            id="unquoted-dollar-and-backtick",
+        ),
+        pytest.param(
+            "echo '$(awk)'\n",
+            "echo '$(awk)'\n",
+            id="single-quoted-literal",
+        ),
+    ],
+)
+def test_mask_substitutions_replaces_command_substitutions(
+    source: str, expected: str
+) -> None:
+    """Masking removes nested quoting while preserving outer command positions."""
+    masked, complete = mask_substitutions(source)
+    why = f"mask_substitutions({source!r}) must produce {expected!r}; got {masked!r}"
+    assert masked == expected, why
+    assert complete is True, why
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("echo $(printf ok\n", id="unterminated-dollar"),
+        pytest.param("echo `printf ok\n", id="unterminated-backtick"),
+        pytest.param('echo "unterminated\n', id="unterminated-double-quote"),
+    ],
+)
+def test_mask_substitutions_reports_incomplete_shell(source: str) -> None:
+    """Unterminated substitutions and quotes are reported as incomplete."""
+    masked, complete = mask_substitutions(source)
+    why = f"mask_substitutions({source!r}) must be incomplete; got {masked!r}"
+    assert complete is False, why

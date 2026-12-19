@@ -173,6 +173,16 @@ def test_requires_awk_classifies_corpus_implementations(
             True,
             id="unbalanced-outer-quotes-substitution",
         ),
+        pytest.param(
+            'result="$(printf \'%s\' "can\'t")"; printf \'%s\\n\' "$result"\n',
+            False,
+            id="independently-quoted-substitution",
+        ),
+        pytest.param(
+            "result=\"$(printf '%s' \"can't\")\"; awk 'BEGIN { print 1 }'\n",
+            True,
+            id="awk-after-independently-quoted-substitution",
+        ),
     ],
 )
 def test_requires_awk_inspects_shell_command_positions(
@@ -203,6 +213,8 @@ def test_script_inspection_reports_missing_script(tmp_path: pathlib.Path) -> Non
         pytest.param('echo "abc\\', id="trailing-backslash-in-quote"),
         pytest.param("printf done \\", id="trailing-backslash"),
         pytest.param("echo 'unterminated", id="unterminated-single-quote"),
+        pytest.param("echo $(printf ok\n", id="unterminated-substitution"),
+        pytest.param("echo `printf ok\n", id="unterminated-backtick-substitution"),
     ],
 )
 def test_script_inspection_reports_unlexable_shell(

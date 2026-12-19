@@ -221,11 +221,14 @@ shell scripts that do not invoke awk still run. The shell inspection in
 while keeping quoted newlines and backslash continuations intact. Inspection
 reports an explicit `AwkInspection` outcome (`REQUIRED`, `NOT_REQUIRED`, or
 `UNINSPECTABLE`); `requires_awk` raises `EvidenceFormatError` rather than
-treating an unreadable or unlexable script as not requiring awk.
-`tests/conftest.py` resolves and probes the awk once in `pytest_configure`,
-stores the executable, banner, and pin status in the session stash, and the
-report header formats those stored facts: discovery and the probe have a narrow
-injectable seam, and rendering runs nothing.
+treating an unreadable or unlexable script as not requiring awk. Command
+substitutions are replaced with a placeholder before outer tokenization, so an
+independently quoted substitution body does not hide the surrounding command
+positions or make a valid script uninspectable. `tests/conftest.py` resolves
+and probes the awk once in `pytest_configure`, stores the executable, banner,
+and pin status in the session stash, and the report header formats those stored
+facts: discovery and the probe have a narrow injectable seam, and rendering
+runs nothing.
 
 ## Job corpus and decision register
 
