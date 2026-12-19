@@ -314,6 +314,24 @@ def test_context_strings_do_not_mask_a_divergence_stdout_carriage_return(
     )
 
 
+def test_an_escaped_probe_marker_does_not_mask_a_divergence_carriage_return() -> None:
+    """An escaped probe marker in expected stdout must not hide divergence CRs."""
+    escaped_marker = r'stdout = "\u005f_pokie_carriage_return_probe__"'
+    document = DOCUMENT.replace('stdout = "ERROR a\\n"', escaped_marker, 1)
+    replacement = (
+        'divergences = [{ case = "sample-case", '
+        'reason = "POSIX leaves array order unspecified.", '
+        'stdout = """a\r\nb""", exit_status = 0 }]'
+    )
+    document = document.replace(_SAMPLE_DIVERGENCE, replacement, 1)
+    with pytest.raises(ports.EvidenceFormatError) as raised:
+        toml_jobs.load_job(document, RELATIVE)
+    assert raised.value.path == RELATIVE, "the corpus path must survive"
+    assert raised.value.key == "alternatives.divergences.stdout", (
+        "an escaped marker must not mask the divergence stdout"
+    )
+
+
 @pytest.mark.parametrize("source", _ACCEPTED)
 def test_the_scan_refuses_nothing_but_a_text_carriage_return(source: str) -> None:
     """A comment, another key, or an unterminated literal is left to `tomllib`."""

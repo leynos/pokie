@@ -137,12 +137,17 @@ def set_ci(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CI", "1")
 
 
+def clear_ci(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Disable continuous integration for a guard test."""
+    monkeypatch.delenv("CI", raising=False)
+
+
 def assert_missing_awk_policy(
     monkeypatch: pytest.MonkeyPatch, call: cabc.Callable[[], None]
 ) -> None:
     """Assert a guarded call skips locally and fails when CI is set."""
     assert isinstance(call, cabc.Callable), "the guard test must pass a callable"
-    monkeypatch.delenv("CI", raising=False)
+    clear_ci(monkeypatch)
     with pytest.raises(pytest.skip.Exception, match="awk not on PATH"):
         call()
     set_ci(monkeypatch)

@@ -7,14 +7,20 @@ inside a record.
 """
 
 import dataclasses
-import typing as typ
+import pathlib
 
 import pytest
 from job_corpus import model
-from steps.job_corpus_support import implementation_of, select_job, skip_without_awk
+from job_corpus.adapters import process_runner, toml_jobs
+from steps.job_corpus_support import (
+    clear_ci,
+    implementation_of,
+    select_job,
+    skip_without_awk,
+)
 
-if typ.TYPE_CHECKING:
-    from job_corpus.adapters import process_runner
+CORPUS_ROOT = pathlib.Path(__file__).resolve().parent / "job_corpus"
+"""The committed corpus whose CRLF controls are parameterized below."""
 
 
 def _as_crlf(case: model.JobCase) -> model.JobCase:
@@ -76,26 +82,83 @@ def _crlf_controls(
     ]
 
 
-def test_crlf_inputs_normalize_for_every_implementation(
+def _run_crlf_control(
+    runner: process_runner.ProcessRunner,
+    job: model.CorpusJob,
+    case: model.JobCase,
+    implementation: model.ScriptImplementation,
+) -> None:
+    """Run one CRLF-converted control and assert it matches the expected outcome.
+
+    Parameters
+    ----------
+    runner : process_runner.ProcessRunner
+        The runner that executes the implementation.
+    job : model.CorpusJob
+        The job that owns the case and implementation.
+    case : model.JobCase
+        The case whose inputs are converted to CRLF.
+    implementation : model.ScriptImplementation
+        The implementation under test.
+    """
+    skip_without_awk(job, implementation, runner)
+    converted = _as_crlf(case)
+    outcome = runner.run(implementation, converted)
+    why = (
+        f"{job.job_id}/{case.case_id}/{implementation.path} on "
+        f"CRLF input: expected {converted.expected.stdout!r} with "
+        f"status 0; observed {outcome.stdout!r}, status "
+        f"{outcome.exit_status}, stderr {outcome.stderr!r}"
+    )
+    assert outcome.stdout == converted.expected.stdout, why
+    assert outcome.exit_status == 0, why
+    assert outcome.stderr == b"", why
+
+
+_CRLF_CASES = [
+    pytest.param(
+        job,
+        case,
+        implementation,
+        id=f"{job.job_id}/{case.case_id}/{implementation.path.name}",
+    )
+    for job, case, implementation in _crlf_controls(toml_jobs.load_jobs(CORPUS_ROOT))
+]
+"""One parameter per CRLF control, so awk-dependent ones skip independently."""
+
+
+def test_crlf_sweep_has_controls(
     repository_jobs: tuple[model.CorpusJob, ...],
+) -> None:
+    """The committed corpus must exercise at least one CRLF control."""
+    assert _crlf_controls(repository_jobs), (
+        "the corpus must exercise at least one CRLF control"
+    )
+
+
+@pytest.mark.parametrize(("job", "case", "implementation"), _CRLF_CASES)
+def test_crlf_inputs_normalize_for_every_implementation(
+    job: model.CorpusJob,
+    case: model.JobCase,
+    implementation: model.ScriptImplementation,
     process_runner_instance: process_runner.ProcessRunner,
 ) -> None:
     """Every implementation reproduces its expected outcome on CRLF input."""
-    controls = _crlf_controls(repository_jobs)
-    assert controls, "the corpus must exercise at least one CRLF control"
-    for job, case, implementation in controls:
-        skip_without_awk(job, implementation, process_runner_instance)
-        converted = _as_crlf(case)
-        outcome = process_runner_instance.run(implementation, converted)
-        why = (
-            f"{job.job_id}/{case.case_id}/{implementation.path} on "
-            f"CRLF input: expected {converted.expected.stdout!r} with "
-            f"status 0; observed {outcome.stdout!r}, status "
-            f"{outcome.exit_status}, stderr {outcome.stderr!r}"
-        )
-        assert outcome.stdout == converted.expected.stdout, why
-        assert outcome.exit_status == 0, why
-        assert outcome.stderr == b"", why
+    _run_crlf_control(process_runner_instance, job, case, implementation)
+
+
+def test_non_awk_crlf_control_runs_without_awk(
+    monkeypatch: pytest.MonkeyPatch,
+    repository_jobs: tuple[model.CorpusJob, ...],
+    corpus_root: pathlib.Path,
+) -> None:
+    """A CRLF control that needs no awk runs when awk is unavailable outside CI."""
+    clear_ci(monkeypatch)
+    job = select_job(repository_jobs, "filter-error-lines")
+    implementation = implementation_of(job, model.ScriptKind.SHELL)
+    runner = process_runner.ProcessRunner(corpus_root=corpus_root, awk_executable=None)
+    case = next(case for case in job.cases if _is_crlf_checkable(case, implementation))
+    _run_crlf_control(runner, job, case, implementation)
 
 
 @pytest.mark.parametrize(

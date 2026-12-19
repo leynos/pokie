@@ -126,26 +126,27 @@ def _unused_marker(document_text: str) -> str:
     return marker
 
 
-def _marker_path(document: object, marker: str) -> tuple[str, ...] | None:
-    """Return the dictionary-key path to ``marker`` in a parsed document.
+def _marker_paths(document: object, marker: str) -> tuple[tuple[str, ...], ...]:
+    """Return every dictionary-key path whose string value equals ``marker``.
 
     Returns
     -------
-    tuple[str, ...] | None
-        The key path, without list indices, or ``None`` when absent.
+    tuple[tuple[str, ...], ...]
+        The key paths, without list indices, in traversal order.
     """
+    paths: list[tuple[str, ...]] = []
     stack: list[tuple[object, tuple[str, ...]]] = [(document, ())]
     while stack:
         value, path = stack.pop()
         match value:
             case str():
                 if value == marker:
-                    return path
+                    paths.append(path)
             case dict():
                 stack.extend((item, (*path, str(key))) for key, item in value.items())
             case list():
                 stack.extend((item, path) for item in value)
-    return None
+    return tuple(paths)
 
 
 def _schema_key(path: tuple[str, ...]) -> str | None:
@@ -158,14 +159,29 @@ def _schema_key(path: tuple[str, ...]) -> str | None:
     """
     if not path:
         return None
-    name = path[-1]
-    if name == "text":
+    if path[-1] == "text":
         return "cases.inputs.text"
-    if name != "stdout":
-        return None
-    if "expected" in path[:-1]:
-        return None
-    return "alternatives.divergences.stdout"
+    if path[-1] == "stdout" and "expected" not in path[:-1]:
+        return "alternatives.divergences.stdout"
+    return None
+
+
+def _probe_marker_paths(
+    document_text: str, start: int, end: int, marker: str
+) -> tuple[tuple[str, ...], ...]:
+    """Return the paths of a probe whose literal at ``start`` is the marker.
+
+    Returns
+    -------
+    tuple[tuple[str, ...], ...]
+        The matching paths, or an empty tuple when the probe does not parse.
+    """
+    probe = f'{document_text[:start]}"{marker}"{document_text[end:]}'
+    try:
+        document = tomllib.loads(probe)
+    except tomllib.TOMLDecodeError:
+        return ()
+    return _marker_paths(document, marker)
 
 
 def _names_content_key(document_text: str, start: int, end: int) -> str | None:
@@ -180,10 +196,11 @@ def _names_content_key(document_text: str, start: int, end: int) -> str | None:
         ``cases.inputs.text``, ``alternatives.divergences.stdout``, or ``None``.
     """
     marker = _unused_marker(document_text)
-    probe = f'{document_text[:start]}"{marker}"{document_text[end:]}'
-    try:
-        document = tomllib.loads(probe)
-    except tomllib.TOMLDecodeError:
-        return None
-    path = _marker_path(document, marker)
-    return None if path is None else _schema_key(path)
+    while True:
+        paths = _probe_marker_paths(document_text, start, end, marker)
+        if len(paths) == 1:
+            return _schema_key(paths[0])
+        if not paths:
+            return None
+        # Another decoded string spells the marker via escapes, so widen it.
+        marker += "_"
