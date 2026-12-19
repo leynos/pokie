@@ -27,7 +27,7 @@ kind = "shell"
 path = "alternative.sh"
 comparison = "exact"
 divergences = [
-  { case = "invalid-utf8", reason = "grep passes bytes through without encoding validation.", hex = "6f6b204552524f52206f6e650afffe204552524f520a6c61746572204552524f520a", exit_status = 0 },
+  { case = "invalid-utf8", reason = "The byte-oriented filter passes bytes through without encoding validation.", hex = "6f6b204552524f52206f6e650afffe204552524f520a6c61746572204552524f520a", exit_status = 0 },
   { case = "unicode-boundary", reason = "The C-locale ASCII word class treats the bytes of é as a boundary, while Python's Unicode word boundary does not.", hex = "c3a94552524f520a", exit_status = 0 },
 ]
 

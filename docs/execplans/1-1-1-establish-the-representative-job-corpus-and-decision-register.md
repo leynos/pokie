@@ -199,12 +199,24 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Progress
 
+- [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-11` (reply
+  7862625282 on `7738616`) returned **incomplete** with three findings, all
+  verified and repaired:
+  - `filter-error-lines/alternative.sh` now reads operands through POSIX
+    `od -v -A n -t u1`, matches the ASCII word boundary byte by byte, strips
+    trailing carriage returns, and emits records with POSIX `printf` octal
+    escapes. It preserves NUL bytes, creates no temporary files, uses only
+    POSIX features, and propagates `od` and `printf` failures.
+  - a containment control verifies the shell filter leaves its work and
+    `TMPDIR` directories empty, and a fake-`od` control feeds partial matching
+    bytes before failing and requires status 2 with no output.
 - [x] (2026-12-19) Formal review `6422079998` on `54e9fce` raised four
   findings, all verified and repaired:
-  - `filter-error-lines/alternative.sh` now streams `grep -a` output through a
-    temporary file into `sed` to strip trailing carriage returns, preserving
-    NUL bytes that a POSIX shell variable cannot hold; the CRLF control also
-    covers a matching record containing a NUL byte.
+  - `filter-error-lines/alternative.sh` initially streamed `grep -a` output
+    through a temporary file into `sed` to strip trailing carriage returns
+    and preserve NUL bytes; the assessment-11 repair above replaces that with
+    the POSIX byte filter; the CRLF control also covers a matching record
+    containing a NUL byte.
   - `set_ci`, `clear_ci`, and `assert_missing_awk_policy` gained structured
     parameter documentation.
   - `tests/steps/shell_awk.py` recognizes control keywords only at command
@@ -1358,6 +1370,15 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   aggregate with status 0; the new control exercises that partial output
   failure. Date/Author: 2026-12-19, implementation agent after hosted assessment
   `PLAN-1-1-1-20261219-03`.
+- Decision (2026-12-19, POSIX byte filter): the `filter-error-lines` shell
+  alternative reads operands through POSIX `od` and rebuilds matching records
+  with POSIX `printf` octal escapes instead of using `grep -a`, `mktemp`, or
+  `sed`. Rationale: shell variables cannot retain NUL bytes, and non-POSIX
+  binary options plus a temporary file conflicted with the POSIX-only
+  convention and the runner's containment boundary. The byte filter keeps NUL
+  bytes, needs no temporary file, and propagates `od` and `printf` failures.
+  Date/Author: 2026-12-19, implementation agent after hosted assessment
+  `PLAN-1-1-1-20261219-11`.
 - Decision (2026-12-19, reference oracle opening failures): all eleven
   reference oracles catch `OSError` while opening or reading operands and
   report it as an `input error:` diagnostic with status 1 before printing a
@@ -1392,12 +1413,12 @@ hand-off to task 1.1.2. The committed snapshot tests pin both report variants.
 
 The full sequential gate set passed on the final assessed-incomplete candidate
 and again after each assessment repair round, including the latest assessment's
-shell-pipeline and opening-failure repairs and the formal-review repairs:
-`make fmt`, `make check-fmt`, `make lint` (all ten sub-gates, Pylint 10.00/10,
-Interrogate 100%, duplication gate 37 allowed families), `make typecheck`,
-`make test` (489 passed, 2 snapshots), `make markdownlint` (including
-`make spelling`), `make nixie`, `make audit`, `make validate`,
-`make test-workflow-contracts`, `make build`,
+shell-pipeline and opening-failure repairs, the formal-review repairs, and the
+assessment-11 POSIX byte-filter repair: `make fmt`, `make check-fmt`,
+`make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate 100%, duplication
+gate 37 allowed families), `make typecheck`, `make test` (491 passed, 2
+snapshots), `make markdownlint` (including `make spelling`), `make nixie`,
+`make audit`, `make validate`, `make test-workflow-contracts`, `make build`,
 `cs delta 3b351d5 --error-on-warnings`, and the CI coverage command:
 
 ```bash
@@ -1405,14 +1426,14 @@ uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 489 tests; first-party lines 4458/4569 = 97.57%, within
+The coverage run passed 491 tests; first-party lines 4516/4630 = 97.54%, within
 the one-point tolerance of the 98.04% baseline. The mawk container runs
-reported 30 passed and 26 deselected for the alternatives file, 70 passed for
-the controls and normalization files, and the normalization and substitution
-files pass under the same mawk environment. The candidate changes 94 files in
-total; outside `tests/job_corpus/jobs/` it changes 49 files, including 29
-Python files with 3,666 net Python lines, inside the 92-file and 9,600-line
-ceiling.
+reported 30 passed and 26 deselected for the alternatives file, 72 passed for
+the controls, normalization, and shell filter controls files, and the
+normalization and substitution files pass under the same mawk environment. The
+candidate changes 95 files in total; outside `tests/job_corpus/jobs/` it
+changes 50 files, including 30 Python files with 3,757 net Python lines, inside
+the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
 property models, exhaustive failure/status controls, reference diagnostic
@@ -1446,9 +1467,10 @@ divergence outcomes, the user-record input-failure classification, shell
 pipeline failure propagation, reference opening-failure classification, the
 formal-review repairs, the assessment-06 CRLF-normalization and
 quoted-substitution repairs, the assessment-07 comment-in-substitution repair,
-the assessment-08 CRLF-control parameterization, and the probe-marker collision
-fix, with **489 passed** tests and two passing snapshots, and first-party
-coverage of 4,458/4,569 lines (97.57%). The sequential gate logs are under
+the assessment-08 CRLF-control parameterization, the probe-marker collision
+fix, and the assessment-11 POSIX byte-filter repair, with **491 passed** tests
+and two passing snapshots, and first-party coverage of 4,516/4,630 lines
+(97.54%). The sequential gate logs are under
 `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
@@ -1875,14 +1897,16 @@ when /\bERROR\b/:
 - Case `unicode-boundary` (tags `unicode`; earliest 2.1.3): `hex` input
   `éERROR\n`. Expected empty output, status 0: Python's Unicode word boundary
   rejects the record.
-- Alternatives: awk `/(^|[^A-Za-z0-9_])ERROR([^A-Za-z0-9_]|$)/` and shell
-  `grep -E` with the same expression, both declaring divergences on
-  `invalid-utf8` (neither validates encodings) with hex stdout
+- Alternatives: awk `/(^|[^A-Za-z0-9_])ERROR([^A-Za-z0-9_]|$)/` and a
+  byte-oriented POSIX shell filter using the same ASCII word-boundary
+  approximation, both declaring divergences on `invalid-utf8` (neither
+  validates encodings) with hex stdout
   `ok ERROR one\n\xff\xfe ERROR\nlater ERROR\n` and status 0, and on
   `unicode-boundary` with hex stdout `éERROR\n` and status 0 (the C-locale
   ASCII word class treats the bytes of `é` as a boundary). The shell
-  alternative filters each operand separately so grep never prefixes filenames
-  and converts a no-match status to success; status quo `grep -w ERROR`.
+  alternative reads each operand with POSIX `od` and rebuilds matching records
+  with `printf` octal escapes, preserving NUL bytes without temporary files;
+  status quo `grep -w ERROR`.
 - Observations: OBS-01 (ambiguity, DES-4.1): "normalizing standard text line
   endings" does not say whether a lone `\r` or `U+2028` ends a record; corpus
   inputs avoid both until 1.1.2 decides. OBS-02 (ambiguity, DES-4.1 and DES-9):
