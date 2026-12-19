@@ -31,6 +31,14 @@ inputs = [{ name = "team.csv", text = "1,Ada,ada@example.com\n2,Lin,\n3,\"Smith,
 expected = { stdout = "2\n4\n5\n", exit_status = 0, failure = "none" }
 earliest_task = "2.1.3"
 
+[[cases]]
+id = "crlf-roster"
+tags = ["empty-field", "out-of-range-field"]
+operands = ["team.csv"]
+inputs = [{ name = "team.csv", hex = "312c4164612c616461406578616d706c652e636f6d0d0a322c4c696e2c0d0a332c22536d6974682c204a222c0d0a342c2c0d0a350d0a" }]
+expected = { stdout = "2\n4\n5\n", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
+
 [[observations]]
 id = "OBS-07"
 kind = "ergonomic-smell"

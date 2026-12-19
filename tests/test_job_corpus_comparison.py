@@ -88,6 +88,24 @@ def test_agreement_checks_declared_divergence_outcome(
     ), why
 
 
+def test_signal_termination_never_matches_a_declaration(
+    reference_implementation: tuple[model.CorpusJob, model.ScriptImplementation],
+) -> None:
+    """A negative status is a signal crash, even when a declaration names it."""
+    job, implementation = reference_implementation
+    case = job.cases[0]
+    implementation = dataclasses.replace(
+        implementation,
+        divergences=(model.Divergence(case.case_id, "signal", b"", -11),),
+    )
+    observed = model.ObservedOutcome(b"", b"", -11)
+    why = "a signal-terminated run must not satisfy a declared divergence"
+    assert (
+        comparison.evaluate_agreement(implementation, case, observed)
+        is findings.Agreement.UNEXPECTED_DIFFERENCE
+    ), why
+
+
 def test_sorted_comparison_splits_only_newline_bytes() -> None:
     """A carriage return inside a record cannot become a record separator."""
     expected = model.ExpectedOutcome(b"a\rb\n", 0, model.Failure.NONE)

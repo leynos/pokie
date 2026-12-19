@@ -61,8 +61,8 @@ def parse_latency(text: str) -> float | None:
 def collect(
     records: cabc.Iterable[str],
     samples: dict[str, list[float]],
-) -> int:
-    """Accumulate accepted samples and return the rejected count.
+) -> tuple[int, int]:
+    """Accumulate accepted samples and return the rejected and total counts.
 
     Parameters
     ----------
@@ -73,11 +73,13 @@ def collect(
 
     Returns
     -------
-    int
-        The number of rejected records.
+    tuple[int, int]
+        The number of rejected records and the total number examined.
     """
     rejected = 0
+    total = 0
     for record in records:
+        total += 1
         match = _LINE.search(record)
         if match is None:
             continue
@@ -87,7 +89,7 @@ def collect(
             rejected += 1
         else:
             samples[endpoint].append(latency)
-    return rejected
+    return rejected, total
 
 
 def run_operands(operands: cabc.Sequence[str]) -> int:
@@ -108,15 +110,15 @@ def run_operands(operands: cabc.Sequence[str]) -> int:
     total = 0
     try:
         if not operands or list(operands) == ["-"]:
-            records = list(iterate_records(sys.stdin.buffer))
-            total += len(records)
-            rejected += collect(records, samples)
+            rejected, total = collect(iterate_records(sys.stdin.buffer), samples)
         else:
             for operand in operands:
                 with pathlib.Path(operand).open("rb") as handle:
-                    records = list(iterate_records(handle))
-                total += len(records)
-                rejected += collect(records, samples)
+                    part_rejected, part_total = collect(
+                        iterate_records(handle), samples
+                    )
+                rejected += part_rejected
+                total += part_total
     except OSError as error:
         print(f"input error: {error}", file=sys.stderr)
         return 1

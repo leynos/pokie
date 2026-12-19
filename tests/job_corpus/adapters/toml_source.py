@@ -4,6 +4,7 @@
 never reaches the decoded value; this scan reads raw source before parsing.
 """
 
+import re
 import tomllib
 import typing as typ
 
@@ -17,29 +18,36 @@ _BARE_KEY = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
 _SPACE = " \t\r\n"
 _CONTENT_QUOTES = 2  # TOML lets 1-2 quotes before the delimiter be content.
 _MESSAGE = "carriage returns need the 'hex' encoding"
+_ENCODED_KEY = re.compile(r"\b(expected|divergences)\s*=")
 
 
 def reject_multiline_text_carriage_returns(
     document_text: str, relative: pathlib.PurePosixPath
 ) -> None:
-    r'''Refuse a ``text`` input whose multiline string holds a carriage return.
+    r'''Refuse encoded content whose multiline string holds a carriage return.
 
     Scanning the raw source is the point: parsing is what normalizes the
-    carriage return away. ``text`` occurs only under ``cases.inputs``.
+    carriage return away. ``text`` occurs under ``cases.inputs`` and ``stdout``
+    under divergence tables.
 
     Raises
     ------
     EvidenceFormatError
-        If a multiline string assigned to ``text`` contains a carriage return.
+        If a multiline string assigned to ``text`` or divergence ``stdout``
+        contains a carriage return.
 
     Examples
     --------
     ``'inputs = [{ text = """a\r\nb""" }]'`` raises, naming
-    ``cases.inputs.text``; a single-line ``text`` never reaches this scan.
+    ``cases.inputs.text``; a divergence ``stdout`` raises, naming
+    ``alternatives.divergences.stdout``.
     '''
     for start, end in _multiline_spans(document_text):
-        if "\r" in document_text[start:end] and _names_text(document_text, start):
-            raise EvidenceFormatError(_MESSAGE, path=relative, key="cases.inputs.text")
+        if "\r" not in document_text[start:end]:
+            continue
+        key = _names_content_key(document_text, start)
+        if key is not None:
+            raise EvidenceFormatError(_MESSAGE, path=relative, key=key)
 
 
 def _multiline_spans(document_text: str) -> cabc.Iterator[tuple[int, int]]:
@@ -103,35 +111,79 @@ def _closing_end(document_text: str, start: int) -> int:
     """
     quote = document_text[start]
     end = start + 3
-    for _ in range(_CONTENT_QUOTES):
-        if document_text.startswith(quote, end):
-            end += 1
-    return end
+    extra = document_text[end : end + _CONTENT_QUOTES]
+    return end + len(extra) - len(extra.lstrip(quote))
 
 
-def _names_text(document_text: str, start: int) -> bool:
-    """Return whether the literal at ``start`` is assigned to the key ``text``.
-
-    A quoted basic-string key decodes escapes, so an escaped ``t`` names it too.
+def _key_text_before(document_text: str, start: int) -> str | None:
+    """Return the TOML key text immediately before an ``=`` at ``start``.
 
     Returns
     -------
-    bool
-        Whether the key before ``=`` names ``text``.
+    str | None
+        The key token, including quotes when present, or ``None`` when the
+        literal is not a value assigned after ``=``.
     """
     before = document_text[:start].rstrip(_SPACE)
     if not before.endswith("="):
-        return False
+        return None
     key = before[:-1].rstrip(_SPACE)
     if key.endswith(('"', "'")):
-        key = key[key.rfind(key[-1], 0, len(key) - 1) :]
-    else:
-        key = key[len(key.rstrip(_BARE_KEY)) :]
+        return key[key.rfind(key[-1], 0, len(key) - 1) :]
+    return key[len(key.rstrip(_BARE_KEY)) :]
+
+
+def _decoded_key_name(key: str) -> str | None:
+    """Return the final key component decoded from TOML key text.
+
+    Returns
+    -------
+    str | None
+        The leaf key name, or ``None`` when the key text does not parse.
+    """
     try:
         document = tomllib.loads(f"{key} = 0")
     except tomllib.TOMLDecodeError:
-        return False
+        return None
     name = ""
     while isinstance(document, dict) and len(document) == 1:
         ((name, document),) = document.items()
-    return name == "text"
+    return name
+
+
+def _stdout_content_key(document_text: str, start: int) -> str | None:
+    """Return the divergence stdout key unless the context is expected output.
+
+    Returns
+    -------
+    str | None
+        ``alternatives.divergences.stdout`` outside an ``expected`` table, or
+        ``None`` when the ``stdout`` key belongs to expected output.
+    """
+    contexts = list(_ENCODED_KEY.finditer(document_text[:start]))
+    if contexts and contexts[-1].group(1) == "expected":
+        return None
+    return "alternatives.divergences.stdout"
+
+
+def _names_content_key(document_text: str, start: int) -> str | None:
+    """Return the encoded-content schema key the literal at ``start`` names.
+
+    A quoted basic-string key decodes escapes, so an escaped letter names the
+    key too. ``stdout`` is divergence content only when it is not expected
+    output.
+
+    Returns
+    -------
+    str | None
+        ``cases.inputs.text``, ``alternatives.divergences.stdout``, or ``None``.
+    """
+    key = _key_text_before(document_text, start)
+    if key is None:
+        return None
+    name = _decoded_key_name(key)
+    if name == "text":
+        return "cases.inputs.text"
+    if name != "stdout":
+        return None
+    return _stdout_content_key(document_text, start)

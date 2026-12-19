@@ -20,7 +20,7 @@ import conftest
 from job_corpus import model
 
 # Set on a lexer instance before iteration; Vulture sees the write only.
-_ = (_shell_lexer.whitespace_split,)
+_ = (_shell_lexer.whitespace_split, _shell_lexer.commenters)
 
 # pytest calls this hook by name, so no Python expression ever mentions it.
 _ = (conftest.pytest_configure,)

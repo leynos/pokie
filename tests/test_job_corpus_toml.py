@@ -250,7 +250,13 @@ _ACCEPTED = [
     pytest.param(source, id=name)
     for name, source in CARRIAGE_RETURNS["accepted"].items()
 ]
-"""Sources the scan must leave alone, because they hide no ``text`` CR."""
+"""Sources the scan must leave alone, because they hide no content CR."""
+
+_REFUSED_DIVERGENCES = [
+    pytest.param(source, id=name)
+    for name, source in CARRIAGE_RETURNS["refused_divergences"].items()
+]
+"""Divergence ``stdout`` sources whose physical CR must not be normalized."""
 
 
 @pytest.mark.parametrize("source", _REFUSED)
@@ -260,6 +266,17 @@ def test_a_multiline_text_holding_a_carriage_return_is_refused(source: str) -> N
         toml_jobs.load_job(source, RELATIVE)
     assert raised.value.path == RELATIVE, source
     assert raised.value.key == "cases.inputs.text", source
+
+
+@pytest.mark.parametrize("source", _REFUSED_DIVERGENCES)
+def test_a_multiline_divergence_stdout_holding_a_carriage_return_is_refused(
+    source: str,
+) -> None:
+    """A raw CR in divergence stdout must be refused, not normalized to LF."""
+    with pytest.raises(ports.EvidenceFormatError) as raised:
+        toml_jobs.load_job(source, RELATIVE)
+    assert raised.value.path == RELATIVE, source
+    assert raised.value.key == "alternatives.divergences.stdout", source
 
 
 @pytest.mark.parametrize("source", _ACCEPTED)

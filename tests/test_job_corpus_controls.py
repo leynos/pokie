@@ -3,7 +3,7 @@
 These controls exercise inputs beyond the committed case inventory so a
 regression in state across operands, zero samples, unmatched latency records,
 a hidden shell pipeline failure, or an input failure fails without changing
-the corpus's eighteen-case plan.
+the corpus's twenty-three-case plan.
 """
 
 import dataclasses
@@ -53,6 +53,17 @@ def _case(
         expected=model.ExpectedOutcome(expected_stdout, 0, model.Failure.NONE),
         earliest_task="1.1.1",
     )
+
+
+def _assert_succeeded(
+    outcome: model.ObservedOutcome,
+    case: model.JobCase,
+    why: str,
+) -> None:
+    """Assert a run produced the case's expected stdout and exited cleanly."""
+    assert outcome.stdout == case.expected.stdout, why
+    assert outcome.exit_status == 0, why
+    assert outcome.stderr == b"", why
 
 
 CONTROLS = (
@@ -111,6 +122,28 @@ CONTROLS = (
             ),
         ),
         id="last-good-uid-state-across-files",
+    ),
+    pytest.param(
+        Control(
+            "validate-last-good-uid",
+            _case(
+                "unset-binding",
+                (("a.log", b"uid=-1\nuid=x\n"),),
+                b"None 0\n",
+            ),
+        ),
+        id="last-good-uid-unset-prints-none",
+    ),
+    pytest.param(
+        Control(
+            "validate-last-good-uid",
+            _case(
+                "accepted-zero",
+                (("a.log", b"uid=0\nuid=-1\n"),),
+                b"0 1\n",
+            ),
+        ),
+        id="last-good-uid-accepted-zero-survives",
     ),
     pytest.param(
         Control(
@@ -217,6 +250,53 @@ def test_shell_pipeline_propagates_partial_upstream_failure(
     )
     assert outcome.exit_status == 2, why
     assert outcome.stdout == b"", why
+
+
+def test_filter_error_lines_shell_omits_file_prefixes(
+    repository_jobs: tuple[model.CorpusJob, ...],
+    process_runner_instance: process_runner.ProcessRunner,
+) -> None:
+    """Filtering several files must print records without grep filename prefixes."""
+    job = select_job(repository_jobs, "filter-error-lines")
+    shell = implementation_of(job, model.ScriptKind.SHELL)
+    case = _case(
+        "multi-file",
+        (
+            ("a.log", b"INFO only\n"),
+            ("b.log", b"ERROR one\n"),
+            ("c.log", b"ERROR two\n"),
+        ),
+        b"ERROR one\nERROR two\n",
+    )
+    outcome = process_runner_instance.run(shell, case)
+    why = (
+        "each operand must be filtered separately so grep prints no file prefix; "
+        f"observed stdout {outcome.stdout!r}, status {outcome.exit_status}, "
+        f"stderr {outcome.stderr!r}"
+    )
+    _assert_succeeded(outcome, case, why)
+
+
+def test_optional_unit_reference_falls_back_when_integer_conversion_rejects(
+    repository_jobs: tuple[model.CorpusJob, ...],
+    process_runner_instance: process_runner.ProcessRunner,
+) -> None:
+    """Oversized digit captures fall through to the unknown-unit case cleanly."""
+    job = select_job(repository_jobs, "validate-optional-unit")
+    reference = implementation_of(job, model.ScriptKind.REFERENCE)
+    oversized = "9" * 4301
+    case = _case(
+        "oversized-digits",
+        (("sizes.log", f"size={oversized}\nsize={oversized} unit=KiB\n".encode()),),
+        b"unknown unit None\nunknown unit KiB\n",
+    )
+    outcome = process_runner_instance.run(reference, case)
+    why = (
+        "integer conversion limits must select the fallback case without a "
+        f"traceback; observed stdout {outcome.stdout!r}, status "
+        f"{outcome.exit_status}, stderr {outcome.stderr!r}"
+    )
+    _assert_succeeded(outcome, case, why)
 
 
 def test_reference_oracles_classify_missing_operand_as_input_error(

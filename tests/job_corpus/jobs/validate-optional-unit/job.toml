@@ -17,6 +17,9 @@ path = "reference.py"
 kind = "awk"
 path = "alternative.awk"
 comparison = "exact"
+divergences = [
+  { case = "unicode-unit", reason = "The C-locale awk unit pattern captures only ASCII word characters, so it treats é as absent.", stdout = "10 bytes\n", exit_status = 0 },
+]
 
 [[alternatives]]
 kind = "prior-art"
@@ -41,6 +44,14 @@ tags = ["empty-input"]
 operands = ["sizes.log"]
 inputs = [{ name = "sizes.log", text = "" }]
 expected = { stdout = "", exit_status = 0, failure = "none" }
+earliest_task = "4.1.2"
+
+[[cases]]
+id = "unicode-unit"
+tags = ["unicode", "optional-capture"]
+operands = ["sizes.log"]
+inputs = [{ name = "sizes.log", text = "size=10 unit=é\n" }]
+expected = { stdout = "unknown unit é\n", exit_status = 0, failure = "none" }
 earliest_task = "4.1.2"
 
 [[observations]]

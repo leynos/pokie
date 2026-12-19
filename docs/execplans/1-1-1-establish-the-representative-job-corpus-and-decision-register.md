@@ -199,6 +199,59 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Progress
 
+- [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-05` (reply
+  7859542125 on head `69e306f`) found the implementation complete subject to
+  the documented limitations and confirmed the prior markdownlint correction.
+- [x] (2026-12-19) Formal review of `69e306f` (CodeRabbit review 6421151920;
+  Codex review 6421107066) raised seventeen findings across sixteen CodeRabbit
+  threads and one Codex P2 thread; all were verified against source and
+  repaired:
+  - the raw-source carriage-return scan now recognizes divergence `stdout`
+    multiline strings, refusing physical carriage returns before `tomllib`
+    normalizes them, with refused and accepted source tables under
+    `tests/data/carriage_return_sources.json`;
+  - `comparison.evaluate_agreement` rejects a signal-terminated negative exit
+    status before declaration matching, with a negative-control test;
+  - the `aggregate-endpoint-latency` reference streams records and counts the
+    total during collection, so unmatched records remain in the denominator;
+  - `filter-error-lines` gains a `unicode-boundary` case and declares the
+    divergence for both alternatives; its shell alternative filters each
+    operand separately so grep prints no filename prefixes, with a multi-file
+    control, and still converts a no-match status to success while preserving
+    stage failures;
+  - `filter-first-timeouts` and `filter-missing-email` awk alternatives strip
+    trailing carriage returns before matching, splitting, and printing, with
+    new `crlf-timeouts` and `crlf-roster` cases;
+  - `validate-last-good-uid` awk accepts signed ASCII decimals and preserves an
+    unset binding as `None 0`; a `python-int-spellings` case declares the
+    remaining digit-separator and non-ASCII-digit divergence, and synthetic
+    controls cover unset and accepted-zero bindings;
+  - `validate-optional-unit` gains a `unicode-unit` divergence and case, and
+    its reference catches CPython's integer digit-limit `ValueError` so the
+    fallback prints `unknown unit None` or `unknown unit KiB`, with an
+    oversized-digit control;
+  - the missing-awk shell inspection moved to `tests/steps/shell_awk.py` and
+    now treats unquoted newlines as command separators while preserving
+    quoted newlines and backslash continuations, with newline, comment, quoted
+    newline, and continuation controls;
+  - doctest examples in `markdown_docs.py` and `report.py` import their
+    runtime dependencies and use raw-docstring-safe output;
+  - the decision register clarifies that 1.1.2 gates 2.1.3 while the later
+    6.1.1 expansion does not, records `gap` as Q7's evidence with 5.2.1
+    checking pre-agreed thresholds, and uses "further"; `docs/job-corpus.md`
+    traces the ergonomic observations to Q3 and Q5 as well as Q4 and Q6.
+  The corpus now has twenty-three cases and seven declared job/case divergence
+  pairs; non-vacuity assertions and documentation record the inventory.
+- [x] (2026-12-19) Final formal-review gate pass: split the raw-source key and
+  shell-inspection helpers to satisfy Ruff complexity and CodeScene health
+  thresholds, then ran `make fmt`, `make check-fmt`, `make lint` (Interrogate
+  100%, Pylint 10.00/10, duplication 37 allowed families), `make typecheck`,
+  `make test` (394 passed, two snapshots), `make markdownlint` including
+  spelling, `make nixie`, `make audit`, `make validate`,
+  `make test-workflow-contracts`, `make build`, SlipCover coverage (394 passed;
+  first-party 4,026/4,135 lines, 97.36%), the mawk container runs (30
+  alternatives passed and 26 deselected; 21 controls passed), and
+  `cs delta 3b351d5 --error-on-warnings`.
 - [x] (2026-10-15) Branch renamed to
   `1-1-1-establish-the-representative-job-corpus-and-decision-register`,
   tracking the same name on `origin`.
@@ -1249,34 +1302,35 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Outcomes & retrospective
 
-EP-M2 through EP-M5 completed the corpus on 2026-12-18. The ten remaining jobs
-now sit beside `validate-user-records`, giving eleven jobs and eighteen cases
-with exact expected outcomes, four declared divergences, and OBS-01–OBS-09. The
-repository audit reports `proceed` with no findings across the register and
-roadmap checks, and the Phase 1 findings document states the hand-off to task
-1.1.2. The committed snapshot tests pin both report variants.
+EP-M2 through EP-M5 completed the corpus on 2026-12-18, and the formal-review
+repairs of 2026-12-19 superseded its inventory. The ten remaining jobs now sit
+beside `validate-user-records`, giving eleven jobs and twenty-three cases with
+exact expected outcomes, seven declared job/case divergence pairs, and
+OBS-01–OBS-09. The repository audit reports `proceed` with no findings across
+the register and roadmap checks, and the Phase 1 findings document states the
+hand-off to task 1.1.2. The committed snapshot tests pin both report variants.
 
 The full sequential gate set passed on the final assessed-incomplete candidate
 and again after each assessment repair round, including the latest assessment's
-shell-pipeline and opening-failure repairs: `make fmt`, `make check-fmt`,
-`make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate 100%, duplication
-gate 36 allowed families across six reasoned exceptions), `make typecheck`,
-`make test` (368 passed, 2 snapshots), `make markdownlint` (including
+shell-pipeline and opening-failure repairs and the formal-review repairs:
+`make fmt`, `make check-fmt`, `make lint` (all ten sub-gates, Pylint 10.00/10,
+Interrogate 100%, duplication gate 37 allowed families), `make typecheck`,
+`make test` (394 passed, 2 snapshots), `make markdownlint` (including
 `make spelling`), `make nixie`, `make audit`, `make validate`,
-`make test-workflow-contracts`, `make build`, and the CI coverage command:
+`make test-workflow-contracts`, `make build`,
+`cs delta 3b351d5 --error-on-warnings`, and the CI coverage command:
 
 ```bash
 uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 368 tests; first-party lines 3874/3971 = 97.56%, within
-the one-point tolerance of the 98.04% baseline. The mawk container run reported
-24 passed and 21 deselected for the alternatives file, and 25 passed and 41
-deselected when the selected-awk shell tests were included. The candidate
-changes 86 files in total; outside `tests/job_corpus/jobs/` it changes 42
-files, including 23 Python files with 2,423 net Python lines, inside the
-92-file and 9,600-line ceiling.
+The coverage run passed 394 tests; first-party lines 4026/4135 = 97.36%, within
+the one-point tolerance of the 98.04% baseline. The mawk container runs
+reported 30 passed and 26 deselected for the alternatives file, and 21 passed
+for the controls file. The candidate changes 89 files in total; outside
+`tests/job_corpus/jobs/` it changes 45 files, including 25 Python files with
+2,772 net Python lines, inside the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
 property models, exhaustive failure/status controls, reference diagnostic
@@ -1307,10 +1361,10 @@ same figure from the same command.
 The 2026-12-19 candidate completes EP-M2–EP-M5, its assessment repairs, the
 owner-accepted red-first deviation record, the OBS-03 reconciliation, declared
 divergence outcomes, the user-record input-failure classification, shell
-pipeline failure propagation, and reference opening-failure classification,
-with **368 passed** tests and two passing snapshots, and first-party coverage
-of 3,874/3,971 lines (97.56%). The sequential gate logs are under
-`/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
+pipeline failure propagation, reference opening-failure classification, and the
+formal-review repairs, with **394 passed** tests and two passing snapshots, and
+first-party coverage of 4,026/4,135 lines (97.36%). The sequential gate logs
+are under `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/lint-pokie-1-1-1-complete-job-corpus.out`,
@@ -1324,8 +1378,8 @@ of 3,874/3,971 lines (97.56%). The sequential gate logs are under
 `/tmp/test-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/mawk-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/mawk-shell-pokie-1-1-1-complete-job-corpus.out`, and
-`/tmp/cs-pokie-1-1-1-complete-job-corpus.out`. The duplication gate allowed 36
-families across six reasoned exceptions: the existing `tests/conftest.py` /
+`/tmp/cs-pokie-1-1-1-complete-job-corpus.out`. The duplication gate passed with
+37 allowed families: the existing `tests/conftest.py` /
 `tests/test_job_corpus_toml.py` loader call, the standalone reference scaffolds'
 `iterate_records` helpers, their operand loops, a lazy multi-file operand
 reader shared in shape by three updated references and `validate-request-ids`,
@@ -1492,7 +1546,7 @@ Obligations:
   - Method: parameterized end-to-end tests over the real corpus.
   - Rationale: the corpus is a finite, enumerated specification of named
     examples.
-  - Domain: all eighteen cases.
+  - Domain: all twenty-three cases.
   - Artefact:
     `tests/test_job_corpus_alternatives.py::test_reference_reproduces_expected`.
   - Evidence: `make test`. Red: a stub `reference.py` that prints nothing
@@ -1500,10 +1554,11 @@ Obligations:
   - Non-vacuity: parameters are loaded at import time from a sorted glob with
     stable identifiers; `empty_parameter_set_mark = "fail_at_collect"` turns
     an empty corpus into a collection error; `test_corpus_is_non_vacuous`
-    asserts exactly eighteen cases, five filtering, four capture-validation,
-    and two aggregation jobs. Negative controls: the behavioural scenario
-    expecting `1 3`, and the failure-prefix check, which rejects a crash
-    (`NameError`) on a case expecting an `input` failure.
+    asserts exactly twenty-three cases, five filtering, four
+    capture-validation, and two aggregation jobs. Negative controls: the
+    behavioural scenario expecting `1 3`, and the failure-prefix check,
+    which rejects a crash (`NameError`) on a case expecting an `input`
+    failure.
 - Obligation INV-ORACLE-2: for every executable non-reference alternative,
   the outcome (stdout and exit status, under the alternative's `comparison`,
   `exact` or `sorted-lines`) equals the expected outcome on every case not
@@ -1521,13 +1576,17 @@ Obligations:
     `tests/test_job_corpus_alternatives.py::test_alternative_agrees_or_declares_divergence`.
   - Evidence: `make test` locally (GNU Awk) and in CI (mawk). A missing
     `awk` skips only when `CI` is unset.
-  - Non-vacuity: declared divergences exist on four cases
-    (`filter-error-lines/invalid-utf8`, `aggregate-status-counts/invalid-utf8`,
+  - Non-vacuity: declared divergences exist on seven job/case pairs
+    (`filter-error-lines/invalid-utf8`,
+    `filter-error-lines/unicode-boundary`,
     `validate-user-records/python-int-spellings`,
+    `validate-last-good-uid/python-int-spellings`,
+    `validate-optional-unit/unicode-unit`,
+    `aggregate-status-counts/invalid-utf8`, and
     `aggregate-endpoint-latency/float-spellings`); unit tests of
-    `comparison.evaluate_agreement` cover all four agreement classes, plus
-    crash and unrelated-difference controls; a behavioural scenario shows a
-    stale declaration is reported.
+    `comparison.evaluate_agreement` cover all agreement classes, plus
+    timeout, signal-termination, crash, and unrelated-difference controls; a
+    behavioural scenario shows a stale declaration is reported.
 - Obligation INV-COV-1: the corpus has at least two jobs in each category
   and every tag in the `CaseTag` vocabulary appears on at least one case.
   - Method: Hypothesis property of `policy.find_coverage_gaps` plus the
@@ -1728,11 +1787,17 @@ when /\bERROR\b/:
 - Case `invalid-utf8` (tags `input-failure`; earliest 2.2.2): `hex` input
   encoding `ok ERROR one\n`, `\xff\xfe ERROR\n`, `later ERROR\n`. Expected
   `ok ERROR one\n`, status 1, failure `input`.
+- Case `unicode-boundary` (tags `unicode`; earliest 2.1.3): `hex` input
+  `éERROR\n`. Expected empty output, status 0: Python's Unicode word boundary
+  rejects the record.
 - Alternatives: awk `/(^|[^A-Za-z0-9_])ERROR([^A-Za-z0-9_]|$)/` and shell
-  `grep -E` with the same expression, both declaring a divergence on
+  `grep -E` with the same expression, both declaring divergences on
   `invalid-utf8` (neither validates encodings) with hex stdout
-  `ok ERROR one\n\xff\xfe ERROR\nlater ERROR\n` and status 0; status quo
-  `grep -w ERROR`.
+  `ok ERROR one\n\xff\xfe ERROR\nlater ERROR\n` and status 0, and on
+  `unicode-boundary` with hex stdout `éERROR\n` and status 0 (the C-locale
+  ASCII word class treats the bytes of `é` as a boundary). The shell
+  alternative filters each operand separately so grep never prefixes filenames
+  and converts a no-match status to success; status quo `grep -w ERROR`.
 - Observations: OBS-01 (ambiguity, DES-4.1): "normalizing standard text line
   endings" does not say whether a lone `\r` or `U+2028` ends a record; corpus
   inputs avoid both until 1.1.2 decides. OBS-02 (ambiguity, DES-4.1 and DES-9):
@@ -1775,6 +1840,10 @@ when $3 == "":
   2.1.3): records `1,Ada,ada@example.com`, `2,Lin,`, `3,"Smith, J",`, `4,,`, and
   `5`. Expected `2\n4\n5\n`, status 0. Record 3 has an empty email but its
   quoted comma shifts the fields, so it is not printed.
+- Case `crlf-roster` (tags `empty-field`, `out-of-range-field`; earliest
+  2.1.3): the same roster with CRLF line endings, encoded as hex. Expected
+  `2\n4\n5\n`, status 0. The awk alternative strips trailing carriage returns
+  before splitting so the CR does not become part of `$3`.
 - Alternatives: awk `-F,`; status quo, Python's `csv` module, which would
   print 3.
 - Observations: OBS-07 (ergonomic smell, DES-4.1): a literal separator
@@ -1802,6 +1871,9 @@ end:
   `timeout 1`, `b`, `timeout 2`, `timeout 3`. Expected
   `timeout 1\ntimeout 2\nread 4\n`, status 0: `exit` still runs `end:` and `NR`
   counts delivered records only (ADR-0002).
+- Case `crlf-timeouts` (tags `early-exit`; earliest 2.2.1): the same records
+  with CRLF endings, encoded as hex. Expected the same output and status; the
+  awk alternative strips trailing carriage returns before matching and printing.
 - Alternatives: awk; status quo, a Python loop with `break` and a counter.
 
 `filter-skip-comments` (G1; Q1, Q5; provenance: synthetic). Program:
@@ -1889,6 +1961,15 @@ when /size=(?P<n>\d+)(?: unit=(?P<unit>\w+))?/:
   `10 bytes\n2048 bytes\nunknown unit parsec\n4 bytes\n`, status 0.
 - Case `empty-input` (tags `empty-input`; earliest 4.1.2): expected empty
   output, status 0.
+- Case `unicode-unit` (tags `unicode`, `optional-capture`; earliest 4.1.2):
+  record `size=10 unit=é`. Expected `unknown unit é\n`, status 0: Python's
+  Unicode `\w+` captures `é`. The awk alternative prints `10 bytes\n` with
+  status 0 and declares that divergence because its C-locale pattern captures
+  only ASCII unit characters.
+- A reference whose integer conversion rejects a capture (for example a
+  4301-digit decimal under CPython's digit limit) falls through to the final
+  case and prints `unknown unit None` or `unknown unit KiB`, covered by a
+  synthetic oversized-digit control rather than a corpus case.
 - Alternatives: awk; prior art, PAWK (text only); status quo.
 - Observations: OBS-06 (ergonomic smell, DES-5): because `\w+` cannot match
   an empty string, `size=4 unit=` leaves the optional group unmatched and is
@@ -1915,6 +1996,12 @@ end:
   `guard-rejection`, `adapter-rejection`; earliest 3.2.1): records `uid=42`,
   `uid=-1`, `uid=x`. Expected `42 1\n`, status 0: the false guard on `-1` must
   not publish its candidate binding.
+- Case `python-int-spellings` (tags `unicode`; earliest 4.1.2): records
+  `uid=42`, `uid=+7`, `uid=1_000`, `uid=٤٢`. Expected `42 4\n`, status 0. The
+  awk alternative accepts ASCII signed decimals and prints `7 2\n` with status
+  0, declaring that divergence because it rejects digit separators and
+  non-ASCII digits. An unset binding prints `None 0`, distinct from an accepted
+  UID of zero; synthetic controls cover both.
 - Alternatives: awk (natural, because awk has no pattern bindings); status
   quo.
 - Observations: OBS-08 (host divergence, DES-5 and ADR-0002): Python's own
@@ -2137,7 +2224,7 @@ Q5 | 1.1.2      | 2.1.2 | 2.1.2, 2.2.1, 2.2.2, 3.2.1, 3.2.2 |
 Q6 | 1.1.1, 4.1.1 | 4.1.2 | 4.1.2, 6.1.2                 |
      filter-server-errors, validate-user-records, validate-request-ids,
      validate-optional-unit, aggregate-endpoint-latency
-Q7 | 5.2.1      | 5.2.1 | 5.2.1, 5.2.2                   | aggregate-status-counts, aggregate-endpoint-latency
+Q7 | gap        | 5.2.1 | 5.2.1, 5.2.2                   | aggregate-status-counts, aggregate-endpoint-latency
 Q8 | gap        | 5.2.2 | 5.2.2                          | none
 ```
 
@@ -2150,13 +2237,16 @@ observations that bear on it, and what would close it:
   resolution criterion requires; `gap`, no roadmap task observes users.
 - Q2: interim, CPython 3.14 on Linux, matching the scaffold (design §3.2).
 - Q3: interim, read-only fields and one reader (design §4.1); 1.1.2 ratifies
-  this for v1, and 6.1.1 decides any expansion; OBS-07.
+  this for v1 and gates 2.1.3, while 6.1.1 decides any expansion separately and
+  does not gate 2.1.3; OBS-07.
 - Q4: interim, built-in catalogue only; OBS-04.
 - Q5: interim, ADR-0002 as proposed; OBS-01, OBS-02, OBS-06, OBS-08.
 - Q6: interim, `digits`, `hexstr`, `int`, `float` as DC-3; OBS-03, OBS-04,
   OBS-05, OBS-06, OBS-09.
 - Q7: interim, no thresholds and no speed claims; thresholds must be agreed
-  before 5.2.1 measures, so they cannot be fitted to results.
+  before 5.2.1 measures, so they cannot be fitted to results. Task 5.2.1 only
+  checks those pre-agreed thresholds and supplies no evidence for this
+  decision, so the evidence column records `gap`.
 - Q8: interim, the project owner acts as sponsor and release approver pending
   elicitation; `gap`, no roadmap task elicits this. To be confirmed by
   `@leynos`, not by the implementer.
@@ -2274,12 +2364,12 @@ outline uses one job per category to keep runtime and failure noise low.
   - Recovery: revert the milestone commit.
   - Remaining gaps: real corpus content and register.
   - Compatibility decision: none.
-- EP-M3: eleven jobs and eighteen cases; references reproduce every outcome;
-  awk and shell agree or declare divergences under GNU Awk and mawk; the
-  coverage audit is clean.
+- EP-M3: eleven jobs and twenty-three cases; references reproduce every
+  outcome; awk and shell agree or declare divergences under GNU Awk and mawk;
+  the coverage audit is clean.
   - Requirements: RM-1.1.1 categories, inputs, expected outcomes, and
     alternatives; INV-ORACLE-1, INV-ORACLE-2, INV-COV-1, INV-ORDER-1.
-  - Acceptance: `make test` shows eighteen passing
+  - Acceptance: `make test` shows twenty-three passing
     `test_reference_reproduces_expected` parameters.
   - Conformance check:
     - Every outcome is consistent with DES-4.1, DES-4.2, DES-4.3, DES-5,
@@ -2439,7 +2529,7 @@ imperative subject under 50 characters.
 
 Acceptance is behavioural:
 
-1. `make test` passes with eighteen passing reference parameters; awk and
+1. `make test` passes with twenty-three passing reference parameters; awk and
    shell parameters pass, or skip with "awk not on PATH" only outside CI.
 2. Changing `validate-user-records/design-example` to expect `1 3` fails
    with a message containing `expected b'1 3\n'` and `observed b'1 2\n'`;
@@ -2753,6 +2843,7 @@ tests/job_corpus/adapters/markdown_docs.py   load_register, load_roadmap_task_id
 tests/job_corpus/adapters/process_runner.py  ProcessRunner, awk_version
 tests/job_corpus/jobs/<job-id>/       job.toml, program.pokie, reference.py, alternative.awk, alternative.sh
 tests/data/                           sample_job.toml, malformed_jobs.json, carriage_return_sources.json
+tests/steps/shell_awk.py              shell command-position inspection for the awk guard
 tests/conftest.py                     Hypothesis profiles; AwkFacts, collect_awk_facts, report_header_line; session fixtures
 tests/features/job_corpus.feature
 ```
@@ -2760,7 +2851,10 @@ tests/features/job_corpus.feature
 Every entry in that layout exists in this candidate. The report renderer
 (`report.py`) was delivered in EP-M2 and the register and roadmap document
 parsers (`adapters/markdown_docs.py`) in EP-M4, so the layout describes the
-implemented boundary rather than a planned one.
+implemented boundary rather than a planned one. The shell inspection moved to
+`tests/steps/shell_awk.py` during the formal-review repairs so unquoted
+newlines are command separators while quoted newlines and continuations keep
+their shell meaning.
 
 The awk the corpus runs is resolved once, at `pytest_configure`, and stored on
 the session stash under `AWK_FACTS_KEY` as an `AwkFacts` record.
@@ -2781,8 +2875,9 @@ alternatives happen to be declared in.
 literals: `sample_job.toml` is the known-valid job each mutation is derived
 from, `malformed_jobs.json` holds the mutation triples, and
 `carriage_return_sources.json` holds the sources the carriage-return scan must
-refuse and accept. Each table is expanded with `pytest.param`, so adding a case
-is a data edit rather than a Python edit.
+refuse and accept, including divergence `stdout` sources. Each table is
+expanded with `pytest.param`, so adding a case is a data edit rather than a
+Python edit.
 
 Domain types (frozen, slotted dataclasses and `enum.StrEnum` members, as
 `.rules/python-00.md` prefers):

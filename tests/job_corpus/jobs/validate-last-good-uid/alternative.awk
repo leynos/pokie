@@ -4,10 +4,19 @@
 {
     if (match($0, /uid=[^ \t]+/)) {
         raw = substr($0, RSTART + 4, RLENGTH - 4)
-        if (raw ~ /^[0-9]+$/) {
-            uid = raw + 0
-            accepted++
+        if (raw ~ /^[+-]?[0-9]+$/) {
+            value = raw + 0
+            if (value >= 0) {
+                uid = value
+                accepted++
+            }
         }
     }
 }
-END { print uid + 0, accepted + 0 }
+END {
+    if (accepted > 0) {
+        print uid, accepted
+    } else {
+        print "None", 0
+    }
+}

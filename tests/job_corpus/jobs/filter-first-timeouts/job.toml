@@ -29,3 +29,11 @@ operands = ["requests.log"]
 inputs = [{ name = "requests.log", text = "a\ntimeout 1\nb\ntimeout 2\ntimeout 3\n" }]
 expected = { stdout = "timeout 1\ntimeout 2\nread 4\n", exit_status = 0, failure = "none" }
 earliest_task = "2.2.1"
+
+[[cases]]
+id = "crlf-timeouts"
+tags = ["early-exit"]
+operands = ["requests.log"]
+inputs = [{ name = "requests.log", hex = "610d0a74696d656f757420310d0a620d0a74696d656f757420320d0a74696d656f757420330d0a" }]
+expected = { stdout = "timeout 1\ntimeout 2\nread 4\n", exit_status = 0, failure = "none" }
+earliest_task = "2.2.1"

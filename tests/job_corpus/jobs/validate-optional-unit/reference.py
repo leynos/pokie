@@ -7,6 +7,7 @@ capture is ``None``; the case guard and mapping patterns select the output.
 Usage: ``reference.py [FILE ...]``; no operands reads standard input.
 """
 
+import contextlib
 import pathlib
 import re
 import sys
@@ -35,6 +36,33 @@ def iterate_records(stream: cabc.Iterable[bytes]) -> cabc.Iterator[str]:
         yield raw.decode("utf-8").rstrip("\r\n")
 
 
+def _output_fields(number: str, unit: str | None) -> tuple[int | str, str | None]:
+    """Return the fields the selected case prints for one matched record.
+
+    Parameters
+    ----------
+    number : str
+        The captured digit string.
+    unit : str | None
+        The captured optional unit, or ``None`` when the group did not match.
+
+    Returns
+    -------
+    tuple[int | str, str | None]
+        The value and unit fields for the selected case. When the integer
+        conversion rejects, the fallback prints ``unknown unit`` and the unit.
+    """
+    number_value: int | None = None
+    if unit is None or unit == "KiB":
+        with contextlib.suppress(ValueError):
+            number_value = int(number)
+    if number_value is not None and unit is None:
+        return number_value, "bytes"
+    if number_value is not None and unit == "KiB":
+        return number_value * 1024, "bytes"
+    return "unknown unit", unit
+
+
 def apply_program(records: cabc.Iterable[str]) -> None:
     """Apply the named-capture cases to every matching record.
 
@@ -48,12 +76,7 @@ def apply_program(records: cabc.Iterable[str]) -> None:
         if match is None:
             continue
         captures = match.groupdict()
-        if captures["unit"] is None:
-            print(int(captures["n"]), "bytes")
-        elif captures["unit"] == "KiB":
-            print(int(captures["n"]) * 1024, "bytes")
-        else:
-            print("unknown unit", captures["unit"])
+        print(*_output_fields(captures["n"], captures["unit"]))
 
 
 def process(operands: cabc.Sequence[str]) -> int:

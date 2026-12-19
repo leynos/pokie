@@ -46,8 +46,8 @@ ALTERNATIVE_RUNS = [
     if implementation.kind is not model.ScriptKind.REFERENCE
 ]
 
-EXPECTED_CASE_COUNT = 18
-"""Every case the corpus must hold; the plan specifies eighteen."""
+EXPECTED_CASE_COUNT = 23
+"""Every case the corpus must hold; the plan specifies twenty-three."""
 
 EXPECTED_JOB_COUNT = 11
 """Every job the corpus must hold; the plan specifies eleven."""
@@ -89,7 +89,10 @@ REQUIRED_TAGS = {
 
 EXPECTED_DIVERGENCE_CASES = {
     ("filter-error-lines", "invalid-utf8"),
+    ("filter-error-lines", "unicode-boundary"),
     ("validate-user-records", "python-int-spellings"),
+    ("validate-last-good-uid", "python-int-spellings"),
+    ("validate-optional-unit", "unicode-unit"),
     ("aggregate-status-counts", "invalid-utf8"),
     ("aggregate-endpoint-latency", "float-spellings"),
 }

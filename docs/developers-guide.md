@@ -125,8 +125,9 @@ Case tables that would otherwise be long inline literals live in `tests/data/`:
 `sample_job.toml` is the known-valid job each mutation is derived from,
 `malformed_jobs.json` holds the mutation triples, and
 `carriage_return_sources.json` holds the sources the carriage-return scan must
-refuse and accept. Each table is expanded with `pytest.param`, so adding a case
-is a data edit rather than a Python edit and the modules stay readable.
+refuse and accept, including divergence `stdout` sources. Each table is
+expanded with `pytest.param`, so adding a case is a data edit rather than a
+Python edit and the modules stay readable.
 
 ### Contributor contract
 
@@ -160,8 +161,9 @@ whose `run(implementation, case)` returns an `ObservedOutcome` and never
 decides correctness, plus `EvidenceFormatError`. Everything that parses a
 document or starts a program lives in `tests/job_corpus/adapters/`:
 `toml_source.py` scans supplied text for a carriage return that `tomllib` would
-normalize away, `toml_values.py` and `toml_jobs.py` walk the schema, and
-`process_runner.py` materializes inputs and runs a child.
+normalize away in input `text` and divergence `stdout` fields, `toml_values.py`
+and `toml_jobs.py` walk the schema, and `process_runner.py` materializes inputs
+and runs a child.
 
 `toml_jobs.load_job(document_text, relative)` decodes one document supplied as
 text; `toml_jobs.load_jobs(corpus_root)` is the only function that reads files,
@@ -214,11 +216,13 @@ The guard applies to awk scripts and to shell scripts whose command positions
 invoke `awk` or a `JOB_CORPUS_AWK` expansion (for example
 `aggregate-status-counts/alternative.sh`), covering both the parameterized
 alternative sweep and the behavioural awk scenario step; reference oracles and
-shell scripts that do not invoke awk still run. `tests/conftest.py` resolves
-and probes the awk once in `pytest_configure`, stores the executable, banner,
-and pin status in the session stash, and the report header formats those stored
-facts: discovery and the probe have a narrow injectable seam, and rendering
-runs nothing.
+shell scripts that do not invoke awk still run. The shell inspection in
+`tests/steps/shell_awk.py` treats an unquoted newline as a command boundary,
+while keeping quoted newlines and backslash continuations intact.
+`tests/conftest.py` resolves and probes the awk once in `pytest_configure`,
+stores the executable, banner, and pin status in the session stash, and the
+report header formats those stored facts: discovery and the probe have a narrow
+injectable seam, and rendering runs nothing.
 
 ## Job corpus and decision register
 
@@ -226,12 +230,13 @@ The representative jobs live under `tests/job_corpus/jobs/<job-id>/`. Each
 directory contains `job.toml`, the proposed `program.pokie`, a pure-Python
 `reference.py`, and any executable `alternative.awk` or `alternative.sh`.
 `tests/job_corpus/adapters/toml_jobs.py` and `toml_values.py` load the strict
-schema, `toml_source.py` refuses a multiline text carriage return, and
-`markdown_docs.py` parses the decision register and roadmap tasks.
-`tests/features/job_corpus.feature` holds the behavioural scenarios; the
-snapshot of the stable report boundary lives in `tests/__snapshots__/`.
-`docs/job-corpus.md` lists the jobs and Phase 1 findings, and
-`docs/decision-register.md` holds the authoritative ownership table.
+schema, `toml_source.py` refuses a multiline input `text` or divergence
+`stdout` carriage return, and `markdown_docs.py` parses the decision register
+and roadmap tasks. `tests/features/job_corpus.feature` holds the behavioural
+scenarios; the snapshot of the stable report boundary lives in
+`tests/__snapshots__/`. `docs/job-corpus.md` lists the jobs and Phase 1
+findings, and `docs/decision-register.md` holds the authoritative ownership
+table.
 
 ### Adding a job red first
 
@@ -272,15 +277,17 @@ the job's `sorted-lines` comparison.
 
 Awk and shell alternatives use only POSIX features, validate encodings
 explicitly with regular expressions where applicable, and run under `LC_ALL=C`.
-The runner sets the locale and environment allowlist for each kind, so
-alternatives must not depend on inherited environment variables; a shell
-pipeline that invokes awk uses `${JOB_CORPUS_AWK:-awk}` so it runs the selected
-executable even when `PATH` has a different awk or none. GNU Awk and mawk are
-both exercised; a shell pipeline must be POSIX `sh` and may use `sort` and
-`uniq` only where the job declares sorted-line comparison. Because POSIX `sh`
-has no `pipefail` and a pipeline reports only its last command's status, a
-shell alternative must check each upstream stage explicitly so a failed stage
-cannot be hidden by later partial output.
+Awk alternatives remove trailing carriage returns before matching, splitting,
+or printing so CRLF records follow the reference's normalization. The runner
+sets the locale and environment allowlist for each kind, so alternatives must
+not depend on inherited environment variables; a shell pipeline that invokes
+awk uses `${JOB_CORPUS_AWK:-awk}` so it runs the selected executable even when
+`PATH` has a different awk or none. GNU Awk and mawk are both exercised; a
+shell pipeline must be POSIX `sh` and may use `sort` and `uniq` only where the
+job declares sorted-line comparison. Because POSIX `sh` has no `pipefail` and a
+pipeline reports only its last command's status, a shell alternative must check
+each upstream stage explicitly so a failed stage cannot be hidden by later
+partial output.
 
 ### Register and document maintenance
 

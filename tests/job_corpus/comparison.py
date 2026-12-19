@@ -107,7 +107,7 @@ def evaluate_agreement(
     findings.Agreement
         The agreement classification, including stale claims.
     """
-    if observed.timed_out:
+    if observed.timed_out or observed.exit_status < 0:
         return findings.Agreement.UNEXPECTED_DIFFERENCE
     agrees = compare_outcome(case.expected, observed, implementation.comparison)
     declaration = declared_divergence(implementation, case)

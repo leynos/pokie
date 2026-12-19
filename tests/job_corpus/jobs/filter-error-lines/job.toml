@@ -19,6 +19,7 @@ path = "alternative.awk"
 comparison = "exact"
 divergences = [
   { case = "invalid-utf8", reason = "awk passes bytes through without encoding validation.", hex = "6f6b204552524f52206f6e650afffe204552524f520a6c61746572204552524f520a", exit_status = 0 },
+  { case = "unicode-boundary", reason = "The C-locale ASCII word class treats the bytes of é as a boundary, while Python's Unicode word boundary does not.", hex = "c3a94552524f520a", exit_status = 0 },
 ]
 
 [[alternatives]]
@@ -27,6 +28,7 @@ path = "alternative.sh"
 comparison = "exact"
 divergences = [
   { case = "invalid-utf8", reason = "grep passes bytes through without encoding validation.", hex = "6f6b204552524f52206f6e650afffe204552524f520a6c61746572204552524f520a", exit_status = 0 },
+  { case = "unicode-boundary", reason = "The C-locale ASCII word class treats the bytes of é as a boundary, while Python's Unicode word boundary does not.", hex = "c3a94552524f520a", exit_status = 0 },
 ]
 
 [[alternatives]]
@@ -56,6 +58,14 @@ operands = ["events.log"]
 inputs = [{ name = "events.log", hex = "6f6b204552524f52206f6e650afffe204552524f520a6c61746572204552524f520a" }]
 expected = { stdout = "ok ERROR one\n", exit_status = 1, failure = "input" }
 earliest_task = "2.2.2"
+
+[[cases]]
+id = "unicode-boundary"
+tags = ["unicode"]
+operands = ["events.log"]
+inputs = [{ name = "events.log", hex = "c3a94552524f520a" }]
+expected = { stdout = "", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
 
 [[observations]]
 id = "OBS-01"

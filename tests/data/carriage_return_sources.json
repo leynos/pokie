@@ -17,6 +17,11 @@
     "not-a-value": "inputs = [\"\"\"a\r\nb\"\"\"]",
     "another-key": "x = \"\"\"a\r\nb\"\"\"",
     "no-key": "= \"\"\"a\r\nb\"\"\"",
-    "unterminated": "text = \"\"\"a"
+    "unterminated": "text = \"\"\"a",
+    "divergence-lf": "divergences = [{ case = \"sample-case\", reason = \"order\", stdout = \"\"\"a\nb\"\"\", exit_status = 0 }]"
+  },
+  "refused_divergences": {
+    "basic-crlf": "divergences = [{ case = \"sample-case\", reason = \"order\", stdout = \"\"\"a\r\nb\"\"\", exit_status = 0 }]",
+    "quoted-key": "divergences = [{ case = \"sample-case\", reason = \"order\", \"stdout\" = \"\"\"a\r\nb\"\"\", exit_status = 0 }]"
   }
 }

@@ -60,9 +60,10 @@ def render_report(report: findings.AuditReport) -> str:
 
     Examples
     --------
+    >>> from job_corpus import findings
     >>> report = findings.AuditReport((), findings.Verdict.PROCEED)
     >>> render_report(report)
-    'verdict: proceed\\nfindings: 0\\n'
+    'verdict: proceed\nfindings: 0\n'
     """
     lines = [f"verdict: {report.verdict}", f"findings: {len(report.findings)}"]
     lines.extend(

@@ -98,6 +98,19 @@ def test_requires_awk_classifies_corpus_implementations(
         pytest.param(
             "LC_ALL=C awk '{ print }' \"$@\"\n", True, id="environment-prefix"
         ),
+        pytest.param(
+            "printf ready\nawk '{ print }' \"$@\"\n", True, id="newline-separated"
+        ),
+        pytest.param(
+            "# leading comment\nawk '{ print }' \"$@\"\n", True, id="after-comment"
+        ),
+        pytest.param("printf '\n' awk\n", False, id="quoted-newline-not-separator"),
+        pytest.param(
+            "printf 'a\nb'\nawk '{ print }'\n", True, id="quoted-newline-content"
+        ),
+        pytest.param(
+            "printf ready \\\nawk '{ print }' \"$@\"\n", False, id="line-continuation"
+        ),
         pytest.param("cat \"$@\" | /usr/bin/awk '{ print }'\n", True, id="pipeline"),
         pytest.param("if true; then awk '{ print }'; fi\n", True, id="keyword"),
         pytest.param(

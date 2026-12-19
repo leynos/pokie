@@ -43,7 +43,7 @@ has not yet ratified a choice for any of Q1–Q8.
 | Q4  | @leynos (project owner) | 4.2.1          | 4.2.2         | 4.2.2, 4.2.3                      | filter-server-errors, validate-request-ids                                                                                             | Open question |
 | Q5  | @leynos (project owner) | 1.1.2          | 2.1.2         | 2.1.2, 2.2.1, 2.2.2, 3.2.1, 3.2.2 | filter-error-lines, filter-first-timeouts, filter-skip-comments, validate-user-records, validate-optional-unit, validate-last-good-uid | Open question |
 | Q6  | @leynos (project owner) | 1.1.1, 4.1.1   | 4.1.2         | 4.1.2, 6.1.2                      | filter-server-errors, validate-user-records, validate-request-ids, validate-optional-unit, aggregate-endpoint-latency                  | Open question |
-| Q7  | @leynos (project owner) | 5.2.1          | 5.2.1         | 5.2.1, 5.2.2                      | aggregate-status-counts, aggregate-endpoint-latency                                                                                    | Open question |
+| Q7  | @leynos (project owner) | gap            | 5.2.1         | 5.2.1, 5.2.2                      | aggregate-status-counts, aggregate-endpoint-latency                                                                                    | Open question |
 | Q8  | @leynos (project owner) | gap            | 5.2.2         | 5.2.2                             | none                                                                                                                                   | Open question |
 
 <!-- decision-register:end -->
@@ -78,15 +78,17 @@ open questions in terms of reference §9.
 
 ### Q3: Are fields mutable, and can libraries own structured input?
 
-- **Interim default:** read-only fields and one reader (design §4.1); 1.1.2
-  ratifies this for v1, and 6.1.1 decides any expansion.
+- **Interim default:** read-only fields and one reader (design §4.1). The
+  1.1.2 ratification of that v1 baseline gates 2.1.3. The later 6.1.1 expansion
+  decision does not gate 2.1.3 and closes separately.
 - **Options:** retain read-only fields and a single reader; add mutable fields;
   allow a structured reader to own input.
 - **Corpus evidence:** `filter-missing-email` records OBS-07, where a literal
   comma separator misreads quoted CSV, and `aggregate-endpoint-latency`
   exercises structured numeric conversion.
-- **What would close it:** ratification in 1.1.2 and a later explicit scope
-  decision in 6.1.1.
+- **What would close it:** ratification in 1.1.2, which gates 2.1.3, and a
+  later explicit expansion decision in 6.1.1, which closes separately and does
+  not gate 2.1.3.
 
 ### Q4: How are custom adapters registered before compilation?
 
@@ -104,7 +106,7 @@ open questions in terms of reference §9.
 - **Interim default:** ADR 0002 as proposed.
 - **Options:** ratify the ordered lifecycle, binding transaction, and `next` /
   `exit` semantics as proposed; revise them for the observed corpus; or defer
-  lowering until farther evidence exists.
+  lowering until further evidence exists.
 - **Corpus evidence:** OBS-01 and OBS-02 in `filter-error-lines` (line-ending
   and decoding granularity), OBS-06 in `validate-optional-unit` (missing versus
   empty unit), OBS-08 in `validate-last-good-uid` (explicit binding
@@ -130,7 +132,9 @@ open questions in terms of reference §9.
 ### Q7: What performance and usability thresholds justify release?
 
 - **Interim default:** no thresholds and no speed claims. Thresholds must be
-  agreed before 5.2.1 measures, so they cannot be fitted to results.
+  agreed before 5.2.1 measures, so they cannot be fitted to results. Task 5.2.1
+  only checks those pre-agreed thresholds; it does not supply evidence for this
+  decision, so the evidence column records `gap`.
 - **Options:** set measurable workload and memory thresholds before 5.2.1;
   publish descriptive measurements without a target; or defer performance
   claims beyond the first release.

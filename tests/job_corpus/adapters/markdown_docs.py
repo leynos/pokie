@@ -210,6 +210,7 @@ def load_register(
 
     Examples
     --------
+    >>> import pathlib
     >>> load_register("# no table", pathlib.PurePosixPath("register.md"))
     Traceback (most recent call last):
         ...
@@ -239,6 +240,7 @@ def load_roadmap_task_ids(
 
     Examples
     --------
+    >>> import pathlib
     >>> roadmap = "- [ ] 1.1.1. First task.\\n"
     >>> load_roadmap_task_ids(roadmap, pathlib.PurePosixPath("roadmap.md"))
     ('1.1.1',)

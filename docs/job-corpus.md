@@ -40,15 +40,15 @@ divergences, and observations. The schema and rationale are recorded in
 
 | Job                          | Category           | Cases | Evidence                                                                  |
 | ---------------------------- | ------------------ | ----- | ------------------------------------------------------------------------- |
-| `filter-error-lines`         | filtering          | 3     | [directory](../tests/job_corpus/jobs/filter-error-lines/job.toml)         |
+| `filter-error-lines`         | filtering          | 4     | [directory](../tests/job_corpus/jobs/filter-error-lines/job.toml)         |
 | `filter-server-errors`       | filtering          | 1     | [directory](../tests/job_corpus/jobs/filter-server-errors/job.toml)       |
-| `filter-missing-email`       | filtering          | 1     | [directory](../tests/job_corpus/jobs/filter-missing-email/job.toml)       |
-| `filter-first-timeouts`      | filtering          | 1     | [directory](../tests/job_corpus/jobs/filter-first-timeouts/job.toml)      |
+| `filter-missing-email`       | filtering          | 2     | [directory](../tests/job_corpus/jobs/filter-missing-email/job.toml)       |
+| `filter-first-timeouts`      | filtering          | 2     | [directory](../tests/job_corpus/jobs/filter-first-timeouts/job.toml)      |
 | `filter-skip-comments`       | filtering          | 1     | [directory](../tests/job_corpus/jobs/filter-skip-comments/job.toml)       |
 | `validate-user-records`      | capture-validation | 2     | [directory](../tests/job_corpus/jobs/validate-user-records/job.toml)      |
 | `validate-request-ids`       | capture-validation | 1     | [directory](../tests/job_corpus/jobs/validate-request-ids/job.toml)       |
-| `validate-optional-unit`     | capture-validation | 2     | [directory](../tests/job_corpus/jobs/validate-optional-unit/job.toml)     |
-| `validate-last-good-uid`     | capture-validation | 1     | [directory](../tests/job_corpus/jobs/validate-last-good-uid/job.toml)     |
+| `validate-optional-unit`     | capture-validation | 3     | [directory](../tests/job_corpus/jobs/validate-optional-unit/job.toml)     |
+| `validate-last-good-uid`     | capture-validation | 2     | [directory](../tests/job_corpus/jobs/validate-last-good-uid/job.toml)     |
 | `aggregate-status-counts`    | aggregation        | 3     | [directory](../tests/job_corpus/jobs/aggregate-status-counts/job.toml)    |
 | `aggregate-endpoint-latency` | aggregation        | 2     | [directory](../tests/job_corpus/jobs/aggregate-endpoint-latency/job.toml) |
 
@@ -79,7 +79,8 @@ Table 2: Phase 1 observations and their proposed handling.
 - **OBS-03** is a lexical ambiguity in the proposed `$9.isascii()` expression
   that task 1.1.2 must settle when it ratifies expression spelling.
 - **OBS-04, OBS-05, OBS-06, OBS-07, and OBS-09** are ergonomic smells that
-  inform Q4 and Q6.
+  inform Q3, Q4, Q5, and Q6: OBS-04 informs Q4 and Q6, OBS-06 informs Q5 and
+  Q6, OBS-07 informs Q3, and OBS-05 and OBS-09 inform Q6.
 - **OBS-08** is a lowering obligation: the reference implementation and later
   lowering must model binding transactions explicitly because native Python
   `match` does not isolate candidates.
