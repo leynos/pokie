@@ -117,6 +117,9 @@ def run_operands(operands: cabc.Sequence[str]) -> int:
                     records = list(iterate_records(handle))
                 total += len(records)
                 rejected += collect(records, samples)
+    except OSError as error:
+        print(f"input error: {error}", file=sys.stderr)
+        return 1
     except UnicodeDecodeError:
         print("input error: invalid UTF-8", file=sys.stderr)
         return 1

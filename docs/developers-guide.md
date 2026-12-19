@@ -259,8 +259,10 @@ Reference oracles decode and process records one at a time so output before an
 input failure matches the specified outcome, and they prefix failure
 diagnostics with the failure category (for example `input error:`). A
 `UnicodeDecodeError` is caught and reported as `input error: invalid UTF-8`
-with status 1 rather than escaping as a traceback. They emit no standard error
-on success. A reference accepting multiple operands reads them through one lazy
+with status 1 rather than escaping as a traceback. An `OSError` opening or
+reading an operand is caught and reported with the `input error:` prefix and
+status 1, before any final aggregate is printed. They emit no standard error on
+success. A reference accepting multiple operands reads them through one lazy
 iterator, so record numbering, bindings, and any output printed at the end
 persist across files, and an early exit stops reading later files. When a guard
 or adapter rejects a candidate, implement the binding transaction explicitly:
@@ -275,7 +277,10 @@ alternatives must not depend on inherited environment variables; a shell
 pipeline that invokes awk uses `${JOB_CORPUS_AWK:-awk}` so it runs the selected
 executable even when `PATH` has a different awk or none. GNU Awk and mawk are
 both exercised; a shell pipeline must be POSIX `sh` and may use `sort` and
-`uniq` only where the job declares sorted-line comparison.
+`uniq` only where the job declares sorted-line comparison. Because POSIX `sh`
+has no `pipefail` and a pipeline reports only its last command's status, a
+shell alternative must check each upstream stage explicitly so a failed stage
+cannot be hidden by later partial output.
 
 ### Register and document maintenance
 

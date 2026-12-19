@@ -68,6 +68,9 @@ def read_operands(operands: cabc.Sequence[str]) -> int:
         for operand in operands:
             with pathlib.Path(operand).open("rb") as handle:
                 apply_rule(iterate_records(handle))
+    except OSError as error:
+        print(f"input error: {error}", file=sys.stderr)
+        return 1
     except UnicodeDecodeError:
         print("input error: invalid UTF-8", file=sys.stderr)
         return 1

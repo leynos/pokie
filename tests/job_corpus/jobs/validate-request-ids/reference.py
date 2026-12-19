@@ -98,6 +98,9 @@ def main(operands: list[str]) -> int:
     """
     try:
         apply_program(matching_records(operands))
+    except OSError as error:
+        print(f"input error: {error}", file=sys.stderr)
+        return 1
     except UnicodeDecodeError:
         print("input error: invalid UTF-8", file=sys.stderr)
         return 1

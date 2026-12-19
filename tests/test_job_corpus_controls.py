@@ -2,11 +2,15 @@
 
 These controls exercise inputs beyond the committed case inventory so a
 regression in state across operands, zero samples, unmatched latency records,
-or an input failure fails without changing the corpus's eighteen-case plan.
+a hidden shell pipeline failure, or an input failure fails without changing
+the corpus's eighteen-case plan.
 """
 
 import dataclasses
 import itertools
+import subprocess  # ruff: ignore[suspicious-subprocess-import] - controls run oracle scripts directly, as the runner materializes inputs.
+import sys
+import typing as typ
 
 import pytest
 from job_corpus import model
@@ -16,6 +20,9 @@ from steps.job_corpus_support import (
     select_job,
     skip_without_awk,
 )
+
+if typ.TYPE_CHECKING:
+    import pathlib
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -185,3 +192,64 @@ def test_user_record_oracle_classifies_invalid_utf8_input(
     assert outcome.stdout == b"", why
     assert outcome.stderr.startswith(b"input error:"), why
     assert b"Traceback" not in outcome.stderr, why
+
+
+def test_shell_pipeline_propagates_partial_upstream_failure(
+    tmp_path: pathlib.Path,
+    repository_jobs: tuple[model.CorpusJob, ...],
+    process_runner_instance: process_runner.ProcessRunner,
+) -> None:
+    """An awk that fails after matching partial output cannot be hidden."""
+    job = select_job(repository_jobs, "aggregate-status-counts")
+    shell = implementation_of(job, model.ScriptKind.SHELL)
+    case = next(case for case in job.cases if case.case_id == "invalid-utf8")
+    failing_awk = tmp_path / "partial-failure-awk"
+    failing_awk.write_text("#!/bin/sh\nprintf '200\\n'\nexit 2\n", encoding="utf-8")
+    failing_awk.chmod(0o755)
+    runner = dataclasses.replace(
+        process_runner_instance, awk_executable=str(failing_awk)
+    )
+    outcome = runner.run(shell, case)
+    why = (
+        "a pipeline stage that prints matching partial output before failing "
+        f"must exit non-zero; observed status {outcome.exit_status}, "
+        f"stdout {outcome.stdout!r}, stderr {outcome.stderr!r}"
+    )
+    assert outcome.exit_status == 2, why
+    assert outcome.stdout == b"", why
+
+
+def test_reference_oracles_classify_missing_operand_as_input_error(
+    tmp_path: pathlib.Path,
+    repository_jobs: tuple[model.CorpusJob, ...],
+    corpus_root: pathlib.Path,
+) -> None:
+    """A missing operand is an input error, with no final aggregate printed."""
+    present = tmp_path / "present.log"
+    present.write_bytes(b"a,b,c\n")
+    missing = tmp_path / "missing.log"
+    for job in repository_jobs:
+        reference = implementation_of(job, model.ScriptKind.REFERENCE)
+        script = corpus_root / reference.path
+        completed = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true] - fixed argument list, no shell.
+            [
+                sys.executable,
+                "-I",
+                str(script),
+                *reference.args,
+                str(present),
+                str(missing),
+            ],
+            capture_output=True,
+            check=False,
+            timeout=10,
+        )
+        why = (
+            f"{job.job_id}: a missing operand must be classified; observed "
+            f"status {completed.returncode}, stdout {completed.stdout!r}, "
+            f"stderr {completed.stderr!r}"
+        )
+        assert completed.returncode == 1, why
+        assert completed.stdout == b"", why
+        assert completed.stderr.startswith(b"input error:"), why
+        assert b"Traceback" not in completed.stderr, why

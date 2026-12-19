@@ -375,6 +375,21 @@ changes the audit verdict from `proceed` to `revise-contracts`.
     prints `input error: invalid UTF-8` to stderr and exits 1. A synthetic
     subprocess control runs `user=ada uid=42\n` followed by `\xff\n` and
     asserts the prefix, empty stdout, and that no traceback is emitted.
+- [x] (2026-12-19) Hosted ExecPlan assessment of `6c41ad5` (request comment
+  7857055250; CodeRabbit reply 7857100681; Assessment-ID
+  `PLAN-1-1-1-20261219-03`) returned `incomplete` with two findings, both
+  verified against source and repaired:
+  - `aggregate-status-counts/alternative.sh` now captures each pipeline stage
+    and checks its status separately, because POSIX `sh` has no `pipefail` and
+    reports only the last command's status. An upstream `awk` that prints
+    matching partial output and then fails can no longer produce an apparently
+    valid aggregate. A synthetic control runs the shell implementation with an
+    `awk` that prints `200` and exits 2, asserting status 2 and empty stdout.
+  - all eleven reference oracles now catch `OSError` as well as
+    `UnicodeDecodeError`, reporting an `input error:` diagnostic and status 1
+    before any final aggregate is printed. A synthetic subprocess control
+    passes a valid operand followed by a missing operand to every reference
+    oracle and asserts status 1, empty stdout, the prefix, and no traceback.
 - [x] (2026-12-18) Hosted ExecPlan assessment of `2200352` (request comment
   7853445762; CodeRabbit reply 7853518475) returned `incomplete` with five
   findings. Repaired all five: multi-file reference lifecycles now share one
@@ -1195,6 +1210,22 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   control covers `user=ada uid=42\n\xff\n` without adding a corpus case.
   Date/Author: 2026-12-19, implementation agent after hosted assessment
   `PLAN-1-1-1-20261219-02`.
+- Decision (2026-12-19, shell pipeline failure propagation): the
+  `aggregate-status-counts` shell alternative captures each stage's output and
+  checks its status separately instead of relying on a pipeline's final status.
+  Rationale: POSIX `sh` has no `pipefail`, so a first `awk` that printed `200`
+  and exited 2 could be turned by later stages into the declared `200 1`
+  aggregate with status 0; the new control exercises that partial output
+  failure. Date/Author: 2026-12-19, implementation agent after hosted assessment
+  `PLAN-1-1-1-20261219-03`.
+- Decision (2026-12-19, reference oracle opening failures): all eleven
+  reference oracles catch `OSError` while opening or reading operands and
+  report it as an `input error:` diagnostic with status 1 before printing a
+  final aggregate. Rationale: a missing or unreadable operand otherwise escaped
+  as a traceback, contrary to the developers' guide's failure-category
+  convention; the control supplies a valid then a missing operand so no final
+  aggregate may be printed. Date/Author: 2026-12-19, implementation agent after
+  hosted assessment `PLAN-1-1-1-20261219-03`.
 - Decision (2026-12-19, owner adjudication and compensating controls): the
   project owner accepted the EP-M2 and EP-M3 red-first process deviation and
   the compensating verification recorded under `Artefacts and notes`. The
@@ -1219,25 +1250,25 @@ roadmap checks, and the Phase 1 findings document states the hand-off to task
 1.1.2. The committed snapshot tests pin both report variants.
 
 The full sequential gate set passed on the final assessed-incomplete candidate
-and again after each assessment repair round, including the fourth assessment's
-declared-divergence and input-failure repairs: `make fmt`, `make check-fmt`,
+and again after each assessment repair round, including the latest assessment's
+shell-pipeline and opening-failure repairs: `make fmt`, `make check-fmt`,
 `make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate 100%, duplication
-gate six reasoned exceptions), `make typecheck`, `make test` (366 passed, 2
-snapshots), `make markdownlint` (including `make spelling`), `make nixie`,
-`make audit`, `make validate`, `make test-workflow-contracts`, `make build`,
-and the CI coverage command:
+gate 36 allowed families across six reasoned exceptions), `make typecheck`,
+`make test` (368 passed, 2 snapshots), `make markdownlint` (including
+`make spelling`), `make nixie`, `make audit`, `make validate`,
+`make test-workflow-contracts`, `make build`, and the CI coverage command:
 
 ```bash
 uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 366 tests; first-party lines 3828/3924 = 97.55%, within
+The coverage run passed 368 tests; first-party lines 3874/3971 = 97.56%, within
 the one-point tolerance of the 98.04% baseline. The mawk container run reported
 24 passed and 21 deselected for the alternatives file, and 25 passed and 41
 deselected when the selected-awk shell tests were included. The candidate
 changes 86 files in total; outside `tests/job_corpus/jobs/` it changes 42
-files, including 23 Python files with 2,345 net Python lines, inside the
+files, including 23 Python files with 2,423 net Python lines, inside the
 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
@@ -1268,9 +1299,10 @@ same figure from the same command.
 
 The 2026-12-19 candidate completes EP-M2–EP-M5, its assessment repairs, the
 owner-accepted red-first deviation record, the OBS-03 reconciliation, declared
-divergence outcomes, and the user-record input-failure classification, with
-**366 passed** tests and two passing snapshots, and first-party coverage of
-3,828/3,924 lines (97.55%). The sequential gate logs are under
+divergence outcomes, the user-record input-failure classification, shell
+pipeline failure propagation, and reference opening-failure classification,
+with **368 passed** tests and two passing snapshots, and first-party coverage
+of 3,874/3,971 lines (97.56%). The sequential gate logs are under
 `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
@@ -1285,15 +1317,16 @@ divergence outcomes, and the user-record input-failure classification, with
 `/tmp/test-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/mawk-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/mawk-shell-pokie-1-1-1-complete-job-corpus.out`, and
-`/tmp/cs-pokie-1-1-1-complete-job-corpus.out`. The duplication gate allowed six
-reasoned families: the existing `tests/conftest.py` /
+`/tmp/cs-pokie-1-1-1-complete-job-corpus.out`. The duplication gate allowed 36
+families across six reasoned exceptions: the existing `tests/conftest.py` /
 `tests/test_job_corpus_toml.py` loader call, the standalone reference scaffolds'
 `iterate_records` helpers, their operand loops, a lazy multi-file operand
 reader shared in shape by three updated references and `validate-request-ids`,
-and their `-I` import headers. The reference scripts are independent oracles
-launched with `python -I`; sharing a harness module would let the oracle and
-the implementation under test diverge from the same edit. The mawk command
-needed `git` installed in the disposable container
+their `-I` import headers, and their repeated `OSError` and
+`UnicodeDecodeError` input-failure handling. The reference scripts are
+independent oracles launched with `python -I`; sharing a harness module would
+let the oracle and the implementation under test diverge from the same edit.
+The mawk command needed `git` installed in the disposable container
 (`apt-get update -qq && apt-get install -y -qq git`) because the uv image has
 none and project dev dependencies resolve from GitHub; the test invocation was
 otherwise exactly the plan's command.
