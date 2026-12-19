@@ -212,17 +212,17 @@ def test_filter_error_lines_strips_only_trailing_returns(
     repository_jobs: tuple[model.CorpusJob, ...],
     process_runner_instance: process_runner.ProcessRunner,
 ) -> None:
-    """Interior carriage returns survive; trailing ones are stripped."""
+    """Interior returns and NUL bytes survive; trailing returns are stripped."""
     job = select_job(repository_jobs, "filter-error-lines")
     implementation = implementation_of(job, kind)
     skip_without_awk(job, implementation, process_runner_instance)
-    expected = b"ERROR inside\rline\nERROR\nERROR two\n"
+    expected = b"ERROR inside\rline\nERROR\x00x\nERROR two\n"
     case = model.JobCase(
-        case_id="interior-and-trailing-returns",
+        case_id="interior-trailing-and-nul-bytes",
         tags=(),
         operands=("a.log", "b.log"),
         inputs=(
-            model.InputFile("a.log", b"ERROR inside\rline\nERROR\r\r\n"),
+            model.InputFile("a.log", b"ERROR inside\rline\nERROR\x00x\r\r\n"),
             model.InputFile("b.log", b"INFO\r\nERROR two\r\n"),
         ),
         expected=model.ExpectedOutcome(expected, 0, model.Failure.NONE),
@@ -230,8 +230,8 @@ def test_filter_error_lines_strips_only_trailing_returns(
     )
     outcome = process_runner_instance.run(implementation, case)
     why = (
-        f"{kind}: expected {expected!r} with interior CR preserved and trailing "
-        f"CRs stripped; observed {outcome.stdout!r}, status "
+        f"{kind}: expected {expected!r} with interior CR and NUL preserved and "
+        f"trailing CRs stripped; observed {outcome.stdout!r}, status "
         f"{outcome.exit_status}, stderr {outcome.stderr!r}"
     )
     assert outcome.stdout == expected, why

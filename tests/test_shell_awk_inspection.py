@@ -164,6 +164,17 @@ def test_requires_awk_classifies_corpus_implementations(
             True,
             id="comment-inside-substitution",
         ),
+        pytest.param(
+            "printf '%s\\n' if awk\n",
+            False,
+            id="keyword-argument-not-command",
+        ),
+        pytest.param(
+            "result=\"$(printf '%s' \"can't\"; awk 'BEGIN { print 1 }')\"; "
+            "printf '%s\\n' \"$result\"\n",
+            True,
+            id="unbalanced-outer-quotes-substitution",
+        ),
     ],
 )
 def test_requires_awk_inspects_shell_command_positions(

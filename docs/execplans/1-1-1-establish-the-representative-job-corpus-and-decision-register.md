@@ -199,6 +199,20 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Progress
 
+- [x] (2026-12-19) Formal review `6422079998` on `54e9fce` raised four
+  findings, all verified and repaired:
+  - `filter-error-lines/alternative.sh` now streams `grep -a` output through a
+    temporary file into `sed` to strip trailing carriage returns, preserving
+    NUL bytes that a POSIX shell variable cannot hold; the CRLF control also
+    covers a matching record containing a NUL byte.
+  - `set_ci`, `clear_ci`, and `assert_missing_awk_policy` gained structured
+    parameter documentation.
+  - `tests/steps/shell_awk.py` recognizes control keywords only at command
+    positions, so `printf '%s\n' if awk` is not mistaken for a dependency,
+    while `if true; then awk ...; fi` remains detected.
+  - the missing-awk scanner queues command substitutions before attempting
+    outer tokenization, so an unbalanced outer quote no longer hides an awk
+    invocation inside a substitution.
 - [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-09` (reply
   7861504346 on `233f207`) returned **incomplete** with one finding: the CRLF
   control compared stdout byte-for-byte, so a valid `sorted-lines` reordering
@@ -1381,7 +1395,7 @@ and again after each assessment repair round, including the latest assessment's
 shell-pipeline and opening-failure repairs and the formal-review repairs:
 `make fmt`, `make check-fmt`, `make lint` (all ten sub-gates, Pylint 10.00/10,
 Interrogate 100%, duplication gate 37 allowed families), `make typecheck`,
-`make test` (487 passed, 2 snapshots), `make markdownlint` (including
+`make test` (489 passed, 2 snapshots), `make markdownlint` (including
 `make spelling`), `make nixie`, `make audit`, `make validate`,
 `make test-workflow-contracts`, `make build`,
 `cs delta 3b351d5 --error-on-warnings`, and the CI coverage command:
@@ -1391,13 +1405,13 @@ uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 487 tests; first-party lines 4446/4557 = 97.56%, within
+The coverage run passed 489 tests; first-party lines 4458/4569 = 97.57%, within
 the one-point tolerance of the 98.04% baseline. The mawk container runs
 reported 30 passed and 26 deselected for the alternatives file, 70 passed for
 the controls and normalization files, and the normalization and substitution
 files pass under the same mawk environment. The candidate changes 94 files in
 total; outside `tests/job_corpus/jobs/` it changes 49 files, including 29
-Python files with 3,631 net Python lines, inside the 92-file and 9,600-line
+Python files with 3,666 net Python lines, inside the 92-file and 9,600-line
 ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
@@ -1433,8 +1447,8 @@ pipeline failure propagation, reference opening-failure classification, the
 formal-review repairs, the assessment-06 CRLF-normalization and
 quoted-substitution repairs, the assessment-07 comment-in-substitution repair,
 the assessment-08 CRLF-control parameterization, and the probe-marker collision
-fix, with **487 passed** tests and two passing snapshots, and first-party
-coverage of 4,446/4,557 lines (97.56%). The sequential gate logs are under
+fix, with **489 passed** tests and two passing snapshots, and first-party
+coverage of 4,458/4,569 lines (97.57%). The sequential gate logs are under
 `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,

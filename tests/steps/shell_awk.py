@@ -207,10 +207,14 @@ def _shell_commands(tokens: list[str]) -> cabc.Iterator[str]:
     """
     expect_command = True
     for token in tokens:
-        if token in _SHELL_COMMAND_SEPARATORS or token in _SHELL_COMMAND_KEYWORDS:
+        if token in _SHELL_COMMAND_SEPARATORS:
             expect_command = True
             continue
-        if not expect_command or _is_environment_assignment(token):
+        if _is_environment_assignment(token):
+            continue
+        if not expect_command:
+            continue
+        if token in _SHELL_COMMAND_KEYWORDS:
             continue
         yield token
         expect_command = False
@@ -224,13 +228,13 @@ def _awk_command(command: str) -> str:
     str
         The command name the shell word invokes.
     """
+    if command in {"$JOB_CORPUS_AWK", "$AWK"}:
+        return "awk"
     if command.startswith("${") and command.endswith("}"):
         variable, separator, default = command[2:-1].partition(":-")
         if separator:
             return default.rsplit("/", 1)[-1]
         return "awk" if variable in {"JOB_CORPUS_AWK", "AWK"} else command
-    if command.startswith("$") and command[1:] in {"JOB_CORPUS_AWK", "AWK"}:
-        return "awk"
     return command.rsplit("/", 1)[-1]
 
 
@@ -271,6 +275,7 @@ def _source_invokes_awk(source: str) -> bool:
     pending = [source]
     while pending:
         current = pending.pop()
+        pending.extend(nested_substitutions(current))
         try:
             tokens = _tokens(current)
         except _INSPECTION_FAILURES:
@@ -280,7 +285,6 @@ def _source_invokes_awk(source: str) -> bool:
             for command in _shell_commands(tokens)
         ):
             return True
-        pending.extend(nested_substitutions(current))
     return False
 
 
