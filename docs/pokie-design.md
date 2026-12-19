@@ -358,6 +358,12 @@ counters, and failure category. Sharing the matcher would hide matcher defects,
 so pattern checks also use direct reference examples and Python structural
 matching for the overlapping subset.
 
+The [representative job corpus](job-corpus.md), specified by
+[ADR 0004](adrs/adr-0004-define-the-job-corpus-schema-and-reference-oracle.md),
+is the input to those differential checks: its reference oracles model the
+proposed semantics, and its awk and shell alternatives must agree or declare an
+inherent divergence.
+
 | Property               | Verification decision                                                                                                               | Boundary left unchecked                             |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | Ordered rules          | Generate small predicate/action programs and records with Hypothesis; compare traces against the evaluator                          | Arbitrary external side effects                     |
@@ -409,7 +415,9 @@ Table 3: Deferred candidates and promotion gates.
 
 Terms-of-reference Q2, Q4, Q5, and Q7 remain the principal release decisions:
 compatibility/distribution, extension registration, semantic ratification, and
-success thresholds. `docs/roadmap.md` makes those gates explicit.
+success thresholds. `docs/roadmap.md` makes those gates explicit. Decision
+owners, evidence deadlines, and corpus evidence are recorded in the
+[decision register](decision-register.md).
 
 ## References
 

@@ -13,6 +13,10 @@ set.
 - [Design contracts](design-contracts.md) supplies canonical proposed IR,
   adapter, CLI, example, and pipeline artefacts.
 - [Roadmap](roadmap.md) sequences GIST delivery slices and decision gates.
+- [Representative job corpus](job-corpus.md) lists the jobs, Phase 1
+  findings, and how the corpus feeds later tasks.
+- [Decision register](decision-register.md) assigns owners, evidence tasks,
+  deadlines, and gates for open questions Q1–Q8.
 
 ## Proposed decision records
 
@@ -22,6 +26,9 @@ set.
   records persistent scope, binding commit, and control/finalization policy.
 - [ADR 0003: Resolve adapters through an explicit registry](adrs/adr-0003-resolve-adapters-through-an-explicit-registry.md)
   records registry resolution and explicit rejection outcomes.
+- [ADR 0004: Define the job corpus schema and reference oracle](adrs/adr-0004-define-the-job-corpus-schema-and-reference-oracle.md)
+  records the corpus schema, strict loading, reference oracle, and divergence
+  policy.
 
 ## Project guides
 

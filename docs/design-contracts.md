@@ -171,3 +171,15 @@ Figure 1: Proposed compiler and runtime boundaries.
 The record reader delivers values to compiled code; input text never becomes
 source. The registry participates in both static pattern resolution and runtime
 attempts. The compiler does not create a Python frame for each rule.
+
+## 6. Representative job corpus
+
+The representative job corpus under `tests/job_corpus/jobs/` is the evidence
+contract for later roadmap tasks. Each job's `job.toml` uses schema version 1
+and records its inputs, expected standard output, exit status, failure
+category, alternatives, and observations. The reference oracle and executable
+alternatives must reproduce the specified outcomes or declare an inherent
+divergence.
+[ADR 0004](adrs/adr-0004-define-the-job-corpus-schema-and-reference-oracle.md)
+defines the schema, reference-oracle role, and schema-versioning rule; the
+[corpus document](job-corpus.md) lists the jobs and Phase 1 findings.

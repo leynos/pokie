@@ -83,13 +83,26 @@ def verify_case(
         findings.Agreement.UNEXPECTED_DIFFERENCE,
         findings.Agreement.STALE_DIVERGENCE,
     }:
+        declaration = comparison.declared_divergence(implementation, case)
+        if (
+            agreement is findings.Agreement.UNEXPECTED_DIFFERENCE
+            and declaration is not None
+        ):
+            expected = (
+                f"declared alternative {declaration.stdout!r} and status "
+                f"{declaration.exit_status}"
+            )
+        else:
+            expected = (
+                f"expected {case.expected.stdout!r} and status "
+                f"{case.expected.exit_status}"
+            )
         errors.append(
             findings.Finding(
                 findings.FindingKind.OUTCOME,
                 f"{job.job_id}/{case.case_id}",
                 f"{implementation.path}: {agreement}; "
-                f"expected {case.expected.stdout!r} "
-                f"and status {case.expected.exit_status}; observed {observed.stdout!r} "
+                f"{expected}; observed {observed.stdout!r} "
                 f"and status {observed.exit_status}; timed out {observed.timed_out}",
             )
         )

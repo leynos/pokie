@@ -1,0 +1,12 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+start:
+    shown = 0
+
+when /timeout/:
+    print($0)
+    shown += 1
+    if shown == 2:
+        exit
+
+end:
+    print(f"read {NR}")

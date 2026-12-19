@@ -1,0 +1,12 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+from collections import Counter
+
+start:
+    counts = Counter()
+
+when NF >= 9:
+    counts[$9] += 1
+
+end:
+    for status, total in sorted(counts.items()):
+        print(status, total)

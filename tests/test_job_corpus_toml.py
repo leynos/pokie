@@ -51,6 +51,26 @@ def document_for(schema: str) -> str:
     return DOCUMENT.replace("schema = 1\n", f"schema = {schema}\n", 1)
 
 
+def _expected_awk_alternative() -> model.ScriptImplementation:
+    """Return the awk alternative the sample document describes.
+
+    Returns
+    -------
+    model.ScriptImplementation
+        The sample's awk script, including its comparison mode and declared
+        divergence outcome.
+    """
+    divergence = model.Divergence(
+        "sample-case", "POSIX leaves array order unspecified.", b"a\n", 0
+    )
+    return model.ScriptImplementation(
+        model.ScriptKind.AWK,
+        JOB_DIR / "alternative.awk",
+        comparison=model.Comparison.SORTED_LINES,
+        divergences=(divergence,),
+    )
+
+
 def test_the_sample_document_decodes_every_field() -> None:
     """Every decoded value must be the document's own, not a loader default.
 
@@ -87,14 +107,9 @@ def test_the_sample_document_decodes_every_field() -> None:
     assert reference == model.ScriptImplementation(
         model.ScriptKind.REFERENCE, JOB_DIR / "reference.py", ("--strict",)
     ), "the reference alternative must keep its path and arguments"
-    assert awk == model.ScriptImplementation(
-        model.ScriptKind.AWK,
-        JOB_DIR / "alternative.awk",
-        comparison=model.Comparison.SORTED_LINES,
-        divergences=(
-            model.Divergence("sample-case", "POSIX leaves array order unspecified."),
-        ),
-    ), "the awk alternative must keep its comparison and divergence"
+    assert awk == _expected_awk_alternative(), (
+        "the awk alternative must keep its comparison and divergence"
+    )
     assert (prior_art.kind, prior_art.tool, prior_art.description) == (
         model.DescribedKind.PRIOR_ART,
         "PAWK",
@@ -235,7 +250,20 @@ _ACCEPTED = [
     pytest.param(source, id=name)
     for name, source in CARRIAGE_RETURNS["accepted"].items()
 ]
-"""Sources the scan must leave alone, because they hide no ``text`` CR."""
+"""Sources the scan must leave alone, because they hide no content CR."""
+
+_REFUSED_DIVERGENCES = [
+    pytest.param(source, id=name)
+    for name, source in CARRIAGE_RETURNS["refused_divergences"].items()
+]
+"""Divergence ``stdout`` sources whose physical CR must not be normalized."""
+
+_SAMPLE_DIVERGENCE = (
+    'divergences = [{ case = "sample-case", '
+    'reason = "POSIX leaves array order unspecified.", '
+    'stdout = "a\\n", exit_status = 0 }]'
+)
+"""The sample's divergence line, replaced by complete-document regressions."""
 
 
 @pytest.mark.parametrize("source", _REFUSED)
@@ -245,6 +273,63 @@ def test_a_multiline_text_holding_a_carriage_return_is_refused(source: str) -> N
         toml_jobs.load_job(source, RELATIVE)
     assert raised.value.path == RELATIVE, source
     assert raised.value.key == "cases.inputs.text", source
+
+
+@pytest.mark.parametrize("source", _REFUSED_DIVERGENCES)
+def test_a_multiline_divergence_stdout_holding_a_carriage_return_is_refused(
+    source: str,
+) -> None:
+    """A raw CR in divergence stdout must be refused, not normalized to LF."""
+    with pytest.raises(ports.EvidenceFormatError) as raised:
+        toml_jobs.load_job(source, RELATIVE)
+    assert raised.value.path == RELATIVE, source
+    assert raised.value.key == "alternatives.divergences.stdout", source
+
+
+@pytest.mark.parametrize(
+    ("prefix", "reason"),
+    [
+        pytest.param(
+            "# expected = ignored\n",
+            "POSIX leaves array order unspecified.",
+            id="preceding-comment",
+        ),
+        pytest.param("", "expected = different", id="reason-string"),
+    ],
+)
+def test_context_strings_do_not_mask_a_divergence_stdout_carriage_return(
+    prefix: str, reason: str
+) -> None:
+    """A comment or reason naming expected must not hide divergence ``stdout``."""
+    replacement = (
+        f'{prefix}divergences = [{{ case = "sample-case", reason = "{reason}", '
+        'stdout = """a\r\nb""", exit_status = 0 }]'
+    )
+    document = DOCUMENT.replace(_SAMPLE_DIVERGENCE, replacement, 1)
+    with pytest.raises(ports.EvidenceFormatError) as raised:
+        toml_jobs.load_job(document, RELATIVE)
+    assert raised.value.path == RELATIVE, "the corpus path must survive"
+    assert raised.value.key == "alternatives.divergences.stdout", (
+        "the divergence stdout must be named even after context strings"
+    )
+
+
+def test_an_escaped_probe_marker_does_not_mask_a_divergence_carriage_return() -> None:
+    """An escaped probe marker in expected stdout must not hide divergence CRs."""
+    escaped_marker = r'stdout = "\u005f_pokie_carriage_return_probe__"'
+    document = DOCUMENT.replace('stdout = "ERROR a\\n"', escaped_marker, 1)
+    replacement = (
+        'divergences = [{ case = "sample-case", '
+        'reason = "POSIX leaves array order unspecified.", '
+        'stdout = """a\r\nb""", exit_status = 0 }]'
+    )
+    document = document.replace(_SAMPLE_DIVERGENCE, replacement, 1)
+    with pytest.raises(ports.EvidenceFormatError) as raised:
+        toml_jobs.load_job(document, RELATIVE)
+    assert raised.value.path == RELATIVE, "the corpus path must survive"
+    assert raised.value.key == "alternatives.divergences.stdout", (
+        "an escaped marker must not mask the divergence stdout"
+    )
 
 
 @pytest.mark.parametrize("source", _ACCEPTED)
@@ -277,3 +362,20 @@ def test_reading_a_file_preserves_the_carriage_returns_it_holds(
         return
     (job,) = toml_jobs.load_jobs(tmp_path)
     assert job.cases[0].inputs[0].content == expected, "CRLF must not reach the text"
+
+
+def test_hex_encoded_divergence_stdout_preserves_exact_bytes() -> None:
+    """A divergence may encode non-UTF-8 stdout as hex, like a case input."""
+    mutation = (
+        'stdout = "a\\n"',
+        'hex = "610aff"',
+    )
+    old, new = mutation
+    document = DOCUMENT.replace(old, new, 1)
+    (job,) = (toml_jobs.load_job(document, RELATIVE),)
+    alternative = job.alternatives[1]
+    is_script = isinstance(alternative, model.ScriptImplementation)
+    assert is_script, "the hex divergence belongs to the awk script"
+    divergence = alternative.divergences[0]
+    assert divergence.stdout == b"a\n\xff", "hex stdout must decode exactly"
+    assert divergence.exit_status == 0, "the declared status must survive"

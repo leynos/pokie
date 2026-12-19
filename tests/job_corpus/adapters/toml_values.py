@@ -279,32 +279,41 @@ def _all_required(
         _required(table, name, where)
 
 
-def _contents(table: dict[str, object], where: Where) -> bytes:
-    """Decode an input's bytes from exactly one of ``text`` or ``hex``.
+def _contents(
+    table: dict[str, object],
+    where: Where,
+    *,
+    names: tuple[str, str] = ("text", "hex"),
+) -> bytes:
+    """Decode bytes from exactly one of a text key or its hexadecimal twin.
 
     Parameters
     ----------
     table : dict[str, object]
-        The input's table, which holds the encoding.
+        The table that holds the encoding.
     where : Where
         The table's location.
+    names : tuple[str, str]
+        The text key and hexadecimal key, ``("text", "hex")`` for inputs or
+        ``("stdout", "hex")`` for a divergence's expected output.
 
     Returns
     -------
     bytes
-        The input's exact content.
+        The exact content.
     """
-    present = [name for name in ("text", "hex") if name in table]
+    text_key, hex_key = names
+    present = [name for name in (text_key, hex_key) if name in table]
     if len(present) != 1:
-        _fail(where, "expected exactly one of 'text' or 'hex'")
-    if present[0] == "hex":
+        _fail(where, f"expected exactly one of {text_key!r} or {hex_key!r}")
+    if present[0] == hex_key:
         try:
-            return bytes.fromhex(_text(table["hex"], _dotted(where, "hex")))
+            return bytes.fromhex(_text(table[hex_key], _dotted(where, hex_key)))
         except ValueError:
-            _fail(_dotted(where, "hex"), "expected hexadecimal bytes")
-    text = _text(table["text"], _dotted(where, "text"))
+            _fail(_dotted(where, hex_key), "expected hexadecimal bytes")
+    text = _text(table[text_key], _dotted(where, text_key))
     if "\r" in text:
-        _fail(_dotted(where, "text"), "carriage returns need the 'hex' encoding")
+        _fail(_dotted(where, text_key), "carriage returns need the 'hex' encoding")
     return text.encode("utf-8")
 
 

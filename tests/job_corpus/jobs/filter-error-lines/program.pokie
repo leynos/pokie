@@ -1,0 +1,3 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+when /\bERROR\b/:
+    print($0)

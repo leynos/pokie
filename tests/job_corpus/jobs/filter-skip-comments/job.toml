@@ -1,0 +1,31 @@
+schema = 1
+id = "filter-skip-comments"
+title = "Skip comments and report errors and long records"
+category = "filtering"
+goals = ["G1"]
+decisions = ["Q1", "Q5"]
+contracts = ["DES-4.3"]
+evidence_status = "Assumption"
+provenance = ["synthetic"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "exact"
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop with continue."
+
+[[cases]]
+id = "comments-and-rules"
+tags = ["stdin", "next-record", "multiple-rules"]
+operands = ["-"]
+inputs = [{ name = "records.log", text = "# ERROR in comment a b c\nERROR disk full now\nok\nx y z\n" }]
+expected = { stdout = "error: ERROR disk full now\nlong: 2\nlong: 4\n", exit_status = 0, failure = "none" }
+earliest_task = "2.2.1"

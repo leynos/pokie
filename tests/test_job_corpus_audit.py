@@ -91,3 +91,25 @@ def test_bad_outcome_names_expected_and_observed_bytes(
     assert f"expected {case.expected.stdout!r}" in result.findings[0].message, why
     why = "the diagnostic must preserve the observed output bytes"
     assert f"observed {observed.stdout!r}" in result.findings[0].message, why
+
+
+def test_declared_divergence_diagnostic_names_alternative_outcome(
+    reference_implementation: tuple[model.CorpusJob, model.ScriptImplementation],
+) -> None:
+    """A declared divergence's unexpected result names the declared alternative."""
+    job, reference = reference_implementation
+    case = job.cases[0]
+    alternative = dataclasses.replace(
+        reference,
+        kind=model.ScriptKind.AWK,
+        divergences=(
+            model.Divergence(case.case_id, "different language", b"alt\n", 0),
+        ),
+    )
+    observed = model.ObservedOutcome(b"", b"awk: crash\n", 2)
+    result = audit.verify_case(job, alternative, case, FixedRunner(observed))
+    why = "a declared divergence mismatch must identify the declared outcome"
+    assert result.agreement is findings.Agreement.UNEXPECTED_DIFFERENCE, why
+    message = result.findings[0].message
+    assert "declared alternative b'alt\\n' and status 0" in message, why
+    assert "observed b'' and status 2" in message, why

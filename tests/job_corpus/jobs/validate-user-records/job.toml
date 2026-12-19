@@ -18,7 +18,7 @@ kind = "awk"
 path = "alternative.awk"
 comparison = "exact"
 divergences = [
-  { case = "python-int-spellings", reason = "The awk validator accepts only ASCII signed decimals." },
+  { case = "python-int-spellings", reason = "The awk validator accepts only ASCII signed decimals.", stdout = "1 2\n", exit_status = 0 },
 ]
 
 [[alternatives]]

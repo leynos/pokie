@@ -1,0 +1,8 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+when /size=(?P<n>\d+)(?: unit=(?P<unit>\w+))?/:
+    case {"n": int(n), "unit": None}:
+        print(n, "bytes")
+    case {"n": int(n), "unit": "KiB"}:
+        print(n * 1024, "bytes")
+    case {"n": n, "unit": unit}:
+        print("unknown unit", unit)
