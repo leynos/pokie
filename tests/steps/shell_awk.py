@@ -11,7 +11,7 @@ as shell scripts in turn.
 import shlex
 import typing as typ
 
-from steps.shell_substitutions import nested_substitutions
+from steps.shell_substitutions import line_end, nested_substitutions
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
@@ -126,25 +126,6 @@ def _consume_escape(
     return source[index : index + 2], index + 2, False
 
 
-def _skip_comment(source: str, index: int) -> int:
-    """Return the index of the newline ending the comment at ``index``.
-
-    Parameters
-    ----------
-    source : str
-        The shell script's text.
-    index : int
-        The index of the leading ``#``.
-
-    Returns
-    -------
-    int
-        The newline's index, or the text's end when no newline follows.
-    """
-    newline = source.find("\n", index)
-    return len(source) if newline < 0 else newline
-
-
 def _separate_newlines(source: str) -> str:
     """Replace unquoted command-terminating newlines with separators.
 
@@ -180,7 +161,7 @@ def _separate_newlines(source: str) -> str:
             pieces.append(escape)
             continue
         if character == "#" and at_word_start:
-            index = _skip_comment(source, index)
+            index = line_end(source, index)
             continue
         if character == "\n":
             pieces.append(" ; ")

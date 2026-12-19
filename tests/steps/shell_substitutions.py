@@ -15,8 +15,17 @@ if typ.TYPE_CHECKING:
 _WORD_BOUNDARY_CHARACTERS = frozenset(" \t\r;&|()<>")
 """Characters after which a new shell word begins."""
 
-_DOLLAR_SPECIAL = re.compile(r"""[()'"\\`]""")
-"""Characters that change the depth or quoting inside ``$(...)``."""
+_DOLLAR_TOKEN = re.compile(
+    r"""
+    (?P<open>\()
+    |(?P<close>\))
+    |(?P<comment>(?<![^ \t\r\n;&|()<>])\#[^\n]*)
+    |(?P<quoted>'(?:[^']*)'?|"(?:\\.|[^"\\])*"?|`(?:\\.|[^`\\])*`?)
+    |(?P<escape>\\.)
+    """,
+    re.VERBOSE | re.DOTALL,
+)
+"""Shell tokens that affect the structure of a ``$(...)`` substitution."""
 
 
 def _quoted_end(source: str, index: int) -> int:
@@ -67,54 +76,74 @@ def _substitution_at(source: str, index: int) -> tuple[str, int] | None:
         The substitution's inner script and end index, or ``None``.
     """
     if source.startswith("$(", index):
-        return _dollar_substitution(source, index)
+        return _closed_body(source, index + 2, _dollar_end(source, index + 2))
     if source[index] == "`":
-        return _backtick_substitution(source, index)
+        return _closed_body(source, index + 1, _backtick_end(source, index))
     return None
 
 
-def _dollar_substitution(source: str, index: int) -> tuple[str, int]:
-    """Return the body and end of the ``$(...)`` substitution at ``index``.
+def _closed_body(source: str, start: int, closing: int | None) -> tuple[str, int]:
+    """Return a substitution's body and end index from its closing offset.
 
     Parameters
     ----------
     source : str
         The shell script's text.
-    index : int
-        The index of the opening ``$``.
+    start : int
+        The first index of the substitution body.
+    closing : int | None
+        The closing delimiter's index, or ``None`` when unterminated.
 
     Returns
     -------
     tuple[str, int]
-        The inner script text and the index just past its closing ``)``.
+        The inner script text and the index just past the substitution.
+    """
+    if closing is None:
+        return source[start:], len(source)
+    return source[start:closing], closing + 1
+
+
+def _depth_delta(lastgroup: str | None) -> int:
+    """Return the nesting change for a ``$(...)`` token kind.
+
+    Returns
+    -------
+    int
+        ``1`` for an opening parenthesis, ``-1`` for a closing one, else ``0``.
+    """
+    if lastgroup == "open":
+        return 1
+    if lastgroup == "close":
+        return -1
+    return 0
+
+
+def _dollar_end(source: str, start: int) -> int | None:
+    """Return the closing ``)`` offset of a ``$(...)`` body, if it closes.
+
+    Parameters
+    ----------
+    source : str
+        The shell script's text.
+    start : int
+        The first index of the substitution body.
+
+    Returns
+    -------
+    int | None
+        The offset of the matching ``)``, or ``None`` when unterminated.
     """
     depth = 1
-    cursor = index + 2
-    start = cursor
-    while depth:
-        match = _DOLLAR_SPECIAL.search(source, cursor)
-        if match is None:
-            return source[start:], len(source)
-        cursor = match.start()
-        character = source[cursor]
-        if character == "\\":
-            cursor += 2
-            continue
-        if character in "'\"`":
-            cursor = _quoted_end(source, cursor)
-            continue
-        if character == "(":
-            depth += 1
-        else:
-            depth -= 1
-            if depth == 0:
-                return source[start:cursor], cursor + 1
-        cursor += 1
-    return source[start:], cursor
+    for token in _DOLLAR_TOKEN.finditer(source, start):
+        depth += _depth_delta(token.lastgroup)
+        if depth == 0:
+            return token.start()
+    return None
 
 
-def _backtick_substitution(source: str, index: int) -> tuple[str, int]:
-    """Return the body and end of the backtick substitution at ``index``.
+def _backtick_end(source: str, index: int) -> int | None:
+    """Return the closing backtick offset of the substitution at ``index``.
 
     Parameters
     ----------
@@ -125,13 +154,13 @@ def _backtick_substitution(source: str, index: int) -> tuple[str, int]:
 
     Returns
     -------
-    tuple[str, int]
-        The inner script text and the index just past its closing backtick.
+    int | None
+        The closing backtick's index, or ``None`` when unterminated.
     """
     end = _quoted_end(source, index)
     if end > index + 1 and source[end - 1] == "`":
-        return source[index + 1 : end - 1], end
-    return source[index + 1 :], end
+        return end - 1
+    return None
 
 
 def _double_quoted_scan(source: str, index: int) -> tuple[list[str], int]:
@@ -185,6 +214,35 @@ def _starts_word(character: str) -> bool:
     return character == "\n" or character in _WORD_BOUNDARY_CHARACTERS
 
 
+def line_end(source: str, index: int) -> int:
+    """Return the index of the newline ending the comment at ``index``.
+
+    Parameters
+    ----------
+    source : str
+        The shell script's text.
+    index : int
+        The index of the leading ``#``.
+
+    Returns
+    -------
+    int
+        The newline's index, or the text's end when no newline follows.
+    """
+    newline = source.find("\n", index)
+    return len(source) if newline < 0 else newline
+
+
+def _escape_preserves_word(following: str, *, at_word_start: bool) -> bool:
+    """Return whether a backslash-newline keeps a word-start state.
+
+    Returns
+    -------
+    bool
+    """
+    return at_word_start if following == "\n" else False
+
+
 def nested_substitutions(source: str) -> cabc.Iterator[str]:
     """Yield the script text of each command substitution in a shell script.
 
@@ -207,8 +265,9 @@ def nested_substitutions(source: str) -> cabc.Iterator[str]:
     while index < len(source):
         character = source[index]
         if character == "\\":
-            following = source[index + 1 : index + 2]
-            at_word_start = following == "\n" and at_word_start
+            at_word_start = _escape_preserves_word(
+                source[index + 1 : index + 2], at_word_start=at_word_start
+            )
             index += 2
             continue
         if character == "'":
@@ -221,8 +280,7 @@ def nested_substitutions(source: str) -> cabc.Iterator[str]:
             at_word_start = False
             continue
         if _is_comment_start(character, at_word_start=at_word_start):
-            newline = source.find("\n", index)
-            index = len(source) if newline < 0 else newline
+            index = line_end(source, index)
             continue
         found = _substitution_at(source, index)
         if found is not None:

@@ -40,38 +40,62 @@ def _as_crlf(case: model.JobCase) -> model.JobCase:
     return dataclasses.replace(case, case_id=f"{case.case_id}-crlf", inputs=inputs)
 
 
+def _is_crlf_checkable(
+    case: model.JobCase, implementation: model.ScriptImplementation
+) -> bool:
+    """Return whether a case and implementation should be checked on CRLF.
+
+    Returns
+    -------
+    bool
+    """
+    if case.expected.failure is not model.Failure.NONE:
+        return False
+    return not any(
+        divergence.case_id == case.case_id for divergence in implementation.divergences
+    )
+
+
+def _crlf_controls(
+    jobs: tuple[model.CorpusJob, ...],
+) -> list[tuple[model.CorpusJob, model.JobCase, model.ScriptImplementation]]:
+    """Return job, case, and script triples covered by CRLF parity checks.
+
+    Returns
+    -------
+    list[tuple[model.CorpusJob, model.JobCase, model.ScriptImplementation]]
+        The checkable triples in corpus order.
+    """
+    return [
+        (job, case, implementation)
+        for job in jobs
+        for implementation in job.alternatives
+        if isinstance(implementation, model.ScriptImplementation)
+        for case in job.cases
+        if _is_crlf_checkable(case, implementation)
+    ]
+
+
 def test_crlf_inputs_normalize_for_every_implementation(
     repository_jobs: tuple[model.CorpusJob, ...],
     process_runner_instance: process_runner.ProcessRunner,
 ) -> None:
     """Every implementation reproduces its expected outcome on CRLF input."""
-    checked = 0
-    for job in repository_jobs:
-        for implementation in job.alternatives:
-            if not isinstance(implementation, model.ScriptImplementation):
-                continue
-            for case in job.cases:
-                if case.expected.failure is not model.Failure.NONE:
-                    continue
-                if any(
-                    divergence.case_id == case.case_id
-                    for divergence in implementation.divergences
-                ):
-                    continue
-                skip_without_awk(job, implementation, process_runner_instance)
-                converted = _as_crlf(case)
-                outcome = process_runner_instance.run(implementation, converted)
-                why = (
-                    f"{job.job_id}/{case.case_id}/{implementation.path} on "
-                    f"CRLF input: expected {converted.expected.stdout!r} with "
-                    f"status 0; observed {outcome.stdout!r}, status "
-                    f"{outcome.exit_status}, stderr {outcome.stderr!r}"
-                )
-                assert outcome.stdout == converted.expected.stdout, why
-                assert outcome.exit_status == 0, why
-                assert outcome.stderr == b"", why
-                checked += 1
-    assert checked > 0, "the corpus must exercise at least one CRLF control"
+    controls = _crlf_controls(repository_jobs)
+    assert controls, "the corpus must exercise at least one CRLF control"
+    for job, case, implementation in controls:
+        skip_without_awk(job, implementation, process_runner_instance)
+        converted = _as_crlf(case)
+        outcome = process_runner_instance.run(implementation, converted)
+        why = (
+            f"{job.job_id}/{case.case_id}/{implementation.path} on "
+            f"CRLF input: expected {converted.expected.stdout!r} with "
+            f"status 0; observed {outcome.stdout!r}, status "
+            f"{outcome.exit_status}, stderr {outcome.stderr!r}"
+        )
+        assert outcome.stdout == converted.expected.stdout, why
+        assert outcome.exit_status == 0, why
+        assert outcome.stderr == b"", why
 
 
 @pytest.mark.parametrize(

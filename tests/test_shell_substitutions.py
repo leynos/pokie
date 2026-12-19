@@ -83,6 +83,17 @@ from steps.shell_substitutions import nested_substitutions
             ["awk '{print}'"],
             id="hash-after-word",
         ),
+        pytest.param(
+            "result=\"$(printf ok # )\nawk 'BEGIN { print 1 }'\n)\"; "
+            "printf '%s\\n' \"$result\"\n",
+            ["printf ok # )\nawk 'BEGIN { print 1 }'\n"],
+            id="comment-inside-substitution",
+        ),
+        pytest.param(
+            'echo "$(foo#bar)"\n',
+            ["foo#bar"],
+            id="literal-hash-in-word",
+        ),
     ],
 )
 def test_nested_substitutions_recovers_inner_scripts(

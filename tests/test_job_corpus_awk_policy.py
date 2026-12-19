@@ -5,7 +5,6 @@ scenario steps, and it treats awk as required for both awk scripts and shell
 scripts that invoke awk at a command position.
 """
 
-import collections.abc as cabc
 import functools
 import importlib
 import shutil
@@ -21,8 +20,10 @@ if typ.TYPE_CHECKING:
 
 from steps.job_corpus_support import (
     ScenarioState,
+    assert_missing_awk_policy,
     implementation_of,
     select_job,
+    set_ci,
     shell_implementation,
     skip_without_awk,
 )
@@ -41,26 +42,6 @@ def _runner(
     return process_runner.ProcessRunner(
         corpus_root=corpus_root, awk_executable=executable
     )
-
-
-def _set_ci(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Enable continuous integration for a guard test."""
-    monkeypatch.setenv("CI", "1")
-
-
-def _assert_missing_awk_policy(
-    monkeypatch: pytest.MonkeyPatch, call: cabc.Callable[[], None]
-) -> None:
-    """Assert a guarded call skips locally and fails when CI is set."""
-    assert isinstance(call, cabc.Callable), "the guard test must pass a callable"
-    monkeypatch.delenv("CI", raising=False)
-    with pytest.raises(pytest.skip.Exception, match="awk not on PATH"):
-        call()
-    _set_ci(monkeypatch)
-    with pytest.raises(
-        pytest.fail.Exception, match="awk is required in continuous integration"
-    ):
-        call()
 
 
 @pytest.mark.parametrize(
@@ -182,7 +163,7 @@ def test_shell_pipeline_uses_selected_awk(
     ):
         directory = _controlled_path(tmp_path, variant, has_failing_awk=has_failing_awk)
         monkeypatch.setenv("PATH", str(directory))
-        _set_ci(monkeypatch)
+        set_ci(monkeypatch)
         runner = _runner(process_runner_instance.corpus_root, selected)
         skip_without_awk(job, shell, runner)
         _assert_shell_pipeline_matches(runner, job, shell)
@@ -202,7 +183,7 @@ def test_skip_without_awk_honours_ci_for_awk_and_shell(
     for job_id, kind in targets:
         job = select_job(repository_jobs, job_id)
         implementation = implementation_of(job, kind)
-        _assert_missing_awk_policy(
+        assert_missing_awk_policy(
             monkeypatch,
             functools.partial(skip_without_awk, job, implementation, runner),
         )
@@ -214,7 +195,7 @@ def test_skip_without_awk_allows_available_awk_and_non_awk_implementations(
     corpus_root: pathlib.Path,
 ) -> None:
     """An available awk or a non-awk implementation is never skipped or failed."""
-    _set_ci(monkeypatch)
+    set_ci(monkeypatch)
     unavailable = _runner(corpus_root, None)
     available = _runner(corpus_root, "/usr/bin/awk")
     filtered = select_job(repository_jobs, "filter-error-lines")
@@ -239,7 +220,7 @@ def test_alternative_sweep_honours_ci(
     job = select_job(repository_jobs, "aggregate-status-counts")
     shell = implementation_of(job, model.ScriptKind.SHELL)
     runner = _runner(corpus_root, None)
-    _assert_missing_awk_policy(
+    assert_missing_awk_policy(
         monkeypatch,
         functools.partial(
             alternatives.test_alternative_agrees_or_declares_divergence,
@@ -261,7 +242,7 @@ def test_scenario_run_awk_honours_ci(
     job = select_job(repository_jobs, "filter-error-lines")
     state = ScenarioState(job=job)
     runner = _runner(corpus_root, None)
-    _assert_missing_awk_policy(
+    assert_missing_awk_policy(
         monkeypatch, functools.partial(scenarios.run_awk, state, runner)
     )
     assert not state.outcomes, "a refused awk step must not record an outcome"

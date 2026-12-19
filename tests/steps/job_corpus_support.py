@@ -3,6 +3,7 @@
 The helpers keep each scenario module within the file-size limit.
 """
 
+import collections.abc as cabc
 import dataclasses
 import os
 import pathlib
@@ -129,6 +130,26 @@ def implementation_of(
     ]
     assert found, f"{job.job_id} declares no {kind} implementation"
     return found[0]
+
+
+def set_ci(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Enable continuous integration for a guard test."""
+    monkeypatch.setenv("CI", "1")
+
+
+def assert_missing_awk_policy(
+    monkeypatch: pytest.MonkeyPatch, call: cabc.Callable[[], None]
+) -> None:
+    """Assert a guarded call skips locally and fails when CI is set."""
+    assert isinstance(call, cabc.Callable), "the guard test must pass a callable"
+    monkeypatch.delenv("CI", raising=False)
+    with pytest.raises(pytest.skip.Exception, match="awk not on PATH"):
+        call()
+    set_ci(monkeypatch)
+    with pytest.raises(
+        pytest.fail.Exception, match="awk is required in continuous integration"
+    ):
+        call()
 
 
 def shell_implementation(name: str) -> model.ScriptImplementation:

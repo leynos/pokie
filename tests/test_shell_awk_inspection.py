@@ -6,15 +6,19 @@ an awk invocation at a command position, including quoted command
 substitutions.
 """
 
+import functools
 import typing as typ
 
 import pytest
 from job_corpus import model
+from job_corpus.adapters import process_runner
 from steps.job_corpus_support import (
+    assert_missing_awk_policy,
     implementation_of,
     requires_awk,
     select_job,
     shell_implementation,
+    skip_without_awk,
 )
 
 if typ.TYPE_CHECKING:
@@ -154,6 +158,12 @@ def test_requires_awk_classifies_corpus_implementations(
         pytest.param('echo "abc\\', False, id="trailing-backslash-in-quote"),
         pytest.param("printf done \\", False, id="trailing-backslash"),
         pytest.param("echo 'unterminated", False, id="unterminated-single-quote"),
+        pytest.param(
+            "result=\"$(printf ok # )\nawk 'BEGIN { print 1 }'\n)\"; "
+            "printf '%s\\n' \"$result\"\n",
+            True,
+            id="comment-inside-substitution",
+        ),
     ],
 )
 def test_requires_awk_inspects_shell_command_positions(
@@ -181,3 +191,22 @@ def test_script_inspection_ignores_missing_and_malformed_scripts(
     assert not requires_awk(missing, tmp_path), why
     why = "an unlexable script needs no awk"
     assert not requires_awk(broken, tmp_path), why
+
+
+def test_commented_substitution_guard_honours_ci(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: pathlib.Path,
+    repository_jobs: tuple[model.CorpusJob, ...],
+) -> None:
+    """The commented example is refused locally and fails in CI without awk."""
+    script = tmp_path / "commented.sh"
+    script.write_text(
+        "result=\"$(printf ok # )\nawk 'BEGIN { print 1 }'\n)\"; "
+        "printf '%s\\n' \"$result\"\n",
+        encoding="utf-8",
+    )
+    implementation = shell_implementation(script.name)
+    job = select_job(repository_jobs, "filter-error-lines")
+    runner = process_runner.ProcessRunner(corpus_root=tmp_path, awk_executable=None)
+    call = functools.partial(skip_without_awk, job, implementation, runner)
+    assert_missing_awk_policy(monkeypatch, call)
