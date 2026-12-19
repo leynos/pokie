@@ -10,7 +10,7 @@ import dataclasses
 import pathlib
 
 import pytest
-from job_corpus import model
+from job_corpus import comparison, model
 from job_corpus.adapters import process_runner, toml_jobs
 from steps.job_corpus_support import (
     clear_ci,
@@ -21,6 +21,9 @@ from steps.job_corpus_support import (
 
 CORPUS_ROOT = pathlib.Path(__file__).resolve().parent / "job_corpus"
 """The committed corpus whose CRLF controls are parameterized below."""
+
+JOBS = toml_jobs.load_jobs(CORPUS_ROOT)
+"""The committed jobs, loaded once for the parameterized controls."""
 
 
 def _as_crlf(case: model.JobCase) -> model.JobCase:
@@ -104,14 +107,17 @@ def _run_crlf_control(
     skip_without_awk(job, implementation, runner)
     converted = _as_crlf(case)
     outcome = runner.run(implementation, converted)
+    agrees = comparison.compare_outcome(
+        converted.expected, outcome, implementation.comparison
+    )
     why = (
         f"{job.job_id}/{case.case_id}/{implementation.path} on "
         f"CRLF input: expected {converted.expected.stdout!r} with "
-        f"status 0; observed {outcome.stdout!r}, status "
+        f"status {converted.expected.exit_status} under "
+        f"{implementation.comparison}; observed {outcome.stdout!r}, status "
         f"{outcome.exit_status}, stderr {outcome.stderr!r}"
     )
-    assert outcome.stdout == converted.expected.stdout, why
-    assert outcome.exit_status == 0, why
+    assert agrees, why
     assert outcome.stderr == b"", why
 
 
@@ -122,7 +128,7 @@ _CRLF_CASES = [
         implementation,
         id=f"{job.job_id}/{case.case_id}/{implementation.path.name}",
     )
-    for job, case, implementation in _crlf_controls(toml_jobs.load_jobs(CORPUS_ROOT))
+    for job, case, implementation in _crlf_controls(JOBS)
 ]
 """One parameter per CRLF control, so awk-dependent ones skip independently."""
 
@@ -159,6 +165,41 @@ def test_non_awk_crlf_control_runs_without_awk(
     runner = process_runner.ProcessRunner(corpus_root=corpus_root, awk_executable=None)
     case = next(case for case in job.cases if _is_crlf_checkable(case, implementation))
     _run_crlf_control(runner, job, case, implementation)
+
+
+@pytest.mark.parametrize(
+    ("stdout", "accepted"),
+    [
+        pytest.param(b"503 1\n200 3\n404 1\n", True, id="reordered-lines"),
+        pytest.param(b"200 2\n404 1\n503 1\n", False, id="incorrect-counts"),
+        pytest.param(b"503 1\n200 3\n404 1", False, id="missing-final-newline"),
+    ],
+)
+def test_sorted_lines_crlf_control_uses_declared_comparison(
+    monkeypatch: pytest.MonkeyPatch,
+    stdout: bytes,
+    accepted: bool,  # ruff: ignore[boolean-type-hint-positional-argument] - pytest supplies parametrized values positionally
+    process_runner_instance: process_runner.ProcessRunner,
+) -> None:
+    """The CRLF control honours sorted-lines and rejects other differences."""
+    job = select_job(JOBS, "aggregate-status-counts")
+    implementation = implementation_of(job, model.ScriptKind.AWK)
+    case = next(
+        case
+        for case in job.cases
+        if case.case_id == "access-log" and _is_crlf_checkable(case, implementation)
+    )
+    observed = model.ObservedOutcome(stdout, b"", 0)
+    monkeypatch.setattr(
+        process_runner.ProcessRunner,
+        "run",
+        lambda _self, _implementation, _case: observed,
+    )
+    if accepted:
+        _run_crlf_control(process_runner_instance, job, case, implementation)
+        return
+    with pytest.raises(AssertionError, match="CRLF input"):
+        _run_crlf_control(process_runner_instance, job, case, implementation)
 
 
 @pytest.mark.parametrize(
