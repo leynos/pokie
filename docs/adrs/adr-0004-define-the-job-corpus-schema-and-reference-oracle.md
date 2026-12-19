@@ -98,9 +98,11 @@ version 1.
 
 The reference oracle models proposed pokie semantics in pure Python and is
 tested against every case's exact expected outcome. Executable alternatives
-must agree or declare a divergence with a reason; a declaration whose case now
-agrees is stale and fails. The decision register and Phase 1 findings live in
-`docs/decision-register.md` and `docs/job-corpus.md`.
+must agree with the oracle or declare a divergence with a reason and the
+alternative outcome they expect (`stdout` or `hex`, and `exit_status`); a
+declaration whose case now agrees is stale and fails, and a timeout, crash, or
+unrelated output fails as an unexpected difference. The decision register and
+Phase 1 findings live in `docs/decision-register.md` and `docs/job-corpus.md`.
 
 ## Consequences
 

@@ -159,10 +159,19 @@ def agreement_failure(
         findings.Agreement.DECLARED_DIVERGENCE,
     }:
         return None
+    declaration = comparison.declared_divergence(implementation, case)
+    if declaration is not None:
+        expected = (
+            f"declared {declaration.stdout!r} with status "
+            f"{declaration.exit_status} on {case.case_id}"
+        )
+    else:
+        expected = (
+            f"expected {case.expected.stdout!r} with status {case.expected.exit_status}"
+        )
     return (
         f"{job.job_id}/{case.case_id}: {implementation.path} is {agreement}, "
-        f"expected {case.expected.stdout!r} with status "
-        f"{case.expected.exit_status}; observed {describe(outcome)}"
+        f"{expected}; observed {describe(outcome)}"
     )
 
 
@@ -244,9 +253,8 @@ def test_alternative_agrees_or_declares_divergence(
 
     The second half matters as much as the first: a declaration whose case now
     agrees is stale, and a stale declaration would otherwise hide a mistaken
-    expectation. A declared divergence is also relabelled as timed out, because
-    a timeout leaves an exit status and often an empty stdout that would
-    otherwise satisfy the declaration by accident.
+    expectation. A declared divergence must also match its declared alternative
+    outcome, so a timeout or crash with unrelated output is rejected.
 
     The awk this skip reasons about is read off the runner that would start
     it, so a missing interpreter is a skip here rather than a silent pass.
@@ -255,12 +263,20 @@ def test_alternative_agrees_or_declares_divergence(
     outcome = process_runner_instance.run(implementation, case)
     failure = agreement_failure(job, case, implementation, outcome)
     assert failure is None, failure
-    if any(d.case_id == case.case_id for d in implementation.divergences):
-        rejection = agreement_failure(
-            job, case, implementation, dataclasses.replace(outcome, timed_out=True)
-        )
+    declaration = comparison.declared_divergence(implementation, case)
+    if declaration is None:
+        return
+    rejected = (
+        ("timeout", dataclasses.replace(outcome, timed_out=True)),
+        (
+            "crash",
+            model.ObservedOutcome(b"", b"awk: crash\n", 2),
+        ),
+    )
+    for label, relabelled in rejected:
+        rejection = agreement_failure(job, case, implementation, relabelled)
         assert rejection is not None, (
-            f"{job.job_id}/{case.case_id}: {implementation.path} accepted a timeout"
+            f"{job.job_id}/{case.case_id}: {implementation.path} accepted a {label}"
         )
 
 

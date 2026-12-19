@@ -56,7 +56,7 @@ _JOB_KEYS = frozenset({"schema", "observations", *_REQUIRED_JOB_KEYS})
 _PROGRAM_KEYS = frozenset({"path", "args"})
 _SCRIPT_KEYS = frozenset({"kind", "path", "args", "comparison", "divergences"})
 _DESCRIBED_KEYS = frozenset({"kind", "tool", "description"})
-_DIVERGENCE_KEYS = frozenset({"case", "reason"})
+_DIVERGENCE_KEYS = frozenset({"case", "reason", "stdout", "hex", "exit_status"})
 _CASE_KEYS = frozenset({
     "id",
     "tags",
@@ -150,7 +150,7 @@ def _load_program(value: object, where: Where) -> model.ProposedProgram:
 
 
 def _load_divergence(value: object, where: Where) -> model.Divergence:
-    """Load one declared divergence: the case it differs on, and why.
+    """Load one declared divergence: the case, why, and expected outcome.
 
     Returns
     -------
@@ -158,10 +158,12 @@ def _load_divergence(value: object, where: Where) -> model.Divergence:
     """
     table = _table(value, where)
     _no_unknown_keys(table, _DIVERGENCE_KEYS, where)
-    _all_required(table, ("case", "reason"), where)
+    _all_required(table, ("case", "reason", "exit_status"), where)
     return model.Divergence(
         case_id=_text(table["case"], _dotted(where, "case")),
         reason=_text(table["reason"], _dotted(where, "reason")),
+        stdout=_contents(table, where, names=("stdout", "hex")),
+        exit_status=_integer(table["exit_status"], _dotted(where, "exit_status")),
     )
 
 

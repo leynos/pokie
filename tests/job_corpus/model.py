@@ -175,9 +175,10 @@ class ObservedOutcome:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Divergence:
-    """A case where an alternative is expected to disagree with the oracle.
+    """A case where an alternative is expected to produce a different outcome.
 
-    Tests fail if a declared divergence agrees, so stale claims cannot hide.
+    Tests fail if a declared divergence agrees with the oracle or produces an
+    unrelated outcome, so stale or mistaken claims cannot hide.
     """
 
     case_id: str
@@ -185,6 +186,12 @@ class Divergence:
 
     reason: str
     """Why the difference is inherent to the alternative's language."""
+
+    stdout: bytes
+    """The exact standard output expected from the alternative on this case."""
+
+    exit_status: int
+    """The exit status expected from the alternative on this case."""
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

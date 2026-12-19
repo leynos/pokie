@@ -34,12 +34,64 @@ def compare_outcome(
     return observed.stdout == expected.stdout
 
 
+def declared_divergence(
+    implementation: model.ScriptImplementation, case: model.JobCase
+) -> model.Divergence | None:
+    """Return the implementation's declaration for ``case``, if any.
+
+    Parameters
+    ----------
+    implementation : model.ScriptImplementation
+        The executable implementation and its divergence declarations.
+    case : model.JobCase
+        The input case to look up.
+
+    Returns
+    -------
+    model.Divergence | None
+        The matching declaration, or ``None`` when the case is not declared.
+    """
+    return next(
+        (item for item in implementation.divergences if item.case_id == case.case_id),
+        None,
+    )
+
+
+def _divergence_matches(
+    divergence: model.Divergence,
+    observed: model.ObservedOutcome,
+    comparison: model.Comparison,
+) -> bool:
+    """Return whether ``observed`` matches a declaration's expected outcome.
+
+    Parameters
+    ----------
+    divergence : model.Divergence
+        The declared alternative outcome.
+    observed : model.ObservedOutcome
+        The captured output, exit status, and timeout flag.
+    comparison : model.Comparison
+        The permitted stdout ordering relaxation.
+
+    Returns
+    -------
+    bool
+    """
+    expected = model.ExpectedOutcome(
+        divergence.stdout, divergence.exit_status, model.Failure.NONE
+    )
+    return compare_outcome(expected, observed, comparison)
+
+
 def evaluate_agreement(
     implementation: model.ScriptImplementation,
     case: model.JobCase,
     observed: model.ObservedOutcome,
 ) -> findings.Agreement:
-    """Classify agreement and declarations; an obsolete declaration is stale.
+    """Classify agreement and declarations; an obsolete or unrelated claim fails.
+
+    A declaration must name the alternative outcome, so a crash or an
+    unrelated difference is not accepted as a genuine divergence.
 
     Parameters
     ----------
@@ -58,15 +110,15 @@ def evaluate_agreement(
     if observed.timed_out:
         return findings.Agreement.UNEXPECTED_DIFFERENCE
     agrees = compare_outcome(case.expected, observed, implementation.comparison)
-    declared = any(item.case_id == case.case_id for item in implementation.divergences)
-    if declared:
+    declaration = declared_divergence(implementation, case)
+    if declaration is None:
         return (
-            findings.Agreement.STALE_DIVERGENCE
+            findings.Agreement.AGREED
             if agrees
-            else findings.Agreement.DECLARED_DIVERGENCE
+            else findings.Agreement.UNEXPECTED_DIFFERENCE
         )
-    return (
-        findings.Agreement.AGREED
-        if agrees
-        else findings.Agreement.UNEXPECTED_DIFFERENCE
-    )
+    if agrees:
+        return findings.Agreement.STALE_DIVERGENCE
+    if _divergence_matches(declaration, observed, implementation.comparison):
+        return findings.Agreement.DECLARED_DIVERGENCE
+    return findings.Agreement.UNEXPECTED_DIFFERENCE

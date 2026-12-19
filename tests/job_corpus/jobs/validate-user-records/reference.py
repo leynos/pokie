@@ -14,8 +14,8 @@ part of that comparison, so its shape and length are not evidence about
 pokie's ergonomics. Read it as a specification that happens to be executable.
 
 Usage: ``reference.py [FILE ...]``; no operands reads standard input. Input is
-decoded per record with strict UTF-8, so an invalid byte fails after the
-records before it have already been printed.
+decoded per record with strict UTF-8; an invalid byte reports an input error
+and exits 1 without printing partial counts.
 """
 
 import collections
@@ -160,17 +160,27 @@ def read_operands(
     return users, rejected
 
 
-def main(operands: list[str]) -> None:
+def main(operands: list[str]) -> int:
     """Print the accepted-user count and the rejected-record total.
 
     Parameters
     ----------
     operands : list[str]
         File names to read; empty, or ``["-"]``, means standard input.
+
+    Returns
+    -------
+    int
+        The process exit status: 0 on success, 1 on an input failure.
     """
-    users, rejected = read_operands(operands)
+    try:
+        users, rejected = read_operands(operands)
+    except UnicodeDecodeError:
+        print("input error: invalid UTF-8", file=sys.stderr)
+        return 1
     print(len(users), sum(rejected.values()))
+    return 0
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    raise SystemExit(main(sys.argv[1:]))

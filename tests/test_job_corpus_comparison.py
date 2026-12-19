@@ -38,36 +38,54 @@ def test_outcome_comparison_preserves_observable_contract(
     [
         (False, "matches", findings.Agreement.AGREED),
         (True, "matches", findings.Agreement.STALE_DIVERGENCE),
-        (False, "differs", findings.Agreement.UNEXPECTED_DIFFERENCE),
-        (True, "differs", findings.Agreement.DECLARED_DIVERGENCE),
+        (False, "declared", findings.Agreement.UNEXPECTED_DIFFERENCE),
+        (True, "declared", findings.Agreement.DECLARED_DIVERGENCE),
+        (True, "differs", findings.Agreement.UNEXPECTED_DIFFERENCE),
+        (True, "crash", findings.Agreement.UNEXPECTED_DIFFERENCE),
         (True, "timeout", findings.Agreement.UNEXPECTED_DIFFERENCE),
         (False, "timeout", findings.Agreement.UNEXPECTED_DIFFERENCE),
     ],
 )
-def test_agreement_checks_both_halves_of_divergence_claim(
+def test_agreement_checks_declared_divergence_outcome(
     reference_implementation: tuple[model.CorpusJob, model.ScriptImplementation],
     agreement: findings.Agreement,
     result: str,
     *,
     declared: bool,
 ) -> None:
-    """A declaration needs an observed difference; timeout supplies no evidence."""
+    """A declaration needs the declared outcome; timeout and crashes do not pass."""
     job, implementation = reference_implementation
     case = job.cases[0]
+    declared_stdout = case.expected.stdout + b"alternative\n"
+    declared_status = case.expected.exit_status + 1
     declarations = (
-        (model.Divergence(case.case_id, "different language"),) if declared else ()
+        (
+            model.Divergence(
+                case.case_id, "different language", declared_stdout, declared_status
+            ),
+        )
+        if declared
+        else ()
     )
     implementation = dataclasses.replace(implementation, divergences=declarations)
-    outcome = model.ObservedOutcome(
-        case.expected.stdout,
-        b"",
-        case.expected.exit_status + (1 if result == "differs" else 0),
-        timed_out=result == "timeout",
-    )
-    why = "declarations must match the observed agreement truth table"
-    assert comparison.evaluate_agreement(implementation, case, outcome) is agreement, (
-        why
-    )
+    outcomes = {
+        "matches": model.ObservedOutcome(
+            case.expected.stdout, b"", case.expected.exit_status
+        ),
+        "declared": model.ObservedOutcome(declared_stdout, b"", declared_status),
+        "differs": model.ObservedOutcome(
+            case.expected.stdout + b"unrelated\n", b"", case.expected.exit_status
+        ),
+        "crash": model.ObservedOutcome(b"", b"awk: crash\n", 2),
+        "timeout": model.ObservedOutcome(
+            declared_stdout, b"", declared_status, timed_out=True
+        ),
+    }
+    why = "declarations must match the reference, declared alternative, or neither"
+    assert (
+        comparison.evaluate_agreement(implementation, case, outcomes[result])
+        is agreement
+    ), why
 
 
 def test_sorted_comparison_splits_only_newline_bytes() -> None:

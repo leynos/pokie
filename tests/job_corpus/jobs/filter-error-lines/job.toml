@@ -18,7 +18,7 @@ kind = "awk"
 path = "alternative.awk"
 comparison = "exact"
 divergences = [
-  { case = "invalid-utf8", reason = "awk passes bytes through without encoding validation." },
+  { case = "invalid-utf8", reason = "awk passes bytes through without encoding validation.", hex = "6f6b204552524f52206f6e650afffe204552524f520a6c61746572204552524f520a", exit_status = 0 },
 ]
 
 [[alternatives]]
@@ -26,7 +26,7 @@ kind = "shell"
 path = "alternative.sh"
 comparison = "exact"
 divergences = [
-  { case = "invalid-utf8", reason = "grep passes bytes through without encoding validation." },
+  { case = "invalid-utf8", reason = "grep passes bytes through without encoding validation.", hex = "6f6b204552524f52206f6e650afffe204552524f520a6c61746572204552524f520a", exit_status = 0 },
 ]
 
 [[alternatives]]

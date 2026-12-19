@@ -1,8 +1,8 @@
-"""Synthetic controls for multi-file lifecycles and latency boundaries.
+"""Synthetic controls for multi-file lifecycles, latency, and input failures.
 
 These controls exercise inputs beyond the committed case inventory so a
-regression in state across operands, zero samples, or unmatched latency
-records fails without changing the corpus's eighteen-case plan.
+regression in state across operands, zero samples, unmatched latency records,
+or an input failure fails without changing the corpus's eighteen-case plan.
 """
 
 import dataclasses
@@ -158,3 +158,30 @@ def test_synthetic_control_matches_expected_outcome(
     assert outcome.stdout == control.case.expected.stdout, why
     assert outcome.exit_status == 0, why
     assert outcome.stderr == b"", why
+
+
+def test_user_record_oracle_classifies_invalid_utf8_input(
+    repository_jobs: tuple[model.CorpusJob, ...],
+    process_runner_instance: process_runner.ProcessRunner,
+) -> None:
+    """Invalid UTF-8 is an input error, not an uncaught traceback."""
+    job = select_job(repository_jobs, "validate-user-records")
+    reference = implementation_of(job, model.ScriptKind.REFERENCE)
+    case = model.JobCase(
+        case_id="invalid-utf8-input",
+        tags=(),
+        operands=("users.log",),
+        inputs=(model.InputFile("users.log", b"user=ada uid=42\n\xff\n"),),
+        expected=model.ExpectedOutcome(b"", 1, model.Failure.INPUT),
+        earliest_task="1.1.1",
+    )
+    outcome = process_runner_instance.run(reference, case)
+    why = (
+        f"expected status 1 and an input error prefix; observed "
+        f"status {outcome.exit_status}, stdout {outcome.stdout!r}, "
+        f"stderr {outcome.stderr!r}"
+    )
+    assert outcome.exit_status == 1, why
+    assert outcome.stdout == b"", why
+    assert outcome.stderr.startswith(b"input error:"), why
+    assert b"Traceback" not in outcome.stderr, why

@@ -18,7 +18,7 @@ args = ["--strict"]
 kind = "awk"
 path = "alternative.awk"
 comparison = "sorted-lines"
-divergences = [{ case = "sample-case", reason = "POSIX leaves array order unspecified." }]
+divergences = [{ case = "sample-case", reason = "POSIX leaves array order unspecified.", stdout = "a\n", exit_status = 0 }]
 
 [[alternatives]]
 kind = "prior-art"

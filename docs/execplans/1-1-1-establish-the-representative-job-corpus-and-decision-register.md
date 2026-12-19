@@ -40,8 +40,9 @@ proposed pokie semantics, standing in for the interpreter that does not yet
 exist) and its awk and shell alternatives as real subprocesses, and checks that:
 
 - the reference reproduces every expected outcome exactly;
-- each other alternative agrees, or diverges only on cases where the job
-  declares a divergence with a reason;
+- each other alternative agrees, or produces only the declared outcome on
+  cases where the job declares a divergence with a reason and expected
+  alternative outcome;
 - the corpus covers all three categories and every required edge case;
 - the decision register gives exactly one owner to each of Q1–Q8 and agrees
   with the jobs; and
@@ -359,6 +360,21 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   sequential gate run. The corpus verdict is
   `proceed to 1.1.2 with OBS-01, OBS-02, and OBS-03 as its agenda`, and Q1–Q8
   remain open for their stated owners.
+- [x] (2026-12-19) Hosted ExecPlan assessment of `7c950e2` (request comment
+  7856402514; CodeRabbit reply 7856447080; Assessment-ID
+  `PLAN-1-1-1-20261219-02`) returned `incomplete` with two findings, both
+  verified against source and repaired:
+  - declared divergences now carry the expected alternative outcome (`stdout`
+    or `hex`, and `exit_status`); `comparison.evaluate_agreement` requires that
+    outcome, so a timeout, crash, or unrelated output is an unexpected
+    difference, and the four corpus declarations and sample job state their
+    expected outputs. The alternative sweep relabels each declared run as both
+    timed out and crashed and requires rejection; audit diagnostics and the
+    comparison truth table cover the new control.
+  - `validate-user-records/reference.py` now catches `UnicodeDecodeError`,
+    prints `input error: invalid UTF-8` to stderr and exits 1. A synthetic
+    subprocess control runs `user=ada uid=42\n` followed by `\xff\n` and
+    asserts the prefix, empty stdout, and that no traceback is emitted.
 - [x] (2026-12-18) Hosted ExecPlan assessment of `2200352` (request comment
   7853445762; CodeRabbit reply 7853518475) returned `incomplete` with five
   findings. Repaired all five: multi-file reference lifecycles now share one
@@ -1161,6 +1177,24 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   silences a family only when every location in that family lies in those two
   files, so a copy elsewhere still blocks. Date/Author: 2026-10-31,
   implementation agent after the scrutineer's gate run.
+- Decision (2026-12-19, declared divergence outcomes): a declared divergence
+  states the alternative outcome it expects, encoded as `stdout` or `hex` and
+  `exit_status`, and `comparison.evaluate_agreement` accepts only that outcome
+  on a declared case. Rationale: accepting any non-timeout difference let an
+  awk crash with empty output and status 2 satisfy a `python-int-spellings`
+  declaration that specifies `1 2` and status 0. Timeouts, crashes, unrelated
+  outputs, and stale agreement now all fail, and each mismatch names the
+  declared outcome in its diagnostic. Date/Author: 2026-12-19, implementation
+  agent after hosted assessment `PLAN-1-1-1-20261219-02`.
+- Decision (2026-12-19, user-record oracle input failures): the
+  `validate-user-records` reference catches `UnicodeDecodeError` and reports
+  `input error: invalid UTF-8` with status 1, matching the other ten reference
+  oracles and the developer guide's reference convention. Rationale: an invalid
+  byte after valid records otherwise escaped as a traceback, which is neither
+  the documented prefix nor a classified input failure; a synthetic subprocess
+  control covers `user=ada uid=42\n\xff\n` without adding a corpus case.
+  Date/Author: 2026-12-19, implementation agent after hosted assessment
+  `PLAN-1-1-1-20261219-02`.
 - Decision (2026-12-19, owner adjudication and compensating controls): the
   project owner accepted the EP-M2 and EP-M3 red-first process deviation and
   the compensating verification recorded under `Artefacts and notes`. The
@@ -1185,10 +1219,10 @@ roadmap checks, and the Phase 1 findings document states the hand-off to task
 1.1.2. The committed snapshot tests pin both report variants.
 
 The full sequential gate set passed on the final assessed-incomplete candidate
-and again after each assessment repair round, including the third assessment's
-owner-decision and OBS-03 reconciliation: `make fmt`, `make check-fmt`,
+and again after each assessment repair round, including the fourth assessment's
+declared-divergence and input-failure repairs: `make fmt`, `make check-fmt`,
 `make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate 100%, duplication
-gate six reasoned exceptions), `make typecheck`, `make test` (356 passed, 2
+gate six reasoned exceptions), `make typecheck`, `make test` (366 passed, 2
 snapshots), `make markdownlint` (including `make spelling`), `make nixie`,
 `make audit`, `make validate`, `make test-workflow-contracts`, `make build`,
 and the CI coverage command:
@@ -1198,13 +1232,13 @@ uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 356 tests; first-party lines 3730/3824 = 97.54%, within
+The coverage run passed 366 tests; first-party lines 3828/3924 = 97.55%, within
 the one-point tolerance of the 98.04% baseline. The mawk container run reported
 24 passed and 21 deselected for the alternatives file, and 25 passed and 41
 deselected when the selected-awk shell tests were included. The candidate
-changes 73 files in total; outside `tests/job_corpus/jobs/` it changes 14
-Python files and 2,154 net Python lines, inside the 92-file and 9,600-line
-ceiling.
+changes 86 files in total; outside `tests/job_corpus/jobs/` it changes 42
+files, including 23 Python files with 2,345 net Python lines, inside the
+92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
 property models, exhaustive failure/status controls, reference diagnostic
@@ -1233,23 +1267,26 @@ same figure from the same command.
 ### Current validation record
 
 The 2026-12-19 candidate completes EP-M2–EP-M5, its assessment repairs, the
-owner-accepted red-first deviation record, and the OBS-03 reconciliation, with
-**356 passed** tests and two passing snapshots, and first-party coverage of
-3,730/3,824 lines (97.54%). The sequential gate logs are under
+owner-accepted red-first deviation record, the OBS-03 reconciliation, declared
+divergence outcomes, and the user-record input-failure classification, with
+**366 passed** tests and two passing snapshots, and first-party coverage of
+3,828/3,924 lines (97.55%). The sequential gate logs are under
+`/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/lint-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/typecheck-pokie-1-1-1-complete-job-corpus.out`,
-`/tmp/spelling-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/nixie-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/audit-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/validate-pokie-1-1-1-complete-job-corpus.out`,
-`/tmp/workflow-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/test-workflow-contracts-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/build-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/coverage-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/test-pokie-1-1-1-complete-job-corpus.out`,
-`/tmp/mawk-pokie-1-1-1-complete-job-corpus.out`, and
-`/tmp/mawk-shell-pokie-1-1-1-complete-job-corpus.out`. The duplication gate
-allowed six reasoned families: the existing `tests/conftest.py` /
+`/tmp/mawk-pokie-1-1-1-complete-job-corpus.out`,
+`/tmp/mawk-shell-pokie-1-1-1-complete-job-corpus.out`, and
+`/tmp/cs-pokie-1-1-1-complete-job-corpus.out`. The duplication gate allowed six
+reasoned families: the existing `tests/conftest.py` /
 `tests/test_job_corpus_toml.py` loader call, the standalone reference scaffolds'
 `iterate_records` helpers, their operand loops, a lazy multi-file operand
 reader shared in shape by three updated references and `validate-request-ids`,
@@ -1430,10 +1467,14 @@ Obligations:
 - Obligation INV-ORACLE-2: for every executable non-reference alternative,
   the outcome (stdout and exit status, under the alternative's `comparison`,
   `exact` or `sorted-lines`) equals the expected outcome on every case not
-  listed in its `divergences`, and differs on every case that is listed.
+  listed in its `divergences`, and equals the declared alternative outcome on
+  every case that is listed. Agreement with the oracle on a listed case is
+  stale, and a timeout, crash, or unrelated difference is an unexpected
+  difference.
   - Method: parameterized end-to-end tests.
-  - Rationale: the second clause catches stale declarations, which would
-    otherwise hide a mistaken expectation.
+  - Rationale: the second clause catches stale declarations, while the
+    expected alternative outcome rejects crashes and unrelated failures that
+    would otherwise satisfy a declaration vacuously.
   - Domain: every `(job, case, alternative)` triple with an awk or shell
     script.
   - Artefact:
@@ -1444,8 +1485,9 @@ Obligations:
     (`filter-error-lines/invalid-utf8`, `aggregate-status-counts/invalid-utf8`,
     `validate-user-records/python-int-spellings`,
     `aggregate-endpoint-latency/float-spellings`); unit tests of
-    `comparison.evaluate_agreement` cover all four agreement classes; a
-    behavioural scenario shows a stale declaration is reported.
+    `comparison.evaluate_agreement` cover all four agreement classes, plus
+    crash and unrelated-difference controls; a behavioural scenario shows a
+    stale declaration is reported.
 - Obligation INV-COV-1: the corpus has at least two jobs in each category
   and every tag in the `CaseTag` vocabulary appears on at least one case.
   - Method: Hypothesis property of `policy.find_coverage_gaps` plus the
@@ -1648,7 +1690,9 @@ when /\bERROR\b/:
   `ok ERROR one\n`, status 1, failure `input`.
 - Alternatives: awk `/(^|[^A-Za-z0-9_])ERROR([^A-Za-z0-9_]|$)/` and shell
   `grep -E` with the same expression, both declaring a divergence on
-  `invalid-utf8` (neither validates encodings); status quo `grep -w ERROR`.
+  `invalid-utf8` (neither validates encodings) with hex stdout
+  `ok ERROR one\n\xff\xfe ERROR\nlater ERROR\n` and status 0; status quo
+  `grep -w ERROR`.
 - Observations: OBS-01 (ambiguity, DES-4.1): "normalizing standard text line
   endings" does not say whether a lone `\r` or `U+2028` ends a record; corpus
   inputs avoid both until 1.1.2 decides. OBS-02 (ambiguity, DES-4.1 and DES-9):
@@ -1751,8 +1795,9 @@ when NF > 2:
   `user=lin uid=no`, `user=sam uid=-1`. Expected `1 2\n`, status 0.
 - Case `python-int-spellings` (tags `unicode`; earliest 4.1.2): records
   `user=ravi uid=٤٢`, `user=kim uid=1_000`, `user=lee uid=+7`. Expected
-  `3 0\n`. The awk alternative prints `1 2` and declares the divergence: its
-  explicit regular expression accepts only ASCII signed decimals.
+  `3 0\n`. The awk alternative prints `1 2` with status 0 and declares that
+  divergence: its explicit regular expression accepts only ASCII signed
+  decimals.
 - Alternatives: awk using `match` and `substr`; prior art, PAWK
   (`pawk -B 'users = {}' ...` with the capture tuple `m`, text only); status
   quo, a Python loop with `re.search`, `try`/`except ValueError`, and a
@@ -1868,7 +1913,8 @@ end:
 - Alternatives: awk with `comparison = "sorted-lines"` (POSIX leaves
   `for (key in array)` order unspecified); shell
   `awk 'NF >= 9 { print $9 }' "$@" | sort | uniq -c | awk '{ print $2, $1 }'`
-  run with `LC_ALL=C`. Both declare a divergence on `invalid-utf8`.
+  run with `LC_ALL=C`. Both declare a divergence on `invalid-utf8` with stdout
+  `200 1\n` and status 0.
 - Notes: this is the named non-accumulating-per-record workload for roadmap
   task 5.2.1.
 
@@ -1904,9 +1950,9 @@ end:
   `/a 20` and `/b nan` and fail this case.
 - Case `float-spellings` (earliest 4.1.2): `c.log` holds `/d 1e3` and
   `/d inf`. Expected `/d 1000.00\nrejected 1 of 2\n`. The awk alternative prints
-  `rejected 2 of 2` and declares the divergence: its explicit decimal regular
-  expression rejects exponent notation, whereas `float` follows Python's
-  `float()`.
+  `rejected 2 of 2\n` with status 0 and declares that divergence: its explicit
+  decimal regular expression rejects exponent notation, whereas `float` follows
+  Python's `float()`.
 - Alternatives: awk with `sorted-lines`; status quo.
 - Observations: OBS-09 (ergonomic smell, DC-3): `float` accepts `nan` and
   `inf`, so the program needs a `math.isfinite` guard; DC-3 already states that
@@ -2761,8 +2807,8 @@ The remaining types follow the same pattern: `JobCategory`, `QuestionId`,
 `Comparison` (`exact`, `sorted-lines`), `ObservationKind`, `EvidenceStatus`;
 `ObservedOutcome(stdout, stderr, exit_status, timed_out)`,
 `JobCase(case_id, tags, operands, inputs, expected, earliest_task)`,
-`Divergence(case_id, reason)`, `DescribedAlternative(kind, tool, description)`,
-`ProposedProgram(path, args)`,
+`Divergence(case_id, reason, stdout, exit_status)`,
+`DescribedAlternative(kind, tool, description)`, `ProposedProgram(path, args)`,
 `Observation(observation_id, kind, contracts, questions, summary)`,
 `CorpusJob(job_id, title, category,
 goals, decisions, contracts, evidence_status, provenance, program,
@@ -2799,7 +2845,7 @@ kind = "awk"
 path = "alternative.awk"
 comparison = "exact"
 divergences = [
-  { case = "python-int-spellings", reason = "The awk validator accepts only ASCII signed decimals." },
+  { case = "python-int-spellings", reason = "awk accepts only ASCII decimals.", stdout = "1 2\n", exit_status = 0 },
 ]
 
 [[alternatives]]

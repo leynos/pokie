@@ -28,7 +28,9 @@ divergences, and observations. The schema and rationale are recorded in
   pure Python and does not use the language implementation it checks.
 - `alternative.awk` and `alternative.sh` are independent alternatives. A
   declared divergence records why an alternative cannot match the oracle on a
-  particular case; the tests fail if that divergence becomes stale.
+  particular case and the outcome it expects instead (`stdout` or `hex`, and
+  `exit_status`); the tests fail if the declaration becomes stale or the run
+  does not produce that declared alternative outcome.
 - Observations are contract tensions found while specifying the job. An
   ambiguity, ergonomic smell, or host divergence is recorded with its affected
   contracts and open questions. A contradiction flips the Phase 1 verdict to

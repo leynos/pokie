@@ -209,7 +209,7 @@ def test_reference_divergences_produce_one_finding_per_implementation(
     reference = dataclasses.replace(
         reference,
         divergences=tuple(
-            model.Divergence(case.case_id, "unsupported") for case in job.cases
+            model.Divergence(case.case_id, "unsupported", b"", 1) for case in job.cases
         ),
     )
     job = dataclasses.replace(job, alternatives=(reference,))
@@ -226,7 +226,7 @@ def test_duplicate_divergences_identify_the_script_and_case(
     """Repeated valid declarations remain actionable instead of collapsing."""
     job, reference = reference_implementation
     case_id = job.cases[0].case_id
-    declaration = model.Divergence(case_id, "deliberate alternative semantics")
+    declaration = model.Divergence(case_id, "deliberate alternative semantics", b"", 1)
     alternative = dataclasses.replace(
         reference,
         kind=model.ScriptKind.AWK,
@@ -252,7 +252,7 @@ def test_divergence_defects_are_independently_actionable(
         reference,
         kind=model.ScriptKind.AWK,
         path=reference.path.with_name("first.awk"),
-        divergences=(model.Divergence(unknown, " "),),
+        divergences=(model.Divergence(unknown, " ", b"", 1),),
     )
     second = dataclasses.replace(first, path=reference.path.with_name("second.awk"))
     job = dataclasses.replace(job, alternatives=(reference, first, second))

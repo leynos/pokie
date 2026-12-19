@@ -175,9 +175,11 @@ that names exactly one file.
 
 `comparison.compare_outcome` answers whether stdout and exit status agree under
 a `Comparison`; `comparison.evaluate_agreement` classifies a case against its
-divergence declarations, and reports a declared divergence that now agrees as
-stale. `audit.verify_case(job, implementation, case, runner)` runs one case
-through the port and keeps the observation, the classification, and any
+divergence declarations. A declared divergence carries the alternative outcome
+it expects (`stdout` or `hex`, plus `exit_status`), so a declaration whose case
+now agrees is stale and a timeout, crash, or unrelated output is an unexpected
+difference. `audit.verify_case(job, implementation, case, runner)` runs one
+case through the port and keeps the observation, the classification, and any
 reference diagnostic.
 `audit.audit_corpus(jobs, register, task_ids, findings_text)` takes loaded
 values only and returns an `AuditReport` of ordered findings with a separate
@@ -245,7 +247,8 @@ snapshot of the stable report boundary lives in `tests/__snapshots__/`.
    vacuously.
 4. Implement the reference with exact expected bytes, then add alternatives
    and run them. Declare a divergence only where the alternative language
-   cannot match the oracle, with the inherent reason.
+   cannot match the oracle, with the inherent reason and the outcome the
+   alternative is expected to produce (`stdout` or `hex`, and `exit_status`).
 5. Record any contract tension as an observation with its kind, contracts,
    questions, and summary. A contradiction flips the audit verdict to
    `revise-contracts`; do not hide it.
@@ -254,14 +257,16 @@ snapshot of the stable report boundary lives in `tests/__snapshots__/`.
 
 Reference oracles decode and process records one at a time so output before an
 input failure matches the specified outcome, and they prefix failure
-diagnostics with the failure category (for example `input error:`). They emit
-no standard error on success. A reference accepting multiple operands reads
-them through one lazy iterator, so record numbering, bindings, and any output
-printed at the end persist across files, and an early exit stops reading later
-files. When a guard or adapter rejects a candidate, implement the binding
-transaction explicitly: Python's native `match` does not isolate candidate
-bindings from rejected cases (OBS-08). Keep output ordering deterministic;
-where an alternative cannot, use the job's `sorted-lines` comparison.
+diagnostics with the failure category (for example `input error:`). A
+`UnicodeDecodeError` is caught and reported as `input error: invalid UTF-8`
+with status 1 rather than escaping as a traceback. They emit no standard error
+on success. A reference accepting multiple operands reads them through one lazy
+iterator, so record numbering, bindings, and any output printed at the end
+persist across files, and an early exit stops reading later files. When a guard
+or adapter rejects a candidate, implement the binding transaction explicitly:
+Python's native `match` does not isolate candidate bindings from rejected cases
+(OBS-08). Keep output ordering deterministic; where an alternative cannot, use
+the job's `sorted-lines` comparison.
 
 Awk and shell alternatives use only POSIX features, validate encodings
 explicitly with regular expressions where applicable, and run under `LC_ALL=C`.

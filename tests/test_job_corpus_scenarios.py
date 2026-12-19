@@ -140,7 +140,10 @@ def add_divergence(corpus_scenario: ScenarioState, case_id: str) -> None:
     awk = implementation_of(job, model.ScriptKind.AWK)
     replacement = dataclasses.replace(
         awk,
-        divergences=(*awk.divergences, model.Divergence(case_id, "temporary control")),
+        divergences=(
+            *awk.divergences,
+            model.Divergence(case_id, "temporary control", b"1 3\n", 0),
+        ),
     )
     corpus_scenario.job = replace_alternative(job, replacement)
 
