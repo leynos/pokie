@@ -218,7 +218,10 @@ invoke `awk` or a `JOB_CORPUS_AWK` expansion (for example
 alternative sweep and the behavioural awk scenario step; reference oracles and
 shell scripts that do not invoke awk still run. The shell inspection in
 `tests/steps/shell_awk.py` treats an unquoted newline as a command boundary,
-while keeping quoted newlines and backslash continuations intact.
+while keeping quoted newlines and backslash continuations intact. Inspection
+reports an explicit `AwkInspection` outcome (`REQUIRED`, `NOT_REQUIRED`, or
+`UNINSPECTABLE`); `requires_awk` raises `EvidenceFormatError` rather than
+treating an unreadable or unlexable script as not requiring awk.
 `tests/conftest.py` resolves and probes the awk once in `pytest_configure`,
 stores the executable, banner, and pin status in the session stash, and the
 report header formats those stored facts: discovery and the probe have a narrow

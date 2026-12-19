@@ -10,7 +10,7 @@ import functools
 import typing as typ
 
 import pytest
-from job_corpus import model
+from job_corpus import model, ports
 from job_corpus.adapters import process_runner
 from steps.job_corpus_support import (
     assert_missing_awk_policy,
@@ -20,6 +20,7 @@ from steps.job_corpus_support import (
     shell_implementation,
     skip_without_awk,
 )
+from steps.shell_awk import AwkInspection, script_invokes_awk
 
 if typ.TYPE_CHECKING:
     import pathlib
@@ -155,9 +156,6 @@ def test_requires_awk_classifies_corpus_implementations(
             True,
             id="substitution-after-word-hash",
         ),
-        pytest.param('echo "abc\\', False, id="trailing-backslash-in-quote"),
-        pytest.param("printf done \\", False, id="trailing-backslash"),
-        pytest.param("echo 'unterminated", False, id="unterminated-single-quote"),
         pytest.param(
             "result=\"$(printf ok # )\nawk 'BEGIN { print 1 }'\n)\"; "
             "printf '%s\\n' \"$result\"\n",
@@ -190,18 +188,33 @@ def test_requires_awk_inspects_shell_command_positions(
     assert requires_awk(implementation, tmp_path) is expected, why
 
 
-def test_script_inspection_ignores_missing_and_malformed_scripts(
-    tmp_path: pathlib.Path,
-) -> None:
-    """A missing or unlexable shell script does not claim to require awk."""
-    malformed = tmp_path / "malformed.sh"
-    malformed.write_text("if true; then 'unterminated\n", encoding="utf-8")
+def test_script_inspection_reports_missing_script(tmp_path: pathlib.Path) -> None:
+    """A missing script is uninspectable and fails with a clear error."""
     missing = shell_implementation("missing.sh")
-    broken = shell_implementation(malformed.name)
-    why = "a missing script needs no awk"
-    assert not requires_awk(missing, tmp_path), why
-    why = "an unlexable script needs no awk"
-    assert not requires_awk(broken, tmp_path), why
+    with pytest.raises(ports.EvidenceFormatError, match="could not be read") as error:
+        requires_awk(missing, tmp_path)
+    why = "the diagnostic must name the missing script"
+    assert "missing.sh" in str(error.value), why
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param('echo "abc\\', id="trailing-backslash-in-quote"),
+        pytest.param("printf done \\", id="trailing-backslash"),
+        pytest.param("echo 'unterminated", id="unterminated-single-quote"),
+    ],
+)
+def test_script_inspection_reports_unlexable_shell(
+    tmp_path: pathlib.Path, source: str
+) -> None:
+    """An unlexable script is explicitly uninspectable, never silently awk-free."""
+    script = tmp_path / "malformed.sh"
+    script.write_text(source, encoding="utf-8")
+    why = f"malformed source {source!r} must be uninspectable"
+    assert script_invokes_awk(script) is AwkInspection.UNINSPECTABLE, why
+    with pytest.raises(ports.EvidenceFormatError, match="could not be read"):
+        requires_awk(shell_implementation(script.name), tmp_path)
 
 
 def test_commented_substitution_guard_honours_ci(

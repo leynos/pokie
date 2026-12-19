@@ -8,6 +8,7 @@ hide their own command positions from `shlex`, so their bodies are inspected
 as shell scripts in turn.
 """
 
+import enum
 import shlex
 import typing as typ
 
@@ -20,8 +21,25 @@ if typ.TYPE_CHECKING:
 _AWK_COMMAND_NAMES = frozenset({"awk", "gawk", "mawk"})
 """Command names whose presence makes a shell script depend on awk."""
 
-_INSPECTION_FAILURES = (OSError, UnicodeDecodeError, ValueError)
-"""What reading or lexing a shell script raises, named for the lint parser."""
+_READ_FAILURES = (OSError, UnicodeDecodeError)
+"""What reading a shell script raises, named for the lint parser."""
+
+_LEX_FAILURES = (ValueError,)
+"""What lexing a shell script raises, named for the lint parser."""
+
+
+class AwkInspection(enum.Enum):
+    """How inspection classified a shell script's awk dependency."""
+
+    REQUIRED = "required"
+    """The script invokes awk at a command position."""
+
+    NOT_REQUIRED = "not-required"
+    """Every inspected fragment tokenized without an awk command."""
+
+    UNINSPECTABLE = "uninspectable"
+    """The script could not be read or tokenized, so its need is unknown."""
+
 
 _SHELL_COMMAND_SEPARATORS = frozenset({"&", "&&", "(", ")", ";", "|", "||", "{"})
 """Shell tokens that start a new command position."""
@@ -259,8 +277,11 @@ def _tokens(source: str) -> list[str]:
     return list(lexer)
 
 
-def _source_invokes_awk(source: str) -> bool:
-    """Return whether any shell text invokes awk, including in substitutions.
+def _source_invokes_awk(source: str) -> AwkInspection:
+    """Classify whether any shell text invokes awk, including substitutions.
+
+    A fragment that fails tokenization is reported as ``UNINSPECTABLE`` when
+    no other fragment establishes an awk dependency.
 
     Parameters
     ----------
@@ -269,26 +290,33 @@ def _source_invokes_awk(source: str) -> bool:
 
     Returns
     -------
-    bool
-        ``True`` when a command word, directly or nested, names awk.
+    AwkInspection
+        ``REQUIRED`` when a command word, directly or nested, names awk;
+        ``NOT_REQUIRED`` when every fragment tokenizes without awk; or
+        ``UNINSPECTABLE`` when a fragment fails tokenization and no fragment
+        shows an awk invocation.
     """
     pending = [source]
+    uninspectable = False
     while pending:
         current = pending.pop()
         pending.extend(nested_substitutions(current))
         try:
             tokens = _tokens(current)
-        except _INSPECTION_FAILURES:
+        except _LEX_FAILURES:
+            uninspectable = True
             continue
         if any(
             _awk_command(command) in _AWK_COMMAND_NAMES
             for command in _shell_commands(tokens)
         ):
-            return True
-    return False
+            return AwkInspection.REQUIRED
+    if uninspectable:
+        return AwkInspection.UNINSPECTABLE
+    return AwkInspection.NOT_REQUIRED
 
 
-def script_invokes_awk(script: pathlib.Path) -> bool:
+def script_invokes_awk(script: pathlib.Path) -> AwkInspection:
     """Return whether a shell script runs awk at a command position.
 
     Parameters
@@ -298,12 +326,13 @@ def script_invokes_awk(script: pathlib.Path) -> bool:
 
     Returns
     -------
-    bool
-        ``True`` when a command word, including inside a command substitution,
-        invokes awk.
+    AwkInspection
+        ``REQUIRED`` when a command word, including inside a command
+        substitution, invokes awk; ``NOT_REQUIRED`` when it does not; or
+        ``UNINSPECTABLE`` when the script cannot be read or tokenized.
     """
     try:
         source = script.read_text(encoding="utf-8")
-    except _INSPECTION_FAILURES:
-        return False
+    except _READ_FAILURES:
+        return AwkInspection.UNINSPECTABLE
     return _source_invokes_awk(source)

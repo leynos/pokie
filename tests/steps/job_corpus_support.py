@@ -12,7 +12,7 @@ import typing as typ
 import pytest
 from job_corpus import findings, model, ports
 
-from steps.shell_awk import script_invokes_awk
+from steps.shell_awk import AwkInspection, script_invokes_awk
 
 if typ.TYPE_CHECKING:
     from job_corpus.adapters import process_runner
@@ -211,12 +211,24 @@ def requires_awk(
     -------
     bool
         ``True`` for an awk script or a shell script that invokes awk.
+
+    Raises
+    ------
+    ports.EvidenceFormatError
+        If a shell script cannot be read or tokenized for inspection.
     """
     if implementation.kind is model.ScriptKind.AWK:
         return True
     if implementation.kind is not model.ScriptKind.SHELL:
         return False
-    return script_invokes_awk(corpus_root / implementation.path)
+    inspection = script_invokes_awk(corpus_root / implementation.path)
+    if inspection is AwkInspection.UNINSPECTABLE:
+        message = (
+            "the shell script could not be read or tokenized to determine "
+            "whether it needs awk"
+        )
+        raise ports.EvidenceFormatError(message, path=implementation.path, key="path")
+    return inspection is AwkInspection.REQUIRED
 
 
 def skip_without_awk(

@@ -199,6 +199,23 @@ changes the audit verdict from `proceed` to `revise-contracts`.
 
 ## Progress
 
+- [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-12` (reply
+  7868051092 on `4c86c5f`) returned **substantially complete, subject to the
+  pre-merge checks**, found no concrete implementation defect, and asked for
+  the blocked CodeRabbit pre-merge checks to be refreshed. Formal review
+  `6422983377` on `7738616` had requested changes; its two inline findings
+  (temporary-file containment and `sed` failure propagation) were already
+  addressed by the assessment-11 byte-filter repair in `4c86c5f`. Two pre-merge
+  repairs followed:
+  - `tests/steps/shell_awk.py` now reports explicit `AwkInspection` outcomes
+    (`REQUIRED`, `NOT_REQUIRED`, `UNINSPECTABLE`) instead of hiding unreadable
+    or unlexable scripts behind `False`; `requires_awk` raises
+    `ports.EvidenceFormatError` for `UNINSPECTABLE`, and
+    `tests/test_shell_awk_inspection.py` covers a missing script and three
+    unlexable shell fragments.
+  - `tests/test_filter_error_lines_shell.py` adds a control for a missing
+    operand, requiring a non-zero status, empty standard output, and non-empty
+    standard error.
 - [x] (2026-12-19) Hosted assessment `PLAN-1-1-1-20261219-11` (reply
   7862625282 on `7738616`) returned **incomplete** with three findings, all
   verified and repaired:
@@ -1414,25 +1431,27 @@ hand-off to task 1.1.2. The committed snapshot tests pin both report variants.
 The full sequential gate set passed on the final assessed-incomplete candidate
 and again after each assessment repair round, including the latest assessment's
 shell-pipeline and opening-failure repairs, the formal-review repairs, and the
-assessment-11 POSIX byte-filter repair: `make fmt`, `make check-fmt`,
-`make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate 100%, duplication
-gate 37 allowed families), `make typecheck`, `make test` (491 passed, 2
-snapshots), `make markdownlint` (including `make spelling`), `make nixie`,
-`make audit`, `make validate`, `make test-workflow-contracts`, `make build`,
-`cs delta 3b351d5 --error-on-warnings`, and the CI coverage command:
+assessment-11 POSIX byte-filter repair and the pre-merge repairs for explicit
+shell inspection outcomes and the missing-operand control: `make fmt`,
+`make check-fmt`, `make lint` (all ten sub-gates, Pylint 10.00/10, Interrogate
+100%, duplication gate 37 allowed families), `make typecheck`, `make test` (492
+passed, 2 snapshots), `make markdownlint` (including `make spelling`),
+`make nixie`, `make audit`, `make validate`, `make test-workflow-contracts`,
+`make build`, `cs delta 3b351d5 --error-on-warnings`, and the CI coverage
+command:
 
 ```bash
 uv run --with slipcover python -m slipcover --branch --xml --out coverage.xml \
   -m pytest -q -n auto
 ```
 
-The coverage run passed 491 tests; first-party lines 4516/4630 = 97.54%, within
+The coverage run passed 492 tests; first-party lines 4560/4674 = 97.56%, within
 the one-point tolerance of the 98.04% baseline. The mawk container runs
-reported 30 passed and 26 deselected for the alternatives file, 72 passed for
+reported 30 passed and 26 deselected for the alternatives file, 73 passed for
 the controls, normalization, and shell filter controls files, and the
 normalization and substitution files pass under the same mawk environment. The
 candidate changes 95 files in total; outside `tests/job_corpus/jobs/` it
-changes 50 files, including 30 Python files with 3,757 net Python lines, inside
+changes 50 files, including 30 Python files with 3,870 net Python lines, inside
 the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
@@ -1468,9 +1487,10 @@ pipeline failure propagation, reference opening-failure classification, the
 formal-review repairs, the assessment-06 CRLF-normalization and
 quoted-substitution repairs, the assessment-07 comment-in-substitution repair,
 the assessment-08 CRLF-control parameterization, the probe-marker collision
-fix, and the assessment-11 POSIX byte-filter repair, with **491 passed** tests
-and two passing snapshots, and first-party coverage of 4,516/4,630 lines
-(97.54%). The sequential gate logs are under
+fix, the assessment-11 POSIX byte-filter repair, and the pre-merge repairs for
+explicit shell inspection outcomes and the missing-operand control, with **492
+passed** tests and two passing snapshots, and first-party coverage of
+4,560/4,674 lines (97.56%). The sequential gate logs are under
 `/tmp/fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/check-fmt-pokie-1-1-1-complete-job-corpus.out`,
 `/tmp/markdownlint-pokie-1-1-1-complete-job-corpus.out`,
