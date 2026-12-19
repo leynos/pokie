@@ -203,6 +203,11 @@ changes the audit verdict from `proceed` to `revise-contracts`.
   inline finding: the ExecPlan described the Hypothesis property tests as
   proofs for all inputs and scripts. The wording now states that Hypothesis
   samples inputs to check those behaviours; no code or test behaviour changed.
+- [x] (2026-12-20) Hosted assessment `PLAN-1-1-1-20261219-18` (comment
+  7876269355 on `855cbd5`) returned **substantially complete**, with no
+  remaining in-scope implementation defect. The ExecPlan line count is
+  corrected from 4,156 to 4,157 net Python lines; the measured count remains
+  within the amended 92-file and 9,600-line ceiling.
 - [x] (2026-12-19) Hosted review convergence on `f482c4f`:
   - assessments `PLAN-1-1-1-20261219-15` through `-17` found no further
     in-scope implementation defect; the latest verdict was **substantially
@@ -1524,7 +1529,7 @@ reported 30 passed and 26 deselected for the alternatives file, 76 passed for
 the controls, normalization, and shell filter controls files, and the
 normalization and substitution files pass under the same mawk environment. The
 candidate changes 97 files in total; outside `tests/job_corpus/jobs/` it
-changes 52 files, including 32 Python files with 4,156 net Python lines, inside
+changes 52 files, including 32 Python files with 4,157 net Python lines, inside
 the 92-file and 9,600-line ceiling.
 
 EP-M1 supplies the pure validation and comparison core with independent
