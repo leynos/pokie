@@ -1,9 +1,9 @@
 """Policy tests for the ratification register (INV-REG-1 and INV-REG-2).
 
-The repository register is seeded with pending owner verdicts, so its
-ratification test is a strict xfail until EP-M4. Everything else runs against
-the fixture register, which audits as `ratified` against a stub evidence
-index.
+The repository register carries the owner's accepted verdicts, and its
+ratification test audits it against the repository evidence. Everything else
+runs against the fixture register, which audits as `ratified` against a stub
+evidence index.
 """
 
 import pathlib
@@ -230,17 +230,19 @@ def test_each_precedence_condition_alone_changes_the_verdict(index: int) -> None
     assert changed, why
 
 
-def test_the_repository_register_loads_with_pending_verdicts() -> None:
-    """The seeded register holds every agenda item with pending verdicts."""
+def test_the_repository_register_records_accepted_verdicts() -> None:
+    """The repository register holds every agenda item with accepted verdicts."""
     register = toml_register.load_register_file(
         REPOSITORY_ROOT / REGISTER_RELATIVE, REGISTER_RELATIVE
     )
-    why = "every area verdict must stay pending until EP-M4"
-    pending = all(
-        verdict.owner_verdict is model.OwnerVerdict.PENDING
+    why = "every area verdict must be accepted with its decision record"
+    accepted = all(
+        verdict.owner_verdict is model.OwnerVerdict.ACCEPTED
+        and bool(verdict.decided_on)
+        and bool(verdict.decided_in)
         for verdict in register.verdicts
     )
-    assert pending, why
+    assert accepted, why
     areas = {verdict.area for verdict in register.verdicts}
     area_why = "the register must carry one verdict for each ratified area"
     assert areas == set(model.RATIFIED_AREAS), area_why
@@ -344,13 +346,8 @@ def test_the_repository_register_uses_only_resolvable_citations() -> None:
     assert not unresolved, f"unresolved citations: {unresolved}"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="awaiting owner verdicts (EP-M4)",
-)
 def test_repository_register_is_ratified() -> None:
-    """The seeded repository register must be ratified once owners accept."""
+    """The repository register must be ratified against repository evidence."""
     register = toml_register.load_register_file(
         REPOSITORY_ROOT / REGISTER_RELATIVE, REGISTER_RELATIVE
     )

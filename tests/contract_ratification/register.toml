@@ -1,11 +1,11 @@
 schema = 1
 
 verdicts = [
-  { area = "scope", owner_verdict = "pending", decided_on = "", decided_in = "", exceptions = [] },
-  { area = "input-ownership", owner_verdict = "pending", decided_on = "", decided_in = "", exceptions = [] },
-  { area = "control-transfer", owner_verdict = "pending", decided_on = "", decided_in = "", exceptions = [] },
-  { area = "binding-visibility", owner_verdict = "pending", decided_on = "", decided_in = "", exceptions = [] },
-  { area = "finalization", owner_verdict = "pending", decided_on = "", decided_in = "", exceptions = [] },
+  { area = "scope", owner_verdict = "accepted", decided_on = "2026-12-11", decided_in = "https://github.com/leynos/pokie/pull/39#issuecomment-7637824732", exceptions = [] },
+  { area = "input-ownership", owner_verdict = "accepted", decided_on = "2026-12-11", decided_in = "https://github.com/leynos/pokie/pull/39#issuecomment-7637824732", exceptions = [] },
+  { area = "control-transfer", owner_verdict = "accepted", decided_on = "2026-12-11", decided_in = "https://github.com/leynos/pokie/pull/39#issuecomment-7637824732", exceptions = [] },
+  { area = "binding-visibility", owner_verdict = "accepted", decided_on = "2026-12-11", decided_in = "https://github.com/leynos/pokie/pull/39#issuecomment-7637824732", exceptions = [] },
+  { area = "finalization", owner_verdict = "accepted", decided_on = "2026-12-11", decided_in = "https://github.com/leynos/pokie/pull/39#issuecomment-7637824732", exceptions = [] },
 ]
 
 decisions = [

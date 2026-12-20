@@ -25,11 +25,6 @@ REGISTER_RELATIVE = pathlib.PurePosixPath("tests/contract_ratification/register.
 """The repository register's path relative to the checkout root."""
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="awaiting owner verdicts (EP-M4)",
-)
 @scenario("contract_ratification.feature", "Every contract area is ratified")
 def test_every_contract_area_is_ratified() -> None:
     """The repository register must be ratified against repository evidence."""

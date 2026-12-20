@@ -32,10 +32,10 @@ _ = (conftest.pytest_configure,)
 # `_member`, and a later document renderer reads the free-text fields.
 _ = (
     contract_model.Disposition.DEFERRED,
+    contract_model.OwnerVerdict.PENDING,
     contract_model.OwnerVerdict.REJECTED,
     contract_model.Decision.rule,
     contract_model.Decision.proposal,
-    contract_model.AreaVerdict.decided_in,
     contract_model.AreaVerdict.exceptions,
     contract_model.Counterexample.summary,
 )

@@ -6,7 +6,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Conformance basis`, and `Verification plan` must be kept up to date as work
 proceeds.
 
-Status: IN PROGRESS (EP-M3 complete; awaiting owner verdicts, EP-M4)
+Status: IN PROGRESS (EP-M4 complete; EP-M5 documents pending)
 
 Roadmap item: `docs/roadmap.md` task 1.1.2, "Ratify the compiler and execution
 proposals against the corpus". It requires task 1.1.1.
@@ -545,7 +545,22 @@ plan is edited in the same change. Counts compare against the merge base with
     37 files and 7,079 net lines (limits 32 and 3,200). The Python-count
     breach is the Track A breach already recorded, and EP-M3 adds no
     non-job Python files.
-- [ ] EP-M4 (Track B): owner ratification gate.
+- [x] (2026-12-20) EP-M4 (Track B): owner ratification gate.
+  - The project owner accepted the plan, every recommended decision (including
+    the recommended option where an option was offered), and ADR 0001 on
+    2026-12-11; the acceptance is recorded at
+    <https://github.com/leynos/pokie/pull/39#issuecomment-7637824732>. No
+    per-decision exception was raised, so every area's `exceptions` list stays
+    empty.
+  - Recorded all five area verdicts in
+    `tests/contract_ratification/register.toml` as `accepted`, with
+    `decided_on = "2026-12-11"` and that comment as `decided_in`.
+  - Removed the strict xfail marker from `test_repository_register_is_ratified`
+    and from the "Every contract area is ratified" scenario, and replaced the
+    pending-verdict fixture check with an assertion that every verdict is
+    accepted with its decision date and link. The repository register now
+    audits as `ratified` with no findings; `test_contract_index_matches_register`
+    remains a strict xfail until EP-M5 writes the decision index.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
 
 ## Surprises & discoveries
