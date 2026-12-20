@@ -9,7 +9,7 @@
 # output that later stages turn into an apparently valid aggregate.
 rows=$(
   LC_ALL=C "${JOB_CORPUS_AWK:-awk}" -F, \
-    '{ sub(/\r+$/, ""); if (FNR > 1) print }' "$@"
+    '{ sub(/\r$/, ""); if (FNR > 1) print }' "$@"
 ) || exit $?
 [ -n "$rows" ] || exit 0
 teams=$(

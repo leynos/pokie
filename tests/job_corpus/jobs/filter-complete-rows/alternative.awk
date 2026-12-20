@@ -5,7 +5,7 @@
 # float-spellings. The field loop mirrors the program's try/except/finally and
 # `next`: each attempted field increments seen, and the first failure skips the
 # rest of that record.
-{ sub(/\r+$/, "") }
+{ sub(/\r$/, "") }
 NR > 1 {
     split($0, fields, ",")
     total = 0

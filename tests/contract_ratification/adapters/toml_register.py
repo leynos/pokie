@@ -5,6 +5,7 @@ wrong-typed values fail with the register-relative path and dotted key. It
 reuses the existing private TOML coercion helpers in place.
 """
 
+import dataclasses
 import tomllib
 import typing as typ
 
@@ -62,8 +63,29 @@ _PROBE_KEYS = frozenset({
     "stdin",
     "expected",
     "pairs_with",
+    "platform",
+    "skip_reason",
 })
-_EXPECTED_KEYS = frozenset({"stdout", "stdout_prefix", "exit_status"})
+_EXPECTED_KEYS = frozenset({
+    "stdout",
+    "stdout_prefix",
+    "stderr",
+    "stderr_prefix",
+    "stdout_count_below",
+    "exit_status",
+})
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class _ExpectedOutcome:
+    """Validated expected outcome fields for one probe declaration."""
+
+    expected_stdout: str
+    expected_stdout_prefix: bool
+    expected_stdout_count_below: int | None
+    expected_stderr: str | None
+    expected_stderr_prefix: bool
+    expected_status: int
 
 
 def _load_verdict(value: object, where: Where) -> model.AreaVerdict:
@@ -149,6 +171,84 @@ def _load_counterexample(value: object, where: Where) -> model.Counterexample:
     )
 
 
+def _load_count_below(
+    table: dict[str, object], where: Where, *, prefix: bool
+) -> int | None:
+    """Return the optional stdout count bound, validating its prefix use.
+
+    Returns
+    -------
+    int | None
+    """
+    if "stdout_count_below" not in table:
+        return None
+    count_where = _dotted(where, "stdout_count_below")
+    count_below = _integer(table["stdout_count_below"], count_where)
+    if count_below <= 0:
+        _fail(count_where, "expected a positive integer")
+    if not prefix:
+        _fail(count_where, "requires stdout_prefix = true")
+    return count_below
+
+
+def _load_expected(value: object, where: Where) -> _ExpectedOutcome:
+    """Load and validate a probe's expected observable outcome.
+
+    Returns
+    -------
+    _ExpectedOutcome
+    """
+    table = _table(value, where)
+    _no_unknown_keys(table, _EXPECTED_KEYS, where)
+    _all_required(table, ("stdout", "stdout_prefix", "exit_status"), where)
+    prefix = table["stdout_prefix"]
+    if not isinstance(prefix, bool):
+        _fail(_dotted(where, "stdout_prefix"), "expected a boolean")
+    stderr_prefix = table.get("stderr_prefix", False)
+    if not isinstance(stderr_prefix, bool):
+        _fail(_dotted(where, "stderr_prefix"), "expected a boolean")
+    count_below = _load_count_below(table, where, prefix=prefix)
+    stderr = (
+        _text(table["stderr"], _dotted(where, "stderr")) if "stderr" in table else None
+    )
+    return _ExpectedOutcome(
+        expected_stdout=_text(table["stdout"], _dotted(where, "stdout")),
+        expected_stdout_prefix=prefix,
+        expected_stdout_count_below=count_below,
+        expected_stderr=stderr,
+        expected_stderr_prefix=stderr_prefix,
+        expected_status=_integer(table["exit_status"], _dotted(where, "exit_status")),
+    )
+
+
+def _load_platform(
+    table: dict[str, object], where: Where
+) -> tuple[model.PlatformRequirement, str]:
+    """Load a probe's platform requirement and non-POSIX skip reason.
+
+    Returns
+    -------
+    tuple[model.PlatformRequirement, str]
+    """
+    platform = _member(
+        model.PlatformRequirement,
+        table.get("platform", "any"),
+        _dotted(where, "platform"),
+    )
+    skip_reason = _text(table.get("skip_reason", ""), _dotted(where, "skip_reason"))
+    if platform is model.PlatformRequirement.POSIX and not skip_reason:
+        _fail(
+            _dotted(where, "skip_reason"),
+            "a POSIX probe needs a stated non-POSIX skip reason",
+        )
+    if platform is model.PlatformRequirement.ANY and skip_reason:
+        _fail(
+            _dotted(where, "skip_reason"),
+            "only a POSIX probe declares a non-POSIX skip reason",
+        )
+    return platform, skip_reason
+
+
 def _load_probe(value: object, where: Where) -> model.Probe:
     """Load one declared probe and its expected observable outcome.
 
@@ -159,13 +259,10 @@ def _load_probe(value: object, where: Where) -> model.Probe:
     table = _table(value, where)
     _no_unknown_keys(table, _PROBE_KEYS, where)
     _all_required(table, ("id", "role", "script", "args", "stdin", "expected"), where)
-    expected_where = _dotted(where, "expected")
-    expected = _table(_required(table, "expected", where), expected_where)
-    _no_unknown_keys(expected, _EXPECTED_KEYS, expected_where)
-    _all_required(expected, ("stdout", "stdout_prefix", "exit_status"), expected_where)
-    prefix = expected["stdout_prefix"]
-    if not isinstance(prefix, bool):
-        _fail(_dotted(expected_where, "stdout_prefix"), "expected a boolean")
+    expected = _load_expected(
+        _required(table, "expected", where), _dotted(where, "expected")
+    )
+    platform, skip_reason = _load_platform(table, where)
     return model.Probe(
         id=_text(table["id"], _dotted(where, "id")),
         role=_member(model.ProbeRole, table["role"], _dotted(where, "role")),
@@ -178,12 +275,15 @@ def _load_probe(value: object, where: Where) -> model.Probe:
         ),
         args=_strings(table["args"], _dotted(where, "args")),
         stdin=_text(table["stdin"], _dotted(where, "stdin")),
-        expected_stdout=_text(expected["stdout"], _dotted(expected_where, "stdout")),
-        expected_stdout_prefix=prefix,
-        expected_status=_integer(
-            expected["exit_status"], _dotted(expected_where, "exit_status")
-        ),
+        expected_stdout=expected.expected_stdout,
+        expected_stdout_prefix=expected.expected_stdout_prefix,
+        expected_status=expected.expected_status,
         pairs_with=_text(table.get("pairs_with", ""), _dotted(where, "pairs_with")),
+        expected_stderr=expected.expected_stderr,
+        expected_stderr_prefix=expected.expected_stderr_prefix,
+        expected_stdout_count_below=expected.expected_stdout_count_below,
+        platform=platform,
+        skip_reason=skip_reason,
     )
 
 

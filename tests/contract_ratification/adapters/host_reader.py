@@ -34,31 +34,88 @@ class StrictDecodeReference:
         try:
             text = data.decode(encoding, errors="strict")
         except UnicodeDecodeError as error:
-            line = data.count(b"\n", 0, error.start) + 1
+            offset, prefix = _decode_error_prefix(data, encoding, error)
             return ports.Records(
                 records=(),
                 failure=ports.RecordFailure(
                     operand=self.operand,
-                    line=line,
+                    line=prefix.count("\n") + 1,
                     nr=1,
-                    message=f"invalid {encoding} byte at offset {error.start}",
+                    message=f"invalid {encoding} byte at offset {offset}",
                 ),
             )
         return ports.Records(records=records_model.RecordModel.records(text))
 
 
-def _decode_error(
-    operand: str, data: bytes, position: int, nr: int
-) -> ports.RecordFailure:
-    """Build the failure for a strict decode error at a byte offset.
+def _decode_error_prefix(
+    data: bytes, encoding: str, error: UnicodeDecodeError
+) -> tuple[int, str]:
+    """Return the byte offset and decoded text before a whole-input error.
+
+    ``error.object`` is the codec's input slice, which excludes a BOM for
+    codecs that strip one, so its length locates the error within ``data``.
+
+    Returns
+    -------
+    tuple[int, str]
+        The absolute byte offset of the invalid sequence and the decoded text
+        before it.
+    """
+    prefix_end = len(data) - len(error.object) + error.start
+    try:
+        prefix = data[:prefix_end].decode(encoding, errors="strict")
+    except UnicodeDecodeError:
+        prefix = ""
+    return prefix_end, prefix
+
+
+def _decode_error(operand: str, line: int, nr: int) -> ports.RecordFailure:
+    """Build the failure for a strict decode error on a decoded line.
 
     Returns
     -------
     ports.RecordFailure
     """
-    line = data.count(b"\n", 0, position) + 1
     message = f"{operand}: line {line}, NR {nr}: invalid input; pass --encoding"
     return ports.RecordFailure(operand=operand, line=line, nr=nr, message=message)
+
+
+def _decode_failure_records(
+    operand: str, prior_nr: int, records: list[str]
+) -> ports.Records:
+    """Return delivered records with the failure for the next decoded line.
+
+    Returns
+    -------
+    ports.Records
+    """
+    failure = _decode_error(operand, len(records) + 1, prior_nr + len(records) + 1)
+    return ports.Records(records=tuple(records), failure=failure)
+
+
+def _retry_prefix(
+    decoder: codecs.IncrementalDecoder,
+    state: tuple[bytes, int],
+    chunk: bytes,
+    error: UnicodeDecodeError,
+) -> str:
+    """Decode the valid new bytes of a chunk after a decode error.
+
+    The decoder's prior state may hold bytes from an earlier chunk, so the
+    error position is translated into an offset within ``chunk`` before the
+    decoder retries from its saved state.
+
+    Returns
+    -------
+    str
+        The decoded text before the invalid sequence.
+    """
+    decoder.setstate(state)
+    buffered = state[0]
+    combined_length = len(buffered) + len(chunk)
+    error_position = combined_length - len(error.object) + error.start
+    prefix_length = max(0, error_position - len(buffered))
+    return decoder.decode(chunk[:prefix_length], final=False)
 
 
 def _emit(text: str, pending: str, records: list[str]) -> str:
@@ -125,28 +182,14 @@ class IncrementalReader(_Adapter):
             try:
                 text = decoder.decode(chunk, final=False)
             except UnicodeDecodeError as error:
-                decoder.setstate(state)
-                prefix = decoder.decode(chunk[: error.start], final=False)
-                _emit(prefix, pending, records)
-                failure = _decode_error(
-                    self.operand,
-                    data,
-                    offset + error.start,
-                    self.prior_nr + len(records) + 1,
-                )
-                return ports.Records(records=tuple(records), failure=failure)
+                _emit(_retry_prefix(decoder, state, chunk, error), pending, records)
+                return _decode_failure_records(self.operand, self.prior_nr, records)
             pending = _emit(text, pending, records)
             offset += len(chunk)
         try:
             tail = decoder.decode(b"", final=True)
         except UnicodeDecodeError:
-            failure = _decode_error(
-                self.operand,
-                data,
-                len(data),
-                self.prior_nr + len(records) + 1,
-            )
-            return ports.Records(records=tuple(records), failure=failure)
+            return _decode_failure_records(self.operand, self.prior_nr, records)
         pending = _emit(tail, pending, records)
         return ports.Records(records=_finish(pending, records))
 
@@ -165,14 +208,8 @@ class UniversalNewlines(_Adapter):
         records: list[str] = []
         try:
             records.extend(line.removesuffix("\n") for line in stream)
-        except UnicodeDecodeError as error:
-            failure = _decode_error(
-                self.operand,
-                data,
-                max(error.start, 0),
-                self.prior_nr + len(records) + 1,
-            )
-            return ports.Records(records=tuple(records), failure=failure)
+        except UnicodeDecodeError:
+            return _decode_failure_records(self.operand, self.prior_nr, records)
         return ports.Records(records=tuple(records))
 
 
@@ -190,12 +227,12 @@ class SplitLines(_Adapter):
         try:
             text = decoder.decode(data, final=True)
         except UnicodeDecodeError as error:
+            _, prefix = _decode_error_prefix(data, encoding, error)
             return ports.Records(
                 records=(),
                 failure=_decode_error(
                     self.operand,
-                    data,
-                    max(error.start, 0),
+                    prefix.count("\n") + 1,
                     self.prior_nr + 1,
                 ),
             )
@@ -219,22 +256,13 @@ class PerRecordDecode(_Adapter):
         if pieces[-1] == b"":
             pieces.pop()
         records: list[str] = []
-        for index, raw in enumerate(pieces):
+        for raw in pieces:
             if raw.endswith(b"\r"):
                 raw = raw[:-1]
             try:
                 records.append(raw.decode(codec, errors="strict"))
-            except UnicodeDecodeError as error:
-                position = data.find(b"\n", index) + error.start
-                return ports.Records(
-                    records=tuple(records),
-                    failure=_decode_error(
-                        self.operand,
-                        data,
-                        max(position, 0),
-                        self.prior_nr + len(records) + 1,
-                    ),
-                )
+            except UnicodeDecodeError:
+                return _decode_failure_records(self.operand, self.prior_nr, records)
         return ports.Records(records=tuple(records))
 
 

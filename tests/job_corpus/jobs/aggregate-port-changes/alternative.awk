@@ -3,9 +3,8 @@
 # Under BIND-2 a helper called from a guard reads committed program state, not
 # a tentative candidate binding. Awk makes that committed state an explicit
 # prev variable that is updated only after the guard succeeds.
-{ sub(/\r+$/, "") }
-$0 !~ /^svc=[A-Za-z0-9_]+ port=[^ \t]+$/ {
-    malformed++
+{ sub(/\r$/, "") }
+$0 !~ /^svc=[A-Za-z0-9_]+ port=[^[:space:]]+$/ {
     next
 }
 {

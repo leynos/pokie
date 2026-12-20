@@ -47,15 +47,15 @@ divergences, and observations. The schema and rationale are recorded in
 | `filter-missing-email`       | filtering          | 2     | [directory](../tests/job_corpus/jobs/filter-missing-email/job.toml)       |
 | `filter-first-timeouts`      | filtering          | 2     | [directory](../tests/job_corpus/jobs/filter-first-timeouts/job.toml)      |
 | `filter-skip-comments`       | filtering          | 1     | [directory](../tests/job_corpus/jobs/filter-skip-comments/job.toml)       |
-| `filter-complete-rows`       | filtering          | 3     | [directory](../tests/job_corpus/jobs/filter-complete-rows/job.toml)       |
+| `filter-complete-rows`       | filtering          | 4     | [directory](../tests/job_corpus/jobs/filter-complete-rows/job.toml)       |
 | `validate-user-records`      | capture-validation | 2     | [directory](../tests/job_corpus/jobs/validate-user-records/job.toml)      |
 | `validate-request-ids`       | capture-validation | 1     | [directory](../tests/job_corpus/jobs/validate-request-ids/job.toml)       |
 | `validate-optional-unit`     | capture-validation | 3     | [directory](../tests/job_corpus/jobs/validate-optional-unit/job.toml)     |
 | `validate-last-good-uid`     | capture-validation | 2     | [directory](../tests/job_corpus/jobs/validate-last-good-uid/job.toml)     |
 | `aggregate-status-counts`    | aggregation        | 3     | [directory](../tests/job_corpus/jobs/aggregate-status-counts/job.toml)    |
 | `aggregate-endpoint-latency` | aggregation        | 2     | [directory](../tests/job_corpus/jobs/aggregate-endpoint-latency/job.toml) |
-| `aggregate-port-changes`     | aggregation        | 1     | [directory](../tests/job_corpus/jobs/aggregate-port-changes/job.toml)     |
-| `aggregate-csv-by-header`    | aggregation        | 4     | [directory](../tests/job_corpus/jobs/aggregate-csv-by-header/job.toml)    |
+| `aggregate-port-changes`     | aggregation        | 3     | [directory](../tests/job_corpus/jobs/aggregate-port-changes/job.toml)     |
+| `aggregate-csv-by-header`    | aggregation        | 5     | [directory](../tests/job_corpus/jobs/aggregate-csv-by-header/job.toml)    |
 
 Table 1: The fourteen corpus jobs and their case counts.
 
@@ -116,8 +116,8 @@ Verdict: proceed to 1.1.2 with OBS-01, OBS-02, and OBS-03 as its agenda
 ## How the corpus feeds later tasks
 
 - **1.1.2** ratifies the compiler and execution proposals against these cases,
-  resolves OBS-01, OBS-02, and OBS-03, and records decisions in the
-  [decision register](decision-register.md) and ADRs.
+  resolves OBS-01 and OBS-02, defers OBS-03 as LEX-1 to task 1.2.1, and records
+  decisions in the [decision register](decision-register.md) and ADRs.
 - **2.1.3** executes the baseline filtering and aggregation cases through the
   single-owner reader, fields, counters, and separator configuration.
 - **2.2.2** validates inline and file invocation, input failures, and

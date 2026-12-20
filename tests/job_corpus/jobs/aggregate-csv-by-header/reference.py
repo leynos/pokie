@@ -35,7 +35,8 @@ def iterate_records(stream: cabc.Iterable[bytes]) -> cabc.Iterator[str]:
         One record with its line terminator removed.
     """
     for raw in stream:
-        yield raw.decode("utf-8").rstrip("\r\n")
+        text = raw.decode("utf-8").removesuffix("\n")
+        yield text.removesuffix("\r")
 
 
 def split_fields(record: str) -> list[str]:

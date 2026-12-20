@@ -97,6 +97,13 @@ class ProbeRole(enum.StrEnum):
     AXIOM = "axiom"
 
 
+class PlatformRequirement(enum.StrEnum):
+    """The host platform on which a probe must run rather than skip."""
+
+    ANY = "any"
+    POSIX = "posix"
+
+
 class FindingKind(enum.StrEnum):
     """Which condition a register defect bears on.
 
@@ -164,6 +171,11 @@ class Probe:
     expected_stdout_prefix: bool
     expected_status: int
     pairs_with: str
+    expected_stderr: str | None = None
+    expected_stderr_prefix: bool = False
+    expected_stdout_count_below: int | None = None
+    platform: PlatformRequirement = PlatformRequirement.ANY
+    skip_reason: str = ""
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -182,7 +194,9 @@ class ProbeOutcome:
 
     stdout: str
     exit_status: int
+    stderr: str = ""
     timed_out: bool = False
+    skipped_reason: str = ""
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

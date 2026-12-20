@@ -18,6 +18,7 @@ if typ.TYPE_CHECKING:
     import collections.abc as cabc
 
 _FIRST_DATA_RECORD = 1
+_NUMERIC_FIELDS = 3
 
 
 def iterate_records(stream: cabc.Iterable[bytes]) -> cabc.Iterator[str]:
@@ -34,7 +35,8 @@ def iterate_records(stream: cabc.Iterable[bytes]) -> cabc.Iterator[str]:
         One record with its line terminator removed.
     """
     for raw in stream:
-        yield raw.decode("utf-8").rstrip("\r\n")
+        text = raw.decode("utf-8").removesuffix("\n")
+        yield text.removesuffix("\r")
 
 
 def iterate_operands(operands: cabc.Sequence[str]) -> cabc.Iterator[str]:
@@ -61,6 +63,9 @@ def iterate_operands(operands: cabc.Sequence[str]) -> cabc.Iterator[str]:
 def convert_fields(fields: cabc.Sequence[str]) -> tuple[list[float], int, bool]:
     """Convert the row's three numeric fields, modelling ``next`` unwinding.
 
+    Missing fields read as empty strings, so a short row fails its first
+    out-of-range conversion rather than silently shrinking the field list.
+
     Parameters
     ----------
     fields : collections.abc.Sequence[str]
@@ -73,7 +78,8 @@ def convert_fields(fields: cabc.Sequence[str]) -> tuple[list[float], int, bool]:
     """
     values: list[float] = []
     attempted = 0
-    for text in fields[1:4]:
+    for index in range(1, _NUMERIC_FIELDS + 1):
+        text = fields[index] if index < len(fields) else ""
         aborted = False
         try:
             values.append(float(text))

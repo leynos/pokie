@@ -76,7 +76,9 @@ open questions in terms of reference §9.
 - **Options:** ship a Linux CPython 3.14 wheel and console entry point first;
   widen to other environments after packaging evidence; or defer distribution.
 - **Corpus evidence:** none; no job names a runtime beyond the corpus
-  reference environment.
+  reference environment. The POSIX-only contract probes for fork, descriptor
+  ownership, SIGINT status, and SIGPIPE carry a stated `skip_reason` and are
+  skipped on non-POSIX hosts; that skip is a Q2 input.
 - **What would close it:** an ADR from 5.1.1 fixing the compatibility matrix
   and distribution channel.
 

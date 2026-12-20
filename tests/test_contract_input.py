@@ -124,6 +124,16 @@ def _assert_decode_failure(
     return failure
 
 
+def _assert_incremental_records(
+    data: bytes, encoding: str, operand: str, expected: tuple[str, ...]
+) -> None:
+    """Assert incremental decoding yields records then fails at line two."""
+    outcome = host_reader.IncrementalReader(operand=operand).records(data, encoding)
+    why = f"incremental decoding must yield {expected!r} then fail: {outcome!r}"
+    assert outcome.records == expected, why
+    _assert_decode_failure(outcome, operand, 2, 2)
+
+
 def test_incremental_decode_stops_before_invalid_byte() -> None:
     """Complete records before an invalid byte are delivered, with its location."""
     data = b"ok\n\xff\nlater\n"
@@ -139,6 +149,49 @@ def test_incremental_decode_stops_before_invalid_byte() -> None:
     control = host_reader.UniversalNewlines().records(data, "utf-8")
     assert not control.records, f"text mode delivers no complete record: {control!r}"
     assert control.failure is not None, f"text mode must still fail: {control!r}"
+
+
+def test_incremental_decode_retries_only_new_chunk_bytes() -> None:
+    """A buffered leading byte is not counted twice when retrying an error."""
+    data = b"a" * 8191 + b"\xc3\xa9\nok\n\xff"
+    reader = host_reader.IncrementalReader(operand="split.txt")
+    outcome = reader.records(data, "utf-8")
+    expected = ("a" * 8191 + "é", "ok")
+    why = f"the chunk-boundary prefix must decode before failing: {outcome!r}"
+    assert outcome.records == expected, why
+    _assert_decode_failure(outcome, "split.txt", 3, 3)
+
+
+@pytest.mark.parametrize(
+    ("data", "encoding", "operand", "expected"),
+    [
+        (b"\xef\xbb\xbfok\n\xff", "utf-8-sig", "bom.txt", ("ok",)),
+        (b"ok\n\xe2\x82", "utf-8", "cut.txt", ("ok",)),
+    ],
+    ids=("stripped-bom", "truncated-eof"),
+)
+def test_incremental_decode_handles_boundaries_before_failure(
+    data: bytes,
+    encoding: str,
+    operand: str,
+    expected: tuple[str, ...],
+) -> None:
+    """BOM stripping and truncated EOF keep earlier records before failing."""
+    _assert_incremental_records(data, encoding, operand, expected)
+
+
+def test_incremental_decode_counts_decoded_lines_not_raw_lf_bytes() -> None:
+    """A multibyte encoding's newline is counted after decoding, not as raw LF."""
+    data = "\u010a\n".encode("utf-16-le") + b"\x00\xd8"
+    _assert_incremental_records(data, "utf-16-le", "wide.txt", ("\u010a",))
+
+
+def test_strict_decode_counts_decoded_lines() -> None:
+    """Whole-operand decoding also counts decoded newlines for its failure line."""
+    data = "\u010a\n".encode("utf-16-le") + b"\x00\xd8"
+    reader = host_reader.StrictDecodeReference(operand="wide.txt")
+    outcome = reader.records(data, "utf-16-le")
+    _assert_decode_failure(outcome, "wide.txt", 2, 1)
 
 
 def test_utf16_bom_decodes() -> None:
@@ -218,16 +271,6 @@ def test_strict_decode_reports_failure() -> None:
     assert failure.line == 2, why
     assert failure.nr == 1, why
     assert "invalid utf-8 byte at offset 3" in failure.message, why
-
-
-def test_incremental_final_decode_error_keeps_earlier_records() -> None:
-    """A truncated multi-byte sequence at EOF fails after earlier records."""
-    data = b"ok\n\xe2\x82"
-    reader = host_reader.IncrementalReader(operand="cut.txt")
-    outcome = reader.records(data, "utf-8")
-    why = f"a truncated sequence must fail at EOF: {outcome!r}"
-    assert outcome.records == ("ok",), why
-    _assert_decode_failure(outcome, "cut.txt", 2, 2)
 
 
 def test_rejected_readers_cover_decode_errors_and_edges() -> None:

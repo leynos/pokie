@@ -1,72 +1,40 @@
-"""Probe outcomes, owner verdicts, and verdict precedence.
+"""Register verdict precedence, pairing structure, and owner acceptance.
 
-Completeness checks live in `contract_ratification.completeness`; this module
-adds observed probe outcomes, witness/control pairing, and owner verdicts.
+Probe outcome matching and observed pairing live in
+`contract_ratification.probe_outcomes`; this module combines them with
+completeness and owner findings to derive the register verdict.
 """
 
 import typing as typ
 
 from contract_ratification import model
 from contract_ratification.completeness import completeness_findings, finding
+from contract_ratification.probe_outcomes import (
+    observed_pairing_findings,
+    outcome_findings,
+)
 
 if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
     import collections.abc as cabc
 
 
-def _expectation(probe: model.Probe) -> tuple[str, bool, int]:
+def _expectation(
+    probe: model.Probe,
+) -> tuple[str, bool, int | None, str | None, bool, int]:
     """Return the observable outcome a probe expects.
 
     Returns
     -------
-    tuple[str, bool, int]
+    tuple[str, bool, int | None, str | None, bool, int]
     """
-    return (probe.expected_stdout, probe.expected_stdout_prefix, probe.expected_status)
-
-
-def _outcome_matches(probe: model.Probe, outcome: model.ProbeOutcome) -> bool:
-    """Return whether an observed outcome satisfies a probe's expectation.
-
-    Returns
-    -------
-    bool
-    """
-    if outcome.timed_out or outcome.exit_status != probe.expected_status:
-        return False
-    if probe.expected_stdout_prefix:
-        return outcome.stdout.startswith(probe.expected_stdout)
-    return outcome.stdout == probe.expected_stdout
-
-
-def _outcome_findings(
-    register: model.Register, evidence: model.EvidenceIndex
-) -> list[model.Finding]:
-    """Compare every declared probe with its observed outcome.
-
-    Returns
-    -------
-    list[model.Finding]
-    """
-    found: list[model.Finding] = []
-    for probe in register.probes:
-        outcome = evidence.probe_outcomes.get(probe.id)
-        if outcome is None:
-            found.append(
-                finding(
-                    model.FindingKind.EVIDENCE,
-                    probe.id,
-                    "probe has no observed outcome",
-                )
-            )
-        elif not _outcome_matches(probe, outcome):
-            kind = (
-                model.FindingKind.FALSIFICATION
-                if probe.role is model.ProbeRole.WITNESS
-                else model.FindingKind.EVIDENCE
-            )
-            found.append(
-                finding(kind, probe.id, "probe outcome differs from its expectation")
-            )
-    return found
+    return (
+        probe.expected_stdout,
+        probe.expected_stdout_prefix,
+        probe.expected_stdout_count_below,
+        probe.expected_stderr,
+        probe.expected_stderr_prefix,
+        probe.expected_status,
+    )
 
 
 def _control_pairing_findings(
@@ -271,8 +239,9 @@ def audit_register(
     owner, is_accepted = _owner_findings(register)
     findings = _merge_findings([
         *completeness_findings(register, evidence),
-        *_outcome_findings(register, evidence),
+        *outcome_findings(register, evidence),
         *_pairing_findings(register),
+        *observed_pairing_findings(register, evidence),
         *owner,
     ])
     conditions = conditions_for(findings, is_accepted=is_accepted)

@@ -5,6 +5,7 @@ maps directly onto `ScriptImplementation` and `JobCase`.
 """
 
 import dataclasses
+import os
 import pathlib
 import typing as typ
 
@@ -25,9 +26,13 @@ class CorpusProbeRunner:
     runner : process_runner.ProcessRunner
         The runner rooted at the repository, so script paths resolve
         repository-relative.
+    host_is_posix : bool
+        Whether declared POSIX-only probes may run on this host. The default
+        reads the host platform, and tests may set it to simulate another.
     """
 
     runner: process_runner.ProcessRunner
+    host_is_posix: bool = dataclasses.field(default_factory=lambda: os.name == "posix")
 
     def run(self, probe: model.Probe) -> model.ProbeOutcome:
         """Run one declared probe and return its decoded outcome.
@@ -43,8 +48,15 @@ class CorpusProbeRunner:
         Returns
         -------
         model.ProbeOutcome
-            The decoded output, exit status, and timeout flag.
+            The decoded outputs, exit status, timeout flag, or declared
+            non-POSIX skip reason.
         """
+        if not self.host_is_posix and probe.platform is model.PlatformRequirement.POSIX:
+            return model.ProbeOutcome(
+                stdout="",
+                exit_status=0,
+                skipped_reason=probe.skip_reason,
+            )
         implementation = corpus_model.ScriptImplementation(
             kind=corpus_model.ScriptKind.REFERENCE,
             path=pathlib.PurePosixPath(probe.script),
@@ -65,6 +77,7 @@ class CorpusProbeRunner:
         observed = self.runner.run(implementation, case)
         return model.ProbeOutcome(
             stdout=observed.stdout.decode("utf-8", errors="replace"),
+            stderr=observed.stderr.decode("utf-8", errors="replace"),
             exit_status=observed.exit_status,
             timed_out=observed.timed_out,
         )

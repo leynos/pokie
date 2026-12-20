@@ -1,5 +1,6 @@
 """Adapter-boundary error and decoding tests for contract evidence."""
 
+import dataclasses
 import pathlib
 
 import pytest
@@ -100,7 +101,9 @@ def _probe(
     )
 
 
-def _runner(tmp_path: pathlib.Path) -> probe_runner.CorpusProbeRunner:
+def _runner(
+    tmp_path: pathlib.Path, *, host_is_posix: bool = True
+) -> probe_runner.CorpusProbeRunner:
     """Return a probe runner rooted at a temporary corpus.
 
     Returns
@@ -108,27 +111,95 @@ def _runner(tmp_path: pathlib.Path) -> probe_runner.CorpusProbeRunner:
     probe_runner.CorpusProbeRunner
     """
     return probe_runner.CorpusProbeRunner(
-        process_runner.ProcessRunner(corpus_root=tmp_path)
+        process_runner.ProcessRunner(corpus_root=tmp_path),
+        host_is_posix=host_is_posix,
     )
 
 
-def test_corpus_probe_runner_decodes_invalid_utf8(tmp_path: pathlib.Path) -> None:
-    """Invalid probe output bytes decode with the replacement character."""
+def _run_probe_script(
+    tmp_path: pathlib.Path,
+    name: str,
+    body: str,
+    probe: model.Probe,
+) -> model.ProbeOutcome:
+    """Write a probe script under tmp_path and return its observed outcome.
+
+    Returns
+    -------
+    model.ProbeOutcome
+    """
     probes = tmp_path / "probes"
     probes.mkdir()
-    script = probes / "invalid.py"
-    script.write_text(
-        'import sys\nsys.stdout.buffer.write(b"\\xff")\n', encoding="utf-8"
+    (probes / name).write_text(body, encoding="utf-8")
+    return _runner(tmp_path).run(probe)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class _InvalidStreamCase:
+    """One invalid probe-stream decoding case."""
+
+    name: str
+    body: str
+    probe: model.Probe
+    expected: model.ProbeOutcome
+
+
+_INVALID_STREAM_CASES = (
+    _InvalidStreamCase(
+        name="invalid.py",
+        body='import sys\nsys.stdout.buffer.write(b"\\xff")\n',
+        probe=_probe("PRB-INVALID-UTF8", "probes/invalid.py", "\ufffd"),
+        expected=model.ProbeOutcome(stdout="\ufffd", exit_status=0, timed_out=False),
+    ),
+    _InvalidStreamCase(
+        name="stderr_invalid.py",
+        body='import sys\nsys.stderr.buffer.write(b"warn \\xff")\n',
+        probe=dataclasses.replace(
+            _probe("PRB-INVALID-STDERR", "probes/stderr_invalid.py", ""),
+            expected_stderr="warn \ufffd",
+        ),
+        expected=model.ProbeOutcome(
+            stdout="", stderr="warn \ufffd", exit_status=0, timed_out=False
+        ),
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    "case", _INVALID_STREAM_CASES, ids=("invalid-stdout", "invalid-stderr")
+)
+def test_corpus_probe_runner_decodes_invalid_streams(
+    tmp_path: pathlib.Path, case: _InvalidStreamCase
+) -> None:
+    """Invalid probe stream bytes decode with the replacement character."""
+    outcome = _run_probe_script(tmp_path, case.name, case.body, case.probe)
+    assert outcome == case.expected, f"invalid stream bytes decode: {case.name}"
+
+
+def test_corpus_probe_runner_skips_a_declared_posix_probe(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A POSIX probe returns its stated skip reason on another platform."""
+    probes = tmp_path / "probes"
+    probes.mkdir()
+    script = probes / "posix_only.py"
+    script.write_text('print("ran")\n', encoding="utf-8")
+    reason = "descriptor-level standard-input ownership requires POSIX"
+    posix_probe = dataclasses.replace(
+        _probe("PRB-POSIX-ONLY", "probes/posix_only.py", "ran\n"),
+        platform=model.PlatformRequirement.POSIX,
+        skip_reason=reason,
     )
-    probe = _probe(
-        "PRB-INVALID-UTF8",
-        "probes/invalid.py",
-        "\ufffd",
+    other_probe = _probe("PRB-PORTABLE", "probes/posix_only.py", "ran\n")
+    outcomes = repository_evidence.probe_outcomes(
+        [posix_probe, other_probe], _runner(tmp_path, host_is_posix=False)
     )
-    outcome = _runner(tmp_path).run(probe)
-    assert outcome == model.ProbeOutcome(
-        stdout="\ufffd", exit_status=0, timed_out=False
-    ), "invalid bytes decode to U+FFFD"
+    assert outcomes[posix_probe.id] == model.ProbeOutcome(
+        stdout="", exit_status=0, skipped_reason=reason
+    ), "POSIX probes carry their declared skip reason"
+    assert outcomes[other_probe.id].stdout == "ran\n", (
+        "platform-independent probes still run"
+    )
 
 
 def test_probe_outcomes_skips_a_missing_script(tmp_path: pathlib.Path) -> None:

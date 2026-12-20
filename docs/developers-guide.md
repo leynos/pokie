@@ -359,11 +359,14 @@ register.
 
 ### Package layout and ports
 
-The domain modules are `model.py`, `policy.py`, `render.py`, `completeness.py`,
-`control_model.py`, `records_model.py`, and `ports.py`. `render.py` projects
-register decisions into ordered domain rows without table syntax. The
-`adapters/` package holds the TOML register loader (`toml_register.py`),
-repository evidence collection (`repository_evidence.py`), document tracing
+The domain modules are `model.py`, `policy.py`, `probe_outcomes.py`,
+`render.py`, `completeness.py`, `control_model.py`, `records_model.py`, and
+`ports.py`. `probe_outcomes.py` matches declared probes against observed
+outcomes and checks observed control/witness pairs; `policy.py` combines those
+findings with completeness and owner verdicts. `render.py` projects register
+decisions into ordered domain rows without table syntax. The `adapters/`
+package holds the TOML register loader (`toml_register.py`), repository
+evidence collection (`repository_evidence.py`), document tracing
 (`document_trace.py`), index rendering and comparison (`decision_index.py`),
 the probe runner (`probe_runner.py`), and the host-evidence adapters
 (`host_control.py`, `host_binding.py`, `host_reader.py`, and
@@ -409,9 +412,15 @@ tables are `verdicts`, `decisions`, `counterexamples`, and `probes`.
   Evidence is non-empty, and citation-only evidence (`cite:`) is accepted only
   for `upholds` and `clarifies`.
 - A **probe** has `id`, `role`, `script`, `args`, `stdin`, `expected`, and
-  optional `pairs_with`. `expected` has `stdout`, `stdout_prefix`, and
-  `exit_status`. `script` is resolved relative to the register directory and
-  must stay inside it; `role` is `witness`, `control`, or `axiom`.
+  optional `pairs_with`, `platform`, and `skip_reason`. `platform` is `any`
+  (the default) or `posix`; a `posix` probe must state why it is skipped on
+  another platform. `expected` has `stdout`, `stdout_prefix`, `exit_status`,
+  and optional `stderr`, `stderr_prefix`, and `stdout_count_below`. A declared
+  `stderr` is checked exactly, or as a prefix when `stderr_prefix` is true;
+  omitting it leaves standard error unchecked. `stdout_count_below` requires
+  `stdout_prefix` and accepts only a newline-terminated decimal integer below
+  the bound. `script` is resolved relative to the register directory and must
+  stay inside it; `role` is `witness`, `control`, or `axiom`.
 
 Evidence references use five prefixes: `probe:` names a declared probe, `test:`
 a pytest node id in the contract tests, `case:` a corpus `JOB/CASE` identifier,
@@ -419,10 +428,13 @@ a pytest node id in the contract tests, `case:` a corpus `JOB/CASE` identifier,
 `adapters/repository_evidence.py` provides `build_evidence` for precomputed
 probe outcomes and `collect_evidence_with_probes` when the declared probes
 should run. `adapters/probe_runner.py` runs declared probe scripts through the
-corpus `ProcessRunner` and decodes stdout into the domain `ProbeOutcome`;
-`ports.ProbeRunner` therefore exposes no raw bytes or corpus outcome type.
-`adapters/document_trace.py` wraps document, test-module, and roadmap read or
-parse failures in `EvidenceFormatError`.
+corpus `ProcessRunner`, decodes stdout and stderr into the domain
+`ProbeOutcome`, and returns a declared non-POSIX skip for a `posix` probe
+instead of running it. `ports.ProbeRunner` therefore exposes no raw bytes or
+corpus outcome type. A declared skip is an input to Q2; the audit accepts it
+only when the probe's stated skip reason matches. `adapters/document_trace.py`
+wraps document, test-module, and roadmap read or parse failures in
+`EvidenceFormatError`.
 
 ### Adding decisions, counterexamples, probes, and rejected alternatives
 
@@ -436,7 +448,8 @@ parse failures in `EvidenceFormatError`.
 3. For a probe, add its standard-library script under
    `tests/contract_ratification/probes/` (or reuse an existing script with
    different arguments), declare its `expected` outcome, and run the focused
-   contract tests. A missing script is reported as
+   contract tests. Mark POSIX-only scripts with `platform = "posix"` and a
+   stated `skip_reason`. A missing script is reported as
    `probe has no observed outcome` rather than skipped quietly.
 4. To add a rejected-alternative adapter, implement the relevant port in the
    matching `adapters/host_*.py` module next to the chosen adapter and wire it
@@ -456,13 +469,14 @@ parse failures in `EvidenceFormatError`.
 
 Every `witness` probe must have at least one `control` probe whose `pairs_with`
 names the witness. The control must expect a different observable outcome from
-its witness; if both expect the same `(stdout, stdout_prefix, exit_status)`,
-the audit reports `control expects the same outcome as its witness`, because
-the agreement would be vacuous. A control naming no declared witness is also an
-evidence finding. An `axiom` records host behaviour with no opposing pair. A
-witness whose observed outcome differs from its expectation is a falsification;
-a control or axiom mismatch is an evidence defect. `ProbeRole` is `witness`,
-`control`, or `axiom`.
+its witness; if both expect the same full expectation, the audit reports
+`control expects the same outcome as its witness`. It also reports
+`control observed outcome equals its witness outcome` when the two observed
+outcomes are equal, so prefix or range expectations cannot make a pair vacuous.
+A control naming no declared witness is also an evidence finding. An `axiom`
+records host behaviour with no opposing pair. A witness whose observed outcome
+differs from its expectation is a falsification; a control or axiom mismatch is
+an evidence defect. `ProbeRole` is `witness`, `control`, or `axiom`.
 
 ### Verdicts, precedence, and owner acceptance
 

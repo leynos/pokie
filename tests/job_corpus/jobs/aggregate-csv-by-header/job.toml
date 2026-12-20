@@ -63,6 +63,14 @@ inputs = [{ name = "rows.csv", text = "" }]
 expected = { stdout = "", exit_status = 0, failure = "none" }
 earliest_task = "2.1.3"
 
+[[cases]]
+id = "multiple-carriage-returns"
+tags = ["preserved-text"]
+operands = ["roster.csv"]
+inputs = [{ name = "roster.csv", hex = "6e616d652c7465616d0d0a6164612c636f72650d0d0a" }]
+expected = { stdout = "core\r 1\n", exit_status = 0, failure = "none" }
+earliest_task = "2.2.1"
+
 [[observations]]
 id = "OBS-12"
 kind = "ergonomic-smell"

@@ -4,7 +4,7 @@
 # operand, which skips a header in every file. POSIX leaves for (key in array)
 # order unspecified, so the job compares this alternative's output as sorted
 # lines.
-{ sub(/\r+$/, "") }
+{ sub(/\r$/, "") }
 FNR == 1 { next }
 NF >= 2 { teams[$2]++ }
 END {

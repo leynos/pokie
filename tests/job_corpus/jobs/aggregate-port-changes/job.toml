@@ -30,6 +30,22 @@ inputs = [{ name = "ports.log", text = "svc=a port=80\nsvc=a port=80\nsvc=a port
 expected = { stdout = "a 80\na 443\n2 1\n", exit_status = 0, failure = "none" }
 earliest_task = "3.2.1"
 
+[[cases]]
+id = "nonmatching-record"
+tags = ["preserved-text"]
+operands = ["ports.log"]
+inputs = [{ name = "ports.log", text = "svc=a port=80\nnoise line\nsvc=a port=80\nsvc=a port=443\n" }]
+expected = { stdout = "a 80\na 443\n2 0\n", exit_status = 0, failure = "none" }
+earliest_task = "3.2.1"
+
+[[cases]]
+id = "multiple-carriage-returns"
+tags = ["preserved-text"]
+operands = ["ports.log"]
+inputs = [{ name = "ports.log", hex = "7376633d6120706f72743d38300d0d0a" }]
+expected = { stdout = "0 0\n", exit_status = 0, failure = "none" }
+earliest_task = "3.2.1"
+
 [[observations]]
 id = "OBS-11"
 kind = "ambiguity"

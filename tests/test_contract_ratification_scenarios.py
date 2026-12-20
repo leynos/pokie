@@ -191,6 +191,9 @@ def match_control_to_witness(
         control,
         expected_stdout=witness.expected_stdout,
         expected_stdout_prefix=witness.expected_stdout_prefix,
+        expected_stderr=witness.expected_stderr,
+        expected_stderr_prefix=witness.expected_stderr_prefix,
+        expected_stdout_count_below=witness.expected_stdout_count_below,
         expected_status=witness.expected_status,
     )
     updated = tuple(
