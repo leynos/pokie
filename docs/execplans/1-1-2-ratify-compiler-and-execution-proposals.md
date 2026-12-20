@@ -519,7 +519,7 @@ plan is edited in the same change. Counts compare against the merge base with
   - Added a `float-spellings` case to `filter-complete-rows` so the planned
     awk divergence on exponent notation is a tested declaration rather than
     prose; `numeric-rows` and `empty-input` match the plan. The corpus pinned
-    14 jobs and 31 cases at EP-M3 (later 35 after the assessment repairs).
+    14 jobs and 31 cases at EP-M3 (later 37 after the assessment repairs).
   - Updated `docs/decision-register.md`: Q3 and Q5 corpus evidence add the new
     jobs; Q1's `all` token became the explicit eleven representative jobs
     because the three contract-probe jobs are not Q1 evidence, which the
@@ -601,7 +601,7 @@ plan is edited in the same change. Counts compare against the merge base with
     - Corpus reference oracles strip one trailing CR, pad missing fields for
       conversion, and ignore nonmatching port records; alternatives match.
       Added `missing-fields`, `nonmatching-record` and
-      `multiple-carriage-returns` cases (35 cases total) and updated
+      `multiple-carriage-returns` cases (then 35 cases total) and updated
       `docs/job-corpus.md`.
     - `PRB-INPUT-CHILD-INHERIT` asserts `stdout_count_below = 3`; the policy
       enforces the numeric bound, and `audit_register` rejects a non-skipped
@@ -628,6 +628,36 @@ plan is edited in the same change. Counts compare against the merge base with
     `policy.py` and `_load_probe` plus test duplication. Extracted
     `probe_outcomes.py` and loader helpers, consolidated the input and adapter
     test cases, and reran `cs delta`; no issues remain.
+- [x] (2026-12-20) EP-M5 follow-up completeness assessment repairs.
+  - The follow-up whole-plan assessment (`EP112-COMPLETE-20261220-02`, reply
+    <https://github.com/leynos/pokie/pull/39#issuecomment-7882314070>)
+    returned not complete with three findings. Repaired each:
+    - `test_registered_main_module_pickles` now honours a declared POSIX skip
+      for `PRB-SCOPE-MP-FORK`, and a simulated non-POSIX runner regression
+      checks the declared skip while module and dict probes still match.
+    - `aggregate-csv-by-header/alternative.sh` wraps team names in sentinels
+      so empty, leading-space, and space-containing teams survive shell
+      variables and field splitting; added `empty-team` and `whitespace-team`
+      cases (37 cases total) and updated the corpus table.
+    - Reworded the deferred LEX-1 treatment of `$9.isascii()` in
+      `docs/pokie-design.md`, `docs/job-corpus.md`, and the OBS-03 manifest
+      summary so the proposed rule is neither presented as ratified nor
+      self-contradictory.
+  - Updated budget measurements against `317ba85`: corpus content 14 files and
+    780 net lines (limits 15 and 950); configuration and data 473 net lines
+    (limit 700); documentation outside ExecPlans 782 net lines (limit 1,400);
+    Python code outside job directories 39 files and 7,841 net lines (limits
+    32 and 3,200). The Track A Python breach and tolerance disposition are
+    unchanged.
+  - Ran all ten `make all` targets sequentially through `scrutineer` after the
+    repairs: `build`, `check-fmt` (31 Markdown files unchanged), `lint`,
+    `typecheck`, `test` (`776 passed`, 0 xfailed, 3 snapshots passed),
+    `markdownlint` (31 files, 0 issues; spelling current), `nixie`, `audit`,
+    `validate`, and `test-workflow-contracts` all passed. Lint reported
+    Interrogate 100.0% (1002/1002), Ruff clean, Pylint 10.00/10, DF12 Pylint
+    10.00/10, the duplication gate passing with 46 reasoned allow entries,
+    yamllint strict, and actionlint clean. Local `cs delta 317ba85` reports no
+    issues in the checked changes.
 
 ## Surprises & discoveries
 
@@ -965,11 +995,11 @@ link in `tests/contract_ratification/register.toml`.
   marked decision index in `docs/design-contracts.md` §6 matches the rendered
   register.
 - **Final budget measurements against `317ba85`:**
-  - Corpus content: 13 files and 752 net lines (limits 15 files and 950 lines).
+  - Corpus content: 14 files and 780 net lines (limits 15 files and 950 lines).
   - Configuration and data: 473 net lines (limit 700).
-  - Documentation outside ExecPlans: 778 net lines (limit 1,400), combining
-    626 tracked net lines with the new 152-line ADR 0005.
-  - Python code outside `tests/job_corpus/jobs/`: 39 files and 7,763 net lines
+  - Documentation outside ExecPlans: 782 net lines (limit 1,400), combining
+    630 tracked net lines with the new 152-line ADR 0005.
+  - Python code outside `tests/job_corpus/jobs/`: 39 files and 7,841 net lines
     (limits 32 files and 3,200 lines). This is the Track A breach already
     recorded in Progress; EP-M5 removed the index test's xfail marker and
     import, repaired the lifecycle table-line citations, and added no
@@ -982,7 +1012,7 @@ link in `tests/contract_ratification/register.toml`.
   and ADR 0005 are `Accepted`; ADR 0001 matches the owner's verdict; and
   roadmap 1.1.2 is ticked. The post-assessment repair tests pass, including
   decoder retry/line-number tests, stderr and POSIX-skip probe tests, the
-  control-count and observed-pair audit tests, and the 35-case corpus. The
+  control-count and observed-pair audit tests, and the 37-case corpus. The
   final gate results are recorded in Progress after the sequential `make all`
   run (`make test`: 763 passed, 0 xfailed, 3 snapshots).
 

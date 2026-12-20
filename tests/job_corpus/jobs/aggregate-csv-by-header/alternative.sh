@@ -7,13 +7,15 @@
 # POSIX sh has no pipefail, and a pipeline reports only its last status. Capture
 # each stage separately so an upstream failure cannot be hidden by partial
 # output that later stages turn into an apparently valid aggregate.
-rows=$(
-  LC_ALL=C "${JOB_CORPUS_AWK:-awk}" -F, \
-    '{ sub(/\r$/, ""); if (FNR > 1) print }' "$@"
-) || exit $?
-[ -n "$rows" ] || exit 0
+#
+# Each team is wrapped in x and y sentinels before it enters a shell variable.
+# The sentinels keep empty team names distinct from absent output, preserve
+# leading and trailing whitespace, and prevent command substitution from
+# discarding the final line as trailing newline; the last awk removes them
+# without field splitting the team.
 teams=$(
-  printf '%s\n' "$rows" | cut -s -d, -f2
+  LC_ALL=C "${JOB_CORPUS_AWK:-awk}" -F, \
+    '{ sub(/\r$/, ""); if (FNR > 1 && NF >= 2) print "x" $2 "y" }' "$@"
 ) || exit $?
 [ -n "$teams" ] || exit 0
 sorted=$(
@@ -22,4 +24,14 @@ sorted=$(
 counted=$(
   printf '%s\n' "$sorted" | LC_ALL=C uniq -c
 ) || exit $?
-printf '%s\n' "$counted" | LC_ALL=C "${JOB_CORPUS_AWK:-awk}" '{ print $2, $1 }'
+printf '%s\n' "$counted" | LC_ALL=C "${JOB_CORPUS_AWK:-awk}" '
+  {
+    match($0, /^[[:space:]]*[0-9]+ /)
+    count = substr($0, 1, RLENGTH - 1) + 0
+    encoded = substr($0, RLENGTH + 1)
+    team = encoded
+    sub(/^x/, "", team)
+    sub(/y$/, "", team)
+    printf "%s %d\n", team, count
+  }
+'

@@ -71,6 +71,22 @@ inputs = [{ name = "roster.csv", hex = "6e616d652c7465616d0d0a6164612c636f72650d
 expected = { stdout = "core\r 1\n", exit_status = 0, failure = "none" }
 earliest_task = "2.2.1"
 
+[[cases]]
+id = "empty-team"
+tags = ["empty-field"]
+operands = ["roster.csv"]
+inputs = [{ name = "roster.csv", text = "name,team\nada,\n" }]
+expected = { stdout = " 1\n", exit_status = 0, failure = "none" }
+earliest_task = "2.2.1"
+
+[[cases]]
+id = "whitespace-team"
+tags = ["preserved-text"]
+operands = ["roster.csv"]
+inputs = [{ name = "roster.csv", text = "name,team\nada, data science\nlin, data science\nsam,ops\n" }]
+expected = { stdout = " data science 2\nops 1\n", exit_status = 0, failure = "none" }
+earliest_task = "2.2.1"
+
 [[observations]]
 id = "OBS-12"
 kind = "ergonomic-smell"

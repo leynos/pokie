@@ -47,7 +47,7 @@ ALTERNATIVE_RUNS = [
     if implementation.kind is not model.ScriptKind.REFERENCE
 ]
 
-EXPECTED_CASE_COUNT = 35
+EXPECTED_CASE_COUNT = 37
 """Every case the corpus must hold across the 1.1.1 and 1.1.2 plans."""
 
 EXPECTED_JOB_COUNT = 14

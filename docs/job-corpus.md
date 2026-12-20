@@ -55,7 +55,7 @@ divergences, and observations. The schema and rationale are recorded in
 | `aggregate-status-counts`    | aggregation        | 3     | [directory](../tests/job_corpus/jobs/aggregate-status-counts/job.toml)    |
 | `aggregate-endpoint-latency` | aggregation        | 2     | [directory](../tests/job_corpus/jobs/aggregate-endpoint-latency/job.toml) |
 | `aggregate-port-changes`     | aggregation        | 3     | [directory](../tests/job_corpus/jobs/aggregate-port-changes/job.toml)     |
-| `aggregate-csv-by-header`    | aggregation        | 5     | [directory](../tests/job_corpus/jobs/aggregate-csv-by-header/job.toml)    |
+| `aggregate-csv-by-header`    | aggregation        | 7     | [directory](../tests/job_corpus/jobs/aggregate-csv-by-header/job.toml)    |
 
 Table 1: The fourteen corpus jobs and their case counts.
 
@@ -68,7 +68,7 @@ contract, so the Phase 1 audit verdict is `proceed`.
 | ------ | --------------- | ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
 | OBS-01 | ambiguity       | DES-4.1                             | Q5        | Decide whether a lone carriage return or U+2028 ends a record before ratifying line-ending rules.      |
 | OBS-02 | ambiguity       | DES-4.1, DES-9                      | Q5        | Fix decoding granularity; the expected outcome assumes per-record decoding before an input failure.    |
-| OBS-03 | ambiguity       | DES-3.2                             | Q6        | State that `$9.isascii()` needs parentheses because `9.` lexes as a float literal.                     |
+| OBS-03 | ambiguity       | DES-3.2                             | Q6        | Defer the `$9.isascii()` lexical rule as LEX-1 to task 1.2.1; 1.1.2 fixtures use `($9).isascii()`.     |
 | OBS-04 | ergonomic smell | DC-3                                | Q4, Q6    | Decide whether expression predicates can reuse adapters instead of rebuilding `digits` by hand.        |
 | OBS-05 | ergonomic smell | DC-3                                | Q6        | Document that `int` accepts non-ASCII digits, digit separators, signs, and surrounding whitespace.     |
 | OBS-06 | ergonomic smell | DES-5                               | Q5, Q6    | Decide how to distinguish a missing optional unit from an empty one; `\w+` cannot match an empty unit. |
@@ -89,10 +89,11 @@ Table 2: Phase 1 observations and their proposed handling.
   incremental strict decoder, so complete records before a decode error are
   delivered with their output before the failure names the operand, line, and
   `NR + 1`.
-- **OBS-03 (deferred as LEX-1 to task 1.2.1):** the lexical rule reads `$` as
-  the longest run of ASCII digits, with a following `.` beginning attribute
-  access, so `$9.isascii()` needs parentheses. The 1.1.2 parser fixtures do not
-  settle it.
+- **OBS-03 (deferred as LEX-1 to task 1.2.1):** `$9.isascii()` is lexically
+  ambiguous. One proposed scanner rule reads `$` as the longest run of ASCII
+  digits and lets a following `.` begin attribute access, but no lexical rule
+  is ratified here; the 1.1.2 parser fixtures write `($9).isascii()` with
+  explicit parentheses and do not settle it.
 - **OBS-04, OBS-05, and OBS-09** remain ergonomic smells informing open Q4 and
   Q6: OBS-04 informs Q4 and Q6, while OBS-05 and OBS-09 inform Q6.
 - **OBS-06 (routed to Q6, task 4.1.x):** distinguishing a missing optional unit

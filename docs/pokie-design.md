@@ -107,13 +107,16 @@ escaping `\/`, and initially use inline regex flags instead of inventing suffix
 flags.
 
 Recognize `$` followed by a non-negative decimal integer only in expression
-positions outside strings and comments. `$` is read as the longest run of ASCII
-digits, and a following `.` begins attribute access, so `$9.isascii()` needs
-parentheses; this lexical rule is LEX-1, deferred to task 1.2.1. A dedicated
-token-aware scanner must recognize Python strings, bracket nesting, comments,
-and f-string replacement expressions; raw search-and-replace is unsuitable.
-Inside an f-string, literal text stays unchanged while a replacement expression
-can contain a field reference. Invalid tokens receive original source spans.
+positions outside strings and comments. How a following `.` is treated is the
+deferred lexical decision LEX-1 (task 1.2.1): one proposed scanner rule reads
+`$` as the longest run of ASCII digits and lets a following `.` begin attribute
+access, but no lexical rule is ratified here, and the 1.1.2 fixtures write
+`($9).isascii()` with explicit parentheses rather than relying on it. A
+dedicated token-aware scanner must recognize Python strings, bracket nesting,
+comments, and f-string replacement expressions; raw search-and-replace is
+unsuitable. Inside an f-string, literal text stays unchanged while a
+replacement expression can contain a field reference. Invalid tokens receive
+original source spans.
 
 Pass ordinary fragments to Python's parser after lexical normalization. Do not
 invoke Python's `tokenize` on unmodified pokie and assume success: its

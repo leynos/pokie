@@ -118,21 +118,96 @@ def _execute(module: types.ModuleType, source: str, filename: str) -> None:
     exec(compile(source, filename, "exec"), module.__dict__)  # ruff: ignore[exec-builtin] - runs fixed host evidence.
 
 
-def _scope_probe_outcomes() -> dict[str, model.ProbeOutcome]:
-    """Run the scope probes declared in the repository register.
+_EXPECTED_SCOPE_STDOUT = {
+    "PRB-SCOPE-MODULE": "pickled\n",
+    "PRB-SCOPE-DICT": "PicklingError\n",
+    "PRB-SCOPE-MP-FORK": "pool [9]\n",
+}
+"""The stdout each scope probe produces when it is not skipped."""
+
+
+def _scope_probes() -> dict[str, model.Probe]:
+    """Return the scope probes declared in the repository register.
 
     Returns
     -------
-    dict[str, model.ProbeOutcome]
+    dict[str, model.Probe]
     """
     register = toml_register.load_register_file(
         REPOSITORY_ROOT / REGISTER_RELATIVE, REGISTER_RELATIVE
     )
     probes = {probe.id: probe for probe in register.probes}
+    return {probe_id: probes[probe_id] for probe_id in SCOPE_PROBE_IDS}
+
+
+def _scope_probe_outcomes(
+    *, host_is_posix: bool = True
+) -> tuple[dict[str, model.Probe], dict[str, model.ProbeOutcome]]:
+    """Run the scope probes declared in the repository register.
+
+    Parameters
+    ----------
+    host_is_posix : bool
+        Whether the runner may execute POSIX-only probes.
+
+    Returns
+    -------
+    tuple[dict[str, model.Probe], dict[str, model.ProbeOutcome]]
+        The declared scope probes and their observed outcomes.
+    """
+    probes = _scope_probes()
     runner = probe_runner.CorpusProbeRunner(
-        process_runner.ProcessRunner(corpus_root=REPOSITORY_ROOT)
+        process_runner.ProcessRunner(corpus_root=REPOSITORY_ROOT),
+        host_is_posix=host_is_posix,
     )
-    return {probe_id: runner.run(probes[probe_id]) for probe_id in SCOPE_PROBE_IDS}
+    outcomes = {probe_id: runner.run(probes[probe_id]) for probe_id in SCOPE_PROBE_IDS}
+    return probes, outcomes
+
+
+def _assert_scope_outcome(
+    probe: model.Probe, outcome: model.ProbeOutcome, expected_stdout: str
+) -> None:
+    """Assert that one scope outcome matches or carries its declared skip.
+
+    Parameters
+    ----------
+    probe : model.Probe
+        The declared scope probe.
+    outcome : model.ProbeOutcome
+        The observed run outcome.
+    expected_stdout : str
+        The stdout expected when the probe runs.
+    """
+    why = f"{probe.id}: {outcome!r}"
+    if outcome.skipped_reason:
+        assert probe.skip_reason, why
+        assert outcome.skipped_reason == probe.skip_reason, why
+        assert not outcome.stdout, why
+        assert outcome.exit_status == 0, why
+        assert not outcome.timed_out, why
+        return
+    assert outcome.stdout == expected_stdout, why
+    assert outcome.exit_status == 0, why
+    assert not outcome.timed_out, why
+
+
+def _assert_scope_outcomes(
+    probes: dict[str, model.Probe], outcomes: dict[str, model.ProbeOutcome]
+) -> None:
+    """Assert that every scope outcome matches its declaration.
+
+    Parameters
+    ----------
+    probes : dict[str, model.Probe]
+        The declared scope probes.
+    outcomes : dict[str, model.ProbeOutcome]
+        The observed run outcomes.
+    """
+    why = f"scope probe outcomes: {outcomes!r}"
+    assert set(outcomes) == set(_EXPECTED_SCOPE_STDOUT), why
+    assert set(probes) == set(_EXPECTED_SCOPE_STDOUT), why
+    for probe_id, expected_stdout in _EXPECTED_SCOPE_STDOUT.items():
+        _assert_scope_outcome(probes[probe_id], outcomes[probe_id], expected_stdout)
 
 
 def test_registered_main_module_pickles() -> None:
@@ -145,19 +220,22 @@ def test_registered_main_module_pickles() -> None:
     assert module.__dict__["__builtins__"] is builtins, why
     assert "__file__" not in module.__dict__, why
 
-    outcomes = _scope_probe_outcomes()
-    expected = {
-        "PRB-SCOPE-MODULE": "pickled\n",
-        "PRB-SCOPE-DICT": "PicklingError\n",
-        "PRB-SCOPE-MP-FORK": "pool [9]\n",
-    }
-    why = f"scope probe outcomes: {outcomes!r}"
-    assert set(outcomes) == set(expected), why
-    for probe_id, stdout in expected.items():
-        outcome = outcomes[probe_id]
-        assert outcome.stdout == stdout, f"{probe_id}: {outcome!r}"
-        assert outcome.exit_status == 0, f"{probe_id}: {outcome!r}"
-        assert not outcome.timed_out, f"{probe_id}: {outcome!r}"
+    probes, outcomes = _scope_probe_outcomes()
+    _assert_scope_outcomes(probes, outcomes)
+
+
+def test_scope_fork_probe_skips_on_a_simulated_non_posix_host() -> None:
+    """A non-POSIX host returns the declared skip for the POSIX-only probe."""
+    probes, outcomes = _scope_probe_outcomes(host_is_posix=False)
+    fork_id = "PRB-SCOPE-MP-FORK"
+    fork_probe = probes[fork_id]
+    fork_outcome = outcomes[fork_id]
+    assert fork_probe.platform.value == "posix", f"{fork_id}: {fork_probe!r}"
+    assert fork_probe.skip_reason, f"{fork_id} must declare a skip reason"
+    assert fork_outcome.skipped_reason == fork_probe.skip_reason, (
+        f"{fork_id}: {fork_outcome!r}"
+    )
+    _assert_scope_outcomes(probes, outcomes)
 
 
 def test_one_unit_keeps_all_annotations() -> None:
