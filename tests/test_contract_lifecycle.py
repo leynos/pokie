@@ -118,6 +118,6 @@ def test_lifecycle_rows_cite_table_two_lines() -> None:
     for row in ROWS:
         line = lines[row.table_line - 1]
         assert line.strip(), f"{row.name} cites line {row.table_line}: {line!r}"
-        assert row.table_line in {138, 139, 140, 141, 142, 146}, why
+        assert row.table_line in {148, 149, 151, 152, 153, 155}, why
     covered = {row.table_line for row in ROWS}
-    assert {138, 139, 140, 141, 142} <= covered, f"Table 2 rows missing: {covered}"
+    assert {148, 149, 151, 152, 153, 155} <= covered, f"Table 2 rows missing: {covered}"

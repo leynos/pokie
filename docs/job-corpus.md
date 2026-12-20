@@ -81,19 +81,35 @@ contract, so the Phase 1 audit verdict is `proceed`.
 
 Table 2: Phase 1 observations and their proposed handling.
 
-- **OBS-01 and OBS-02** are ambiguities for task 1.1.2 to resolve. Corpus
-  inputs avoid lone carriage returns and U+2028, and expect output before an
-  input failure to follow per-record decoding.
-- **OBS-03** is a lexical ambiguity in the proposed `$9.isascii()` expression
-  that task 1.1.2 must settle when it ratifies expression spelling.
-- **OBS-04, OBS-05, OBS-06, OBS-07, OBS-09, and OBS-12** are ergonomic smells
-  that inform Q3, Q4, Q5, and Q6: OBS-04 informs Q4 and Q6, OBS-06 informs Q5
-  and Q6, OBS-07 and OBS-12 inform Q3, and OBS-05 and OBS-09 inform Q6.
-- **OBS-08** is a lowering obligation: the reference implementation and later
-  lowering must model binding transactions explicitly because native Python
-  `match` does not isolate candidates.
+- **OBS-01 (resolved by INPUT-2, ADR 0005):** after decoding, records split on
+  U+000A only, a CR before LF or at the end of an unterminated final record is
+  removed, and other separators are content. Corpus inputs avoid lone carriage
+  returns and U+2028; the contract now states their treatment as content.
+- **OBS-02 (resolved by INPUT-3, ADR 0005):** each operand uses a stateful
+  incremental strict decoder, so complete records before a decode error are
+  delivered with their output before the failure names the operand, line, and
+  `NR + 1`.
+- **OBS-03 (deferred as LEX-1 to task 1.2.1):** the lexical rule reads `$` as
+  the longest run of ASCII digits, with a following `.` beginning attribute
+  access, so `$9.isascii()` needs parentheses. The 1.1.2 parser fixtures do not
+  settle it.
+- **OBS-04, OBS-05, and OBS-09** remain ergonomic smells informing open Q4 and
+  Q6: OBS-04 informs Q4 and Q6, while OBS-05 and OBS-09 inform Q6.
+- **OBS-06 (routed to Q6, task 4.1.x):** distinguishing a missing optional unit
+  from an empty one remains an open adapter-catalogue question; Q5's ratified
+  lifecycle contract does not decide it.
+- **OBS-07 (resolved for v1 by INPUT-1, ADR 0005):** read-only fields and one
+  reader are ratified; quoted CSV and library-owned structured input are
+  deferred to task 6.1.1, where Q3's expansion is considered.
+- **OBS-08 (resolved by BIND-1, ADR 0002):** candidate bindings stay private
+  until pattern and guard succeed and the first accepted case commits them at
+  once; native Python `match` bindings are not used, so the lowering and
+  reference model implement the transaction explicitly.
 - **OBS-10 and OBS-11** are ambiguities raised by the 1.1.2 contract probes;
-  CONTROL-2 and BIND-2 resolve them.
+  CONTROL-2 and CONTROL-5 resolve OBS-10, while BIND-2 resolves OBS-11.
+- **OBS-12** is an ergonomic smell whose v1 aspects are resolved by INPUT-5 and
+  INPUT-10 (ADR 0005); its structured-reader expansion remains open for Q3 in
+  task 6.1.1.
 
 Verdict: proceed to 1.1.2 with OBS-01, OBS-02, and OBS-03 as its agenda
 

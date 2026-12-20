@@ -6,7 +6,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Conformance basis`, and `Verification plan` must be kept up to date as work
 proceeds.
 
-Status: IN PROGRESS (EP-M4 complete; EP-M5 documents pending)
+Status: COMPLETE
 
 Roadmap item: `docs/roadmap.md` task 1.1.2, "Ratify the compiler and execution
 proposals against the corpus". It requires task 1.1.1.
@@ -561,7 +561,34 @@ plan is edited in the same change. Counts compare against the merge base with
     accepted with its decision date and link. The repository register now
     audits as `ratified` with no findings; `test_contract_index_matches_register`
     remains a strict xfail until EP-M5 writes the decision index.
-- [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
+- [x] (2026-12-20) EP-M5 (Track B): contract documents, ADRs, and roadmap
+  completion.
+  - Completed ADR 0001's reconciliation with the recorded 2026-12-11 owner
+    verdicts, restructured ADR 0002 to the accepted template with all SCOPE,
+    CONTROL, BIND, and FINAL decisions, and added ADR 0005 covering INPUT-1 to
+    INPUT-10, standard-input and field-access options, Q3 v1 scope, and the
+    6.1.1 deferral.
+  - Updated `docs/pokie-design.md` to ratified v0.2, cited every decision ID
+    inline, and applied the §2–§11 amendments. Updated
+    `docs/design-contracts.md` to ratified v0.2, amended §2 and §4, and added
+    §6 with the register-rendered decision index between its markers.
+  - Updated `docs/context.md`, `docs/terms-of-reference.md`,
+    `docs/decision-register.md`, `docs/job-corpus.md`,
+    `docs/developers-guide.md`, `docs/users-guide.md`, `docs/contents.md`, and
+    `docs/roadmap.md` (ticking 1.1.2).
+  - Removed the strict xfail marker from
+    `test_contract_index_matches_register`; focused ratification, corpus, and
+    render tests passed (`77 passed` across the policy, scenarios, render, and
+    register modules).
+  - Updated the Table 2 line citations in `tests/data/lifecycle_outcomes.json`
+    and `tests/test_contract_lifecycle.py` after the ratified contract table
+    moved rows; the lifecycle table test passes.
+  - Ran all ten `make all` targets sequentially through `scrutineer` on the
+    final candidate: `build`, `check-fmt`, `lint`, `typecheck`, `test` (`735
+    passed`, 0 xfailed, 3 snapshots passed), `markdownlint` (including
+    spelling), `nixie`, `audit`, `validate`, and `test-workflow-contracts` all
+    passed. Lint reported Interrogate 100.0%, Ruff clean, Pylint 10.00/10, and
+    44 reasoned duplication-gate allow entries.
 
 ## Surprises & discoveries
 
@@ -660,6 +687,10 @@ plan is edited in the same change. Counts compare against the merge base with
   `probes.script` so diagnostics report `probes.script`, not the shared
   helper's default `probes.path`. Impact: `_corpus_path` gained an optional
   `key` parameter.
+- Observation: rewriting Table 2 in `docs/design-contracts.md` moved the row
+  line numbers cited by `tests/data/lifecycle_outcomes.json` and
+  `tests/test_contract_lifecycle.py`. Impact: future edits to that table must
+  update the lifecycle citation map and allowed-line set in the same change.
 - Observation: the budget command in `Concrete steps` uses the quoted
   pathspec `'tests/**/*.py'`. With `git diff --numstat`, that pathspec matches
   only files below a subdirectory: it omits `tests/test_*.py` directly under
@@ -846,13 +877,50 @@ plan is edited in the same change. Counts compare against the merge base with
 
 ## Outcomes & retrospective
 
-Not started. On completion, record:
+Task 1.1.2 is complete. The project owner approved the plan, accepted every
+recommended decision (including the recommended option offered in the agenda),
+and accepted ADR 0001 on 2026-12-11 at
+<https://github.com/leynos/pokie/pull/39#issuecomment-7637824732>. There were
+no owner redirections, rejected recommendations, or per-decision exceptions.
+All five area verdicts are recorded as `accepted` with that decision date and
+link in `tests/contract_ratification/register.toml`.
 
-- which decisions were ratified, amended, deferred, or redirected by the
-  owner;
-- which counterexamples changed contracts;
-- whether any control exposed a vacuous model;
-- the final size of each budget category.
+- **Decisions:** of 37 decisions, 18 were ratified unchanged, 18 were amended,
+  and 1 was deferred (LEX-1 to task 1.2.1). The amended decisions are SCOPE-1,
+  SCOPE-2, SCOPE-4, SCOPE-5, SCOPE-7, INPUT-2, INPUT-3, INPUT-5, INPUT-6,
+  INPUT-7, INPUT-10, CONTROL-1, CONTROL-3, CONTROL-6, BIND-4, BIND-5, FINAL-2,
+  and FINAL-6. The ratified areas are scope, input ownership, control transfer,
+  binding visibility, and finalization; the lexical area is deferred and its
+  item carries no owner verdict.
+- **Counterexamples:** 34 counterexamples are recorded. The 21 with effect
+  `amends` changed contracts: CX-01, CX-02, CX-03, CX-04, CX-05, CX-06, CX-08,
+  CX-09, CX-12, CX-13, CX-14, CX-19, CX-23, CX-24, CX-27, CX-28, CX-29, CX-30,
+  CX-32, CX-33, and CX-34. Seven clarify (CX-10, CX-18, CX-21, CX-22, CX-25,
+  CX-26, CX-31) and six uphold (CX-07, CX-11, CX-15, CX-16, CX-17, CX-20). No
+  counterexample has effect `falsifies`, and no observation is classified as a
+  contradiction.
+- **Controls:** no control exposed a vacuous model. Every witness passes, every
+  control fails with its predicted shrunk example, and swapping a chosen
+  adapter for a rejected alternative makes the corresponding witness property
+  fail. The repository register audits as `ratified` with no findings, and the
+  marked decision index in `docs/design-contracts.md` §6 matches the rendered
+  register.
+- **Final budget measurements against `317ba85`:**
+  - Corpus content: 13 files and 714 net lines (limits 15 files and 950 lines).
+  - Configuration and data: 473 net lines (limit 700).
+  - Documentation outside ExecPlans: 762 net lines (limit 1,400), combining
+    610 tracked net lines with the new 152-line ADR 0005.
+  - Python code outside `tests/job_corpus/jobs/`: 38 files and 7,142 net lines
+    (limits 32 files and 3,200 lines). This is the Track A breach already
+    recorded in Progress; EP-M5 removed the index test's xfail marker and
+    import, repaired the lifecycle table-line citations, and added no
+    production or compiler Python.
+- **Acceptance:** `test_repository_register_is_ratified`,
+  `test_every_contract_area_is_ratified`, and
+  `test_contract_index_matches_register` pass without xfail markers; ADR 0002
+  and ADR 0005 are `Accepted`; ADR 0001 matches the owner's verdict; and
+  roadmap 1.1.2 is ticked. The final gate results are recorded in Progress
+  after the sequential `make all` run.
 
 ## Context and orientation
 
@@ -865,22 +933,22 @@ a generated greeting package. The language exists as documents:
   expectations.
 - `docs/context.md` defines the vocabulary and the evidence statuses
   (`Established`, `Agreed basis`, `Assumption`, `Proposed contract`,
-  `Open question`, and `Deferred`).
-- `docs/pokie-design.md` is the technical design. §2 records the AST-lowering
-  choice. §3 covers program structure and lexical boundaries. §4 covers input,
-  fields, state, lifecycle, and control transfer. §5 covers capture and
-  structural-pattern semantics. §7 covers compilation boundaries. §9 is the
-  failure and trust model. §10 is the verification strategy, and §11 the
-  deferred scope.
+  `Ratified contract`, `Open question`, and `Deferred`).
+- `docs/pokie-design.md` is the ratified technical design v0.2. §2 records the
+  AST-lowering choice. §3 covers program structure and lexical boundaries. §4
+  covers input, fields, state, lifecycle, and control transfer. §5 covers
+  capture and structural-pattern semantics. §7 covers compilation boundaries.
+  §9 is the failure and trust model. §10 is the verification strategy, and §11
+  the deferred scope.
 - `docs/design-contracts.md` holds canonical structured contracts: the
   representative program (§1), the IR envelope (§2), the adapter protocol (§3),
-  the command-line interface (CLI) and status table (§4, Table 2), and the
-  pipeline diagram (§5).
+  the command-line interface (CLI) and status table (§4, Table 2), the pipeline
+  diagram (§5), and the synchronized ratified decision index (§6).
 - `docs/adrs/adr-0001-lower-pokie-through-python-asts.md` is `Accepted`
-  (2026-12-17) with owner-accepted lowering constraints whose register verdicts
-  remain pending until EP-M4, and
-  `docs/adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md` is
-  `Proposed`.
+  (2026-12-17) with owner-accepted lowering constraints, and
+  `docs/adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md` and
+  `docs/adrs/adr-0005-give-the-record-reader-sole-ownership-of-input.md` are
+  `Accepted` (2026-12-11).
   `docs/adrs/adr-0003-resolve-adapters-through-an-explicit-registry.md` is out
   of scope, because roadmap task 4.1.1 owns it.
 - `docs/execplans/1-1-1-establish-the-representative-job-corpus-and-decision-register.md`

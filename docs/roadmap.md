@@ -7,11 +7,14 @@ falsifiable idea, each step to one delivery workstream, and each checkbox to a
 review-sized execution unit. It promises no dates.
 
 G1–G5 cover readable streaming, capture dispatch, semantic validation, library
-reuse, and observable failures. Proposed decisions live in
+reuse, and observable failures. Accepted decisions are
 `docs/adrs/adr-0001-lower-pokie-through-python-asts.md`,
 `docs/adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md`, and
-`docs/adrs/adr-0003-resolve-adapters-through-an-explicit-registry.md`. All
-tasks remain unchecked: documentation is not an implementation milestone.
+`docs/adrs/adr-0005-give-the-record-reader-sole-ownership-of-input.md`;
+`docs/adrs/adr-0003-resolve-adapters-through-an-explicit-registry.md` and
+`docs/adrs/adr-0004-define-the-job-corpus-schema-and-reference-oracle.md`
+remain proposed. Tasks are checked only when delivered; documentation is not an
+implementation milestone.
 
 ## 1. Establish falsifiable contracts
 
@@ -33,7 +36,7 @@ See terms-of-reference.md §§4–9 and pokie-design.md §§1–2.
   - See terms-of-reference.md §§5–9 and pokie-design.md §1.
   - Success: filtering, capture validation, and aggregation jobs have inputs,
     expected outcomes, alternatives, and assigned decision owners for Q1–Q8.
-- [ ] 1.1.2. Ratify the compiler and execution proposals against the corpus.
+- [x] 1.1.2. Ratify the compiler and execution proposals against the corpus.
   - Requires 1.1.1.
   - See pokie-design.md §§2–5 and ADRs 0001–0002.
   - Success: scope, input ownership, control transfer, binding visibility,

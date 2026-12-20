@@ -8,10 +8,10 @@ set.
 - [Terms of reference](terms-of-reference.md) defines users, goals,
   non-goals, assumptions, and success evidence.
 - [Context](context.md) defines domain vocabulary and evidence statuses.
-- [Technical design](pokie-design.md) specifies the proposed language,
+- [Technical design](pokie-design.md) specifies the ratified language,
   compiler, execution semantics, and verification decisions.
-- [Design contracts](design-contracts.md) supplies canonical proposed IR,
-  adapter, CLI, example, and pipeline artefacts.
+- [Design contracts](design-contracts.md) supplies canonical IR, adapter, CLI,
+  example, pipeline, and decision-index artefacts.
 - [Roadmap](roadmap.md) sequences GIST delivery slices and decision gates.
 - [Representative job corpus](job-corpus.md) lists the jobs, Phase 1
   findings, and how the corpus feeds later tasks.
@@ -22,11 +22,13 @@ set.
 
 - [ADR 0001: Lower pokie through Python ASTs](adrs/adr-0001-lower-pokie-through-python-asts.md)
   records the initial compiler/execution direction and alternatives.
+- [ADR 0002: Preserve one program scope and ordered lifecycle](adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md)
+  records persistent scope, binding commit, and control/finalization policy.
+- [ADR 0005: Give the record reader sole ownership of input](adrs/adr-0005-give-the-record-reader-sole-ownership-of-input.md)
+  records input ownership, fields, standard-input guarding, and the v1 Q3 scope.
 
 ## Proposed decision records
 
-- [ADR 0002: Preserve one program scope and ordered lifecycle](adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md)
-  records persistent scope, binding commit, and control/finalization policy.
 - [ADR 0003: Resolve adapters through an explicit registry](adrs/adr-0003-resolve-adapters-through-an-explicit-registry.md)
   records registry resolution and explicit rejection outcomes.
 - [ADR 0004: Define the job corpus schema and reference oracle](adrs/adr-0004-define-the-job-corpus-schema-and-reference-oracle.md)

@@ -1,7 +1,7 @@
 # pokie – terms of reference
 
 Status: draft v0.1 with acknowledged open questions. Audience: project owner,
-implementers, and reviewers. Last substantive revision: 2026-10-09.
+implementers, and reviewers. Last substantive revision: 2026-12-20.
 
 Companions: `docs/context.md`, `docs/pokie-design.md`, and `docs/roadmap.md`.
 The agreed documentation basis authorizes exploration of a sequential tool for
@@ -180,32 +180,35 @@ Compiler and execution technology choices belong in `docs/pokie-design.md`.
 Decision owners, evidence tasks, deadlines, downstream gates, and corpus
 evidence are recorded in the [decision register](decision-register.md).
 
-| ID  | Question and downstream gate                                                         | Resolution criterion                                              | Suggested path                                                          |
-| --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Q1  | Which primary-user jobs justify adoption? Gates success claims                       | Agreed corpus and observed comparison against existing scripts    | User research; project owner coordinates                                |
-| Q2  | Which runtimes, platforms, and distribution channels ship? Gates packaging           | Explicit compatibility matrix and clean-environment evidence      | Packaging decision and ADR                                              |
-| Q3  | Are fields mutable, and can libraries own structured input? Gates language expansion | Chosen ownership and mutation contracts with interaction examples | Initial design proposes read-only fields and one reader; revisit by ADR |
-| Q4  | How are custom adapters registered before compilation? Gates extension delivery      | Working registration spike with class-pattern disambiguation      | Adapter ADR and implementation spike                                    |
-| Q5  | Do proposed guard bindings and lifecycle failures meet expectations? Gates lowering  | Ratified contract and representative counterexamples              | Scope/lifecycle ADR and semantic corpus                                 |
-| Q6  | Which semantic validators belong in the catalogue? Gates later adapters              | Explicit accepted types, rejection rules, and evidence of need    | User corpus; no automatic promotion of joke examples                    |
-| Q7  | What performance and usability thresholds justify release? Gates release claims      | Named workloads, baseline results, and owner-approved thresholds  | Measurements and task observation                                       |
-| Q8  | Who sponsors the work and approves releases? Gates strategic success                 | Explicit authority and success criteria                           | Further elicitation                                                     |
+| ID  | Question and downstream gate                                                         | Resolution criterion                                              | Suggested path                                                          | Status                                                                              |
+| --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Q1  | Which primary-user jobs justify adoption? Gates success claims                       | Agreed corpus and observed comparison against existing scripts    | User research; project owner coordinates                                | Open question                                                                       |
+| Q2  | Which runtimes, platforms, and distribution channels ship? Gates packaging           | Explicit compatibility matrix and clean-environment evidence      | Packaging decision and ADR                                              | Open question                                                                       |
+| Q3  | Are fields mutable, and can libraries own structured input? Gates language expansion | Chosen ownership and mutation contracts with interaction examples | Initial design proposes read-only fields and one reader; revisit by ADR | Ratified contract for v1 (1.1.2, ADR 0005); expansion is an open question for 6.1.1 |
+| Q4  | How are custom adapters registered before compilation? Gates extension delivery      | Working registration spike with class-pattern disambiguation      | Adapter ADR and implementation spike                                    | Open question                                                                       |
+| Q5  | Do proposed guard bindings and lifecycle failures meet expectations? Gates lowering  | Ratified contract and representative counterexamples              | Scope/lifecycle ADR and semantic corpus                                 | Ratified contract (1.1.2, ADR 0002)                                                 |
+| Q6  | Which semantic validators belong in the catalogue? Gates later adapters              | Explicit accepted types, rejection rules, and evidence of need    | User corpus; no automatic promotion of joke examples                    | Open question                                                                       |
+| Q7  | What performance and usability thresholds justify release? Gates release claims      | Named workloads, baseline results, and owner-approved thresholds  | Measurements and task observation                                       | Open question                                                                       |
+| Q8  | Who sponsors the work and approves releases? Gates strategic success                 | Explicit authority and success criteria                           | Further elicitation                                                     | Open question                                                                       |
 
-Table 5: Open questions, gates, and resolution evidence.
+Table 5: Open questions, gates, resolution evidence, and status.
 
 ## 10. Handoff and references
 
-The draft is ready for a proposed design and GIST roadmap. Q2, Q4, and Q5 must
-be settled before the dependent release or extension capabilities ship.
-Vocabulary additions are recorded in `docs/context.md`.
+The draft is ready for a proposed design and GIST roadmap. Q2 and Q4 must be
+settled before the dependent release or extension capabilities ship. Q5 is
+ratified by ADR 0002, and Q3's v1 contract is ratified by ADR 0005 with its
+expansion open for task 6.1.1. Q6, Q7, and Q8 remain open. Vocabulary additions
+are recorded in `docs/context.md`.
 
-Architecture candidates have separate proposed records:
+Architecture records have separate statuses:
 `docs/adrs/adr-0001-lower-pokie-through-python-asts.md`,
 `docs/adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md`, and
-`docs/adrs/adr-0003-resolve-adapters-through-an-explicit-registry.md`.
-Distribution remains an ADR candidate until Q2 has evidence. These records
-explain mechanisms without turning the terms of reference into an architecture
-specification.
+`docs/adrs/adr-0005-give-the-record-reader-sole-ownership-of-input.md` are
+accepted; `docs/adrs/adr-0003-resolve-adapters-through-an-explicit-registry.md`
+remains proposed. Distribution remains an ADR candidate until Q2 has evidence.
+These records explain mechanisms without turning the terms of reference into an
+architecture specification.
 
 [^1]: Supplied conversation, model `gpt-5-6-thinking`, 2026-08-05
     14:05:47 +01:00. Original conversation:

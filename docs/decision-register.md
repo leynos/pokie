@@ -11,10 +11,12 @@ would close each question.
 ## Evidence statuses
 
 The status column uses the vocabulary in
-[context §1](context.md#1-evidence-and-authority): `Established`,
-`Agreed basis`, `Assumption`, `Proposed contract`, `Open question`, or
-`Deferred`. Every row currently has status `Open question`: the project owner
-has not yet ratified a choice for any of Q1–Q8.
+[context §1](context.md#1-evidence-and-authority), with `Ratified contract` and
+`Ratified contract (v1)` for choices the project owner accepted. Q5 has status
+`Ratified contract` (1.1.2, ADR 0002); Q3 has status `Ratified contract (v1)`
+(1.1.2, ADR 0005), with its expansion open for task 6.1.1. Every other row has
+status `Open question`: no owner ratification is recorded for Q1, Q2, Q4, Q6,
+Q7, or Q8.
 
 ## Column meanings
 
@@ -35,16 +37,16 @@ has not yet ratified a choice for any of Q1–Q8.
 
 <!-- decision-register:start -->
 
-| ID  | Decision owner          | Evidence tasks | Decide before | Gates                             | Corpus evidence                                                                                                                                                                                                                                               | Status        |
-| --- | ----------------------- | -------------- | ------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Q1  | @leynos (project owner) | 1.1.1, gap     | 5.2.2         | 5.2.2                             | filter-error-lines, filter-server-errors, filter-missing-email, filter-first-timeouts, filter-skip-comments, validate-user-records, validate-request-ids, validate-optional-unit, validate-last-good-uid, aggregate-status-counts, aggregate-endpoint-latency | Open question |
-| Q2  | @leynos (project owner) | 5.1.1          | 5.1.2         | 5.1.2, 5.1.3                      | none                                                                                                                                                                                                                                                          | Open question |
-| Q3  | @leynos (project owner) | 1.1.2, 6.1.1   | 2.1.3         | 2.1.3                             | filter-missing-email, aggregate-endpoint-latency, aggregate-csv-by-header                                                                                                                                                                                     | Open question |
-| Q4  | @leynos (project owner) | 4.2.1          | 4.2.2         | 4.2.2, 4.2.3                      | filter-server-errors, validate-request-ids                                                                                                                                                                                                                    | Open question |
-| Q5  | @leynos (project owner) | 1.1.2          | 2.1.2         | 2.1.2, 2.2.1, 2.2.2, 3.2.1, 3.2.2 | filter-error-lines, filter-first-timeouts, filter-skip-comments, validate-user-records, validate-optional-unit, validate-last-good-uid, filter-complete-rows, aggregate-port-changes, aggregate-csv-by-header                                                 | Open question |
-| Q6  | @leynos (project owner) | 1.1.1, 4.1.1   | 4.1.2         | 4.1.2, 6.1.2                      | filter-server-errors, validate-user-records, validate-request-ids, validate-optional-unit, aggregate-endpoint-latency                                                                                                                                         | Open question |
-| Q7  | @leynos (project owner) | gap            | 5.2.1         | 5.2.1, 5.2.2                      | aggregate-status-counts, aggregate-endpoint-latency                                                                                                                                                                                                           | Open question |
-| Q8  | @leynos (project owner) | gap            | 5.2.2         | 5.2.2                             | none                                                                                                                                                                                                                                                          | Open question |
+| ID  | Decision owner          | Evidence tasks | Decide before | Gates                             | Corpus evidence                                                                                                                                                                                                                                               | Status                 |
+| --- | ----------------------- | -------------- | ------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Q1  | @leynos (project owner) | 1.1.1, gap     | 5.2.2         | 5.2.2                             | filter-error-lines, filter-server-errors, filter-missing-email, filter-first-timeouts, filter-skip-comments, validate-user-records, validate-request-ids, validate-optional-unit, validate-last-good-uid, aggregate-status-counts, aggregate-endpoint-latency | Open question          |
+| Q2  | @leynos (project owner) | 5.1.1          | 5.1.2         | 5.1.2, 5.1.3                      | none                                                                                                                                                                                                                                                          | Open question          |
+| Q3  | @leynos (project owner) | 1.1.2, 6.1.1   | 2.1.3         | 2.1.3                             | filter-missing-email, aggregate-endpoint-latency, aggregate-csv-by-header                                                                                                                                                                                     | Ratified contract (v1) |
+| Q4  | @leynos (project owner) | 4.2.1          | 4.2.2         | 4.2.2, 4.2.3                      | filter-server-errors, validate-request-ids                                                                                                                                                                                                                    | Open question          |
+| Q5  | @leynos (project owner) | 1.1.2          | 2.1.2         | 2.1.2, 2.2.1, 2.2.2, 3.2.1, 3.2.2 | filter-error-lines, filter-first-timeouts, filter-skip-comments, validate-user-records, validate-optional-unit, validate-last-good-uid, filter-complete-rows, aggregate-port-changes, aggregate-csv-by-header                                                 | Ratified contract      |
+| Q6  | @leynos (project owner) | 1.1.1, 4.1.1   | 4.1.2         | 4.1.2, 6.1.2                      | filter-server-errors, validate-user-records, validate-request-ids, validate-optional-unit, aggregate-endpoint-latency                                                                                                                                         | Open question          |
+| Q7  | @leynos (project owner) | gap            | 5.2.1         | 5.2.1, 5.2.2                      | aggregate-status-counts, aggregate-endpoint-latency                                                                                                                                                                                                           | Open question          |
+| Q8  | @leynos (project owner) | gap            | 5.2.2         | 5.2.2                             | none                                                                                                                                                                                                                                                          | Open question          |
 
 <!-- decision-register:end -->
 
@@ -80,18 +82,18 @@ open questions in terms of reference §9.
 
 ### Q3: Are fields mutable, and can libraries own structured input?
 
-- **Interim default:** read-only fields and one reader (design §4.1). The
-  1.1.2 ratification of that v1 baseline gates 2.1.3. The later 6.1.1 expansion
-  decision does not gate 2.1.3 and closes separately.
+- **Ratified v1 baseline:** read-only fields and one reader (design §4.1;
+  ADR 0005). The 1.1.2 ratification of that v1 baseline gates 2.1.3. The later
+  6.1.1 expansion decision does not gate 2.1.3 and closes separately.
 - **Options:** retain read-only fields and a single reader; add mutable fields;
   allow a structured reader to own input.
 - **Corpus evidence:** `filter-missing-email` records OBS-07, where a literal
   comma separator misreads quoted CSV; `aggregate-endpoint-latency` exercises
   structured numeric conversion; and `aggregate-csv-by-header` records OBS-12,
   where per-file header skipping needs `FNR` and a driver-owned reader.
-- **What would close it:** ratification in 1.1.2, which gates 2.1.3, and a
-  later explicit expansion decision in 6.1.1, which closes separately and does
-  not gate 2.1.3.
+- **What would close it:** v1 ratification in 1.1.2 is recorded in ADR 0005
+  and gates 2.1.3; a later explicit expansion decision in 6.1.1 closes
+  separately and does not gate 2.1.3.
 
 ### Q4: How are custom adapters registered before compilation?
 
@@ -106,10 +108,10 @@ open questions in terms of reference §9.
 
 ### Q5: Do proposed guard bindings and lifecycle failures meet expectations?
 
-- **Interim default:** ADR 0002 as proposed.
+- **Ratified contract:** ADR 0002, accepted on 2026-12-11 with no exceptions.
 - **Options:** ratify the ordered lifecycle, binding transaction, and `next` /
   `exit` semantics as proposed; revise them for the observed corpus; or defer
-  lowering until further evidence exists.
+  lowering until further evidence exists. The first option was accepted.
 - **Corpus evidence:** OBS-01 and OBS-02 in `filter-error-lines` (line-ending
   and decoding granularity), OBS-06 in `validate-optional-unit` (missing versus
   empty unit), OBS-08 in `validate-last-good-uid` (explicit binding
@@ -117,8 +119,9 @@ open questions in terms of reference §9.
   `finally`), OBS-11 in `aggregate-port-changes` (a guard helper sees committed
   state), OBS-12 in `aggregate-csv-by-header` (per-file header visibility), and
   the `filter-first-timeouts` and `filter-skip-comments` lifecycle cases.
-- **What would close it:** ratification of the semantic contract in 1.1.2,
-  confirmed by the corpus counterexamples.
+- **What would close it:** the semantic contract was ratified on 2026-12-11
+  against the corpus counterexamples and the accepted plan; later changes
+  require a new ADR or an amendment.
 
 ### Q6: Which semantic validators belong in the catalogue?
 

@@ -5,7 +5,6 @@ import pathlib
 import typing as typ
 
 import hypothesis as hyp
-import pytest
 from contract_ratification import model, render
 from contract_ratification.adapters import decision_index, document_trace, toml_register
 from contract_ratification.adapters.decision_index import END_MARKER, START_MARKER
@@ -233,11 +232,6 @@ def _contracts_document() -> str:
     return (REPOSITORY_ROOT / "docs/design-contracts.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="awaiting contract documents (EP-M5)",
-)
 def test_contract_index_matches_register() -> None:
     """Decision ids appear in their documents and the marked index matches."""
     register = toml_register.load_register_file(

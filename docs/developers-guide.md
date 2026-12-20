@@ -353,7 +353,13 @@ as unused.
 ## Contract ratification register
 
 The contract ratification harness lives under `tests/contract_ratification/`.
-Its domain modules are `model.py`, `policy.py`, `render.py`, `completeness.py`,
+It records how the 1.1.2 decisions were tested against executable evidence and
+keeps the decision index in `docs/design-contracts.md` §6 synchronized with the
+register.
+
+### Package layout and ports
+
+The domain modules are `model.py`, `policy.py`, `render.py`, `completeness.py`,
 `control_model.py`, `records_model.py`, and `ports.py`. `render.py` projects
 register decisions into ordered domain rows without table syntax. The
 `adapters/` package holds the TOML register loader (`toml_register.py`),
@@ -362,7 +368,9 @@ repository evidence collection (`repository_evidence.py`), document tracing
 the probe runner (`probe_runner.py`), and the host-evidence adapters
 (`host_control.py`, `host_binding.py`, `host_reader.py`, and
 `host_lifecycle.py`). The `probes/` directory holds the executable probes cited
-by the register.
+by the register. `ports.py` defines the protocols the domain uses:
+`RegisterLoader`, `ProbeRunner`, `UnwindSemantics`, `BindingSemantics`,
+`RecordSource`, and `LifecycleDriver`.
 
 Domain modules must not import adapters or `tomllib`, `subprocess`, `os`, `io`,
 `sys`, `shutil`, `tempfile`, or `codecs`. `pathlib` is limited to
@@ -373,22 +381,129 @@ through `check_contract_domain_modules`,
 `test_contract_domain_modules_keep_io_outside_policy`, and the model import
 check.
 
-`register.toml` is the seed register for area verdicts, decisions,
-counterexamples, and probes. `adapters/toml_register.py` loads it through the
-shared `tests/job_corpus/adapters/toml_values.py` scalar helpers.
-`model.Probe.script` is a repository-relative string; the adapters convert it
-to a path when inspecting or executing a probe. `records_model.RecordModel`
-splits decoded text into records, while `adapters/host_reader.py` owns byte
-decoding and constructs decode failures. `adapters/probe_runner.py` runs
-declared probe scripts through the corpus `ProcessRunner` and decodes stdout
-into the domain `model.ProbeOutcome`; `ports.ProbeRunner` therefore exposes no
-raw bytes or corpus outcome type. `adapters/document_trace.py` wraps document,
-test-module, and roadmap read or parse failures in `EvidenceFormatError`.
+### Register schema
+
+`register.toml` is the repository register. `adapters/toml_register.py` loads
+it strictly through the shared `tests/job_corpus/adapters/toml_values.py`
+scalar helpers; unknown keys and wrong types fail with the register-relative
+path and dotted key. `schema = 1` is the only accepted version. The top-level
+tables are `verdicts`, `decisions`, `counterexamples`, and `probes`.
+
+- A **verdict** has `area`, `owner_verdict`, `decided_on`, `decided_in`, and
+  `exceptions`. Each of the five ratified areas (`scope`, `input-ownership`,
+  `control-transfer`, `binding-visibility`, and `finalization`) must have
+  exactly one verdict; the `lexical` area holds routed items and has no area
+  verdict.
+- A **decision** has `id`, `area`, `rule`, `disposition`, `proposal`,
+  `documents`, `counterexamples`, `evidence`, and `discharged_by`. Identifiers
+  are `AREA-n` with the area's prefix (`SCOPE`, `INPUT`, `CONTROL`, `BIND`,
+  `FINAL`, or `LEX`), unique, and numerically numbered. Each ratified area has
+  at least one decision. `disposition` is `ratified`, `amended`, or `deferred`;
+  an `amended` decision must cite at least one counterexample. Every
+  counterexample must be cited by at least one decision, every decision must
+  have non-empty `evidence`, and every `discharged_by` task must exist in
+  `docs/roadmap.md`.
+- A **counterexample** has `id`, `area`, `summary`, `effect`, and `evidence`.
+  Its `effect` is `upholds`, `clarifies`, `amends`, or `falsifies`; a
+  `falsifies` effect forces the register-wide verdict to `revise-contracts`.
+  Evidence is non-empty, and citation-only evidence (`cite:`) is accepted only
+  for `upholds` and `clarifies`.
+- A **probe** has `id`, `role`, `script`, `args`, `stdin`, `expected`, and
+  optional `pairs_with`. `expected` has `stdout`, `stdout_prefix`, and
+  `exit_status`. `script` is resolved relative to the register directory and
+  must stay inside it; `role` is `witness`, `control`, or `axiom`.
+
+Evidence references use five prefixes: `probe:` names a declared probe, `test:`
+a pytest node id in the contract tests, `case:` a corpus `JOB/CASE` identifier,
+`obs:` an `OBS-nn` observation, and `cite:` a documentation anchor.
 `adapters/repository_evidence.py` provides `build_evidence` for precomputed
 probe outcomes and `collect_evidence_with_probes` when the declared probes
-should run. Fixtures and reference data live in `tests/data/`:
-`ratified_register.toml` and `render_register.toml` cover ratified and
-rendering cases, `register_defects.json` drives each seeded finding and the
+should run. `adapters/probe_runner.py` runs declared probe scripts through the
+corpus `ProcessRunner` and decodes stdout into the domain `ProbeOutcome`;
+`ports.ProbeRunner` therefore exposes no raw bytes or corpus outcome type.
+`adapters/document_trace.py` wraps document, test-module, and roadmap read or
+parse failures in `EvidenceFormatError`.
+
+### Adding decisions, counterexamples, probes, and rejected alternatives
+
+1. Add a `decisions` or `counterexamples` row to `register.toml` with every
+   required field. Cite the new counterexample from its decision, add a
+   resolvable `evidence` reference, and name the `discharged_by` roadmap tasks.
+2. Add the decision identifier to a document listed in its `documents` field
+   and update the prose in the design, contracts, and ADR that carry the rule.
+   `document_trace.missing_decision_mentions` requires every decision ID to
+   appear in at least one of its declared documents.
+3. For a probe, add its standard-library script under
+   `tests/contract_ratification/probes/` (or reuse an existing script with
+   different arguments), declare its `expected` outcome, and run the focused
+   contract tests. A missing script is reported as
+   `probe has no observed outcome` rather than skipped quietly.
+4. To add a rejected-alternative adapter, implement the relevant port in the
+   matching `adapters/host_*.py` module next to the chosen adapter and wire it
+   into the corresponding `tests/test_contract_*.py` test. The chosen adapter
+   is the witness implementation; each rejected alternative must fail the same
+   witness property with the predicted counterexample. Existing pairs include
+   `host_control.BaseExceptionSignals` with `ExceptionSignals` and
+   `ContinueLowering`, `host_binding.CommitAfterGuard` with `NativeMatch` and
+   `TentativeCommit`, `host_reader.IncrementalReader` with `UniversalNewlines`,
+   `SplitLines`, and `PerRecordDecode`, and `host_lifecycle.OrderedDriver` with
+   `EndInFinally`. Do not loosen the reference model to accommodate a rejected
+   alternative; the failing witness is the evidence that the choice matters.
+5. Run `make fmt` and the focused contract tests; regenerate the decision index
+   in `docs/design-contracts.md` §6 from the register when decisions change.
+
+### Witness and control rule
+
+Every `witness` probe must have at least one `control` probe whose `pairs_with`
+names the witness. The control must expect a different observable outcome from
+its witness; if both expect the same `(stdout, stdout_prefix, exit_status)`,
+the audit reports `control expects the same outcome as its witness`, because
+the agreement would be vacuous. A control naming no declared witness is also an
+evidence finding. An `axiom` records host behaviour with no opposing pair. A
+witness whose observed outcome differs from its expectation is a falsification;
+a control or axiom mismatch is an evidence defect. `ProbeRole` is `witness`,
+`control`, or `axiom`.
+
+### Verdicts, precedence, and owner acceptance
+
+`OwnerVerdict` has four values: `pending`, `accepted`, `rejected`, and
+`superseded`. Only `accepted` and `superseded` count as an accepted area in the
+audit; `pending` and `rejected` produce owner findings. A verdict is recorded
+only with a linked owner acceptance: set `decided_on` to the decision date and
+`decided_in` to the owner's issue-comment or review permalink. Record
+`exceptions` only for owner-approved deviations; the current register has an
+empty list for every area. Do not invent an acceptance or backfill a date from
+a gate run. A `superseded` verdict is an owner decision that remains accepted
+for the audit while its replacement is recorded elsewhere; preserve the
+original decision evidence and link the superseding record.
+
+The register-wide `RatificationVerdict` is the first matching condition in this
+precedence order:
+
+1. `revise-contracts` when any counterexample has effect `falsifies`;
+2. `revise-evidence` when there is a structure or evidence finding;
+3. `pending-owner` when an owner verdict is pending or rejected, or any
+   ratified area is not accepted;
+4. `ratified` when no finding remains and all five areas are accepted.
+
+### Document index and downstream obligations
+
+`docs/design-contracts.md` §6 holds the rendered decision index between
+`<!-- ratified-contracts:start -->` and `<!-- ratified-contracts:end -->`, with
+the caption outside the markers. The table is rendered from the register by
+`decision_index.render_decision_index`; edit the register, regenerate or
+transcribe the rows, and keep the normalized rows equal to the rendered table.
+`test_contract_index_matches_register` verifies the markers, row equality, and
+the decision-mention trace, and deleting a row or changing a disposition must
+fail it.
+
+`discharged_by` is the decision's downstream obligation list: each entry is a
+roadmap task that implements or closes the rule, validated against
+`docs/roadmap.md`. It is not evidence that the work is complete. Use an empty
+list only where the ratified rule has no downstream implementer (for example
+SCOPE-6 or FINAL-5); otherwise list every task that relies on the decision.
+`tests/data/ratified_register.toml` and `render_register.toml` are fixtures,
+`tests/data/register_defects.json` drives every seeded finding and the
 generated-register Hypothesis properties, `swallow_constructs.json` records
 control-transfer constructs, and `lifecycle_outcomes.json` is the table-driven
 finalization oracle.

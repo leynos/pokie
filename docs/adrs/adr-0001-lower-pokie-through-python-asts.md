@@ -3,9 +3,10 @@
 ## Status
 
 Accepted (2026-12-17): lower a validated pokie IR to Python ASTs and execute
-through CPython. The project owner accepted this decision and the lowering
-constraints below; their contract-register verdicts remain pending until EP-M4
-records them.
+through CPython. The project owner accepted this decision and its lowering
+constraints; the contract register records accepted owner verdicts for the five
+decision areas, dated 2026-12-11, at
+<https://github.com/leynos/pokie/pull/39#issuecomment-7637824732>.
 
 ## Date
 
@@ -29,8 +30,8 @@ Implement the initial compiler in Python. Preserve pokie constructs in an
 explicit IR, lower validated IR to Python ASTs, and compile/execute through
 CPython. Python documents AST compilation into code objects.[^1]
 
-The 1.1.2 plan proposes these owner-accepted lowering constraints; their
-contract-register verdicts remain pending until EP-M4 records them:
+The owner accepted these lowering constraints, and the contract register
+records them as accepted decisions:
 
 - SCOPE-1: the program namespace is a module object installed as
   `sys.modules["__main__"]`, rather than a plain dictionary.

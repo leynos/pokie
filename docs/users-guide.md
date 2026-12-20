@@ -2,7 +2,7 @@
 
 This guide covers the current development scaffold and its validation commands.
 Pokie's interpreter and command-line interface are not implemented. The
-language preview is in `README.md`; proposed user behaviour belongs to
+language preview is in `README.md`; ratified future behaviour belongs to
 `docs/pokie-design.md` and `docs/design-contracts.md`, pending delivery through
 `docs/roadmap.md`.
 
@@ -27,6 +27,11 @@ do for filtering, capture validation, and aggregation. Its proposed programs
 are not executable yet, and its examples are proposed language syntax rather
 than installed behaviour. See the corpus document and the job manifests under
 `tests/job_corpus/jobs/` for inputs and expected outcomes.
+
+The ratified first-release semantic decisions and their owner verdicts are
+listed in
+[design contracts §6](design-contracts.md#6-ratified-semantic-decisions); they
+describe future behaviour, not installed commands.
 
 ## Quality gates
 
