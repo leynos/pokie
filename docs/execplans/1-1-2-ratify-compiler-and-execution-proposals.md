@@ -646,7 +646,7 @@ plan is edited in the same change. Counts compare against the merge base with
   - Updated budget measurements against `317ba85`: corpus content 14 files and
     780 net lines (limits 15 and 950); configuration and data 473 net lines
     (limit 700); documentation outside ExecPlans 782 net lines (limit 1,400);
-    Python code outside job directories 39 files and 7,841 net lines (limits
+    Python code outside job directories 39 files and 7,838 net lines (limits
     32 and 3,200). The Track A Python breach and tolerance disposition are
     unchanged.
   - Ran all ten `make all` targets sequentially through `scrutineer` after the
@@ -658,6 +658,25 @@ plan is edited in the same change. Counts compare against the merge base with
     10.00/10, the duplication gate passing with 46 reasoned allow entries,
     yamllint strict, and actionlint clean. Local `cs delta 317ba85` reports no
     issues in the checked changes.
+- [x] (2026-12-20) EP-M5 follow-up host-default repair.
+  - The follow-up whole-plan assessment (`EP112-COMPLETE-20261220-03`, reply
+    <https://github.com/leynos/pokie/pull/39#issuecomment-7882564622>)
+    returned not complete with one finding: `_scope_probe_outcomes` defaulted
+    `host_is_posix=True` instead of using the runner's host-detection default.
+    Removed the override; the simulated non-POSIX regression patches the
+    runner's platform detection and exercises the normal path, asserting the
+    declared fork-probe skip and unchanged module/dict outcomes.
+  - Updated the Python budget measurement in Outcomes to 39 files and 7,838
+    net lines; the other budget totals and the Track A tolerance disposition
+    are unchanged.
+  - Ran all ten `make all` targets sequentially through `scrutineer` after the
+    repair: `build`, `check-fmt`, `lint`, `typecheck`, `test` (`776 passed`,
+    0 xfailed, 3 snapshots passed), `markdownlint` (31 files, 0 issues;
+    spelling current), `nixie`, `audit`, `validate`, and
+    `test-workflow-contracts` all passed. Lint reported Interrogate 100.0%
+    (1002/1002), Ruff clean, Pylint 10.00/10, DF12 Pylint 10.00/10, and the
+    duplication gate with 46 reasoned allow entries; local `cs delta 317ba85`
+    reports no issues.
 
 ## Surprises & discoveries
 
@@ -999,7 +1018,7 @@ link in `tests/contract_ratification/register.toml`.
   - Configuration and data: 473 net lines (limit 700).
   - Documentation outside ExecPlans: 782 net lines (limit 1,400), combining
     630 tracked net lines with the new 152-line ADR 0005.
-  - Python code outside `tests/job_corpus/jobs/`: 39 files and 7,841 net lines
+  - Python code outside `tests/job_corpus/jobs/`: 39 files and 7,838 net lines
     (limits 32 files and 3,200 lines). This is the Track A breach already
     recorded in Progress; EP-M5 removed the index test's xfail marker and
     import, repaired the lifecycle table-line citations, and added no

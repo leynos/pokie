@@ -140,15 +140,10 @@ def _scope_probes() -> dict[str, model.Probe]:
     return {probe_id: probes[probe_id] for probe_id in SCOPE_PROBE_IDS}
 
 
-def _scope_probe_outcomes(
-    *, host_is_posix: bool = True
-) -> tuple[dict[str, model.Probe], dict[str, model.ProbeOutcome]]:
+def _scope_probe_outcomes() -> tuple[
+    dict[str, model.Probe], dict[str, model.ProbeOutcome]
+]:
     """Run the scope probes declared in the repository register.
-
-    Parameters
-    ----------
-    host_is_posix : bool
-        Whether the runner may execute POSIX-only probes.
 
     Returns
     -------
@@ -157,8 +152,7 @@ def _scope_probe_outcomes(
     """
     probes = _scope_probes()
     runner = probe_runner.CorpusProbeRunner(
-        process_runner.ProcessRunner(corpus_root=REPOSITORY_ROOT),
-        host_is_posix=host_is_posix,
+        process_runner.ProcessRunner(corpus_root=REPOSITORY_ROOT)
     )
     outcomes = {probe_id: runner.run(probes[probe_id]) for probe_id in SCOPE_PROBE_IDS}
     return probes, outcomes
@@ -224,9 +218,12 @@ def test_registered_main_module_pickles() -> None:
     _assert_scope_outcomes(probes, outcomes)
 
 
-def test_scope_fork_probe_skips_on_a_simulated_non_posix_host() -> None:
+def test_scope_fork_probe_skips_on_a_simulated_non_posix_host(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A non-POSIX host returns the declared skip for the POSIX-only probe."""
-    probes, outcomes = _scope_probe_outcomes(host_is_posix=False)
+    monkeypatch.setattr(probe_runner.os, "name", "nt")
+    probes, outcomes = _scope_probe_outcomes()
     fork_id = "PRB-SCOPE-MP-FORK"
     fork_probe = probes[fork_id]
     fork_outcome = outcomes[fork_id]
