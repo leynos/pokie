@@ -726,6 +726,28 @@ plan is edited in the same change. Counts compare against the merge base with
     10.00/10, Skylos and Vulture clean, the duplication gate passing with 41
     reasoned allow entries, and yamllint/actionlint clean; local
     `cs delta 317ba85` reports no issues in the checked changes.
+- [x] (2026-12-20) Whole-plan assessment round 05 repair.
+  - The whole-plan assessment (`EP112-COMPLETE-20261220-05`, reply
+    <https://github.com/leynos/pokie/pull/39#issuecomment-7883357639>)
+    returned not complete with one finding: FINAL-5 stated without
+    qualification that pokie does not close resources, while INPUT-9 requires
+    pokie to close driver-owned operands before `end:` on pokie `exit`.
+    Qualified FINAL-5 in ADR 0002, the register, and the ExecPlan to cover
+    resources opened by user code and to direct driver-owned operands to
+    INPUT-9; aligned the design and design-contracts wording.
+  - Updated budget measurements against `317ba85`: configuration and data 438
+    net lines (limit 700); documentation outside ExecPlans 788 net lines
+    (limit 1,400), combining 636 tracked net lines with the 152-line ADR 0005.
+    The corpus, Python totals, and Track A tolerance disposition are unchanged.
+  - Ran all ten `make all` targets sequentially through `scrutineer` after the
+    repair: `build`, `check-fmt`, `lint`, `typecheck`, `test` (`780 passed`, 0
+    failed/xfailed/skipped, 3 snapshots passed), `markdownlint` (31 files, 0
+    issues; spelling current), `nixie`, `audit`, `validate`, and
+    `test-workflow-contracts` all passed. Lint reported Interrogate 100.0%,
+    Ruff clean, Pylint 10.00/10, DF12 Pylint 10.00/10, Skylos and Vulture
+    clean, the duplication gate passing with 41 reasoned allow entries, and
+    yamllint/actionlint clean; local `cs delta 317ba85` reports no issues in
+    the checked changes.
 
 ## Surprises & discoveries
 
@@ -1065,8 +1087,8 @@ link in `tests/contract_ratification/register.toml`.
 - **Final budget measurements against `317ba85`:**
   - Corpus content: 14 files and 780 net lines (limits 15 files and 950 lines).
   - Configuration and data: 438 net lines (limit 700).
-  - Documentation outside ExecPlans: 785 net lines (limit 1,400), combining
-    633 tracked net lines with the new 152-line ADR 0005.
+  - Documentation outside ExecPlans: 788 net lines (limit 1,400), combining
+    636 tracked net lines with the new 152-line ADR 0005.
   - Python code outside `tests/job_corpus/jobs/`: 41 files and 8,147 net lines
     (limits 32 files and 3,200 lines). This is the Track A breach already
     recorded in Progress; EP-M5 removed the index test's xfail marker and
@@ -1557,11 +1579,13 @@ options.
   - Suppressing the traceback goes to 2.2.2.
   - impl: 2.2.2.
 - FINAL-5 (ratified, clarified; CX-22). No hook spans the lifecycle, and pokie
-  does not close resources. User code must arrange cleanup, for example with
-  context managers, `ExitStack`, or `atexit`; `end:` closes a resource only
-  when user code closes it there. Interpreter finalization is only a fallback,
-  not a cleanup guarantee. A lifecycle-spanning `finally:` block becomes a
-  deferred candidate in design §11. impl: none.
+  does not close resources opened by user code. User code must arrange cleanup
+  of its own resources, for example with context managers, `ExitStack`, or
+  `atexit`; `end:` closes a resource only when user code closes it there.
+  Interpreter finalization is only a fallback, not a cleanup guarantee.
+  Driver-owned operands are closed before `end:` under INPUT-9. A
+  lifecycle-spanning `finally:` block becomes a deferred candidate in design
+  §11. impl: none.
 - FINAL-6 (amended; CX-24). Broken pipes on standard output use the default
   `SIGPIPE` disposition (POSIX). The process ends as awk's does, without
   writing anything to standard error, and `end:` does not run if it had not

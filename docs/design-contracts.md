@@ -162,7 +162,8 @@ Python/process semantics and do not promise `end:` execution (FINAL-4):
 `sys.exit(n)` from a rule ends with status `n` without `end:`, and as the last
 statement of `end:` reports a status after the summary. This distinction avoids
 treating `end:` as a general cleanup facility; Python context managers provide
-resource cleanup, and no hook spans the lifecycle (FINAL-5).
+user-owned resource cleanup, driver-owned operands close under INPUT-9, and no
+hook spans the lifecycle (FINAL-5).
 
 A failure diagnostic is written after flushing standard output and names the
 pokie span and section, the operand and line for record-phase failures, `NR`,

@@ -156,11 +156,12 @@ component decision.
 - **FINAL-4:** `SystemExit` and `KeyboardInterrupt` keep host semantics in
   every section; `sys.exit(n)` from a rule ends with status `n` without `end:`,
   and as the last statement of `end:` reports a status after the summary.
-- **FINAL-5:** No hook spans the lifecycle, and pokie does not close resources.
-  User code must arrange cleanup, for example with context managers,
-  `ExitStack`, or `atexit`; `end:` closes a resource only when user code closes
-  it there. Interpreter finalization is only a fallback, not a cleanup
-  guarantee.
+- **FINAL-5:** No hook spans the lifecycle, and pokie does not close resources
+  opened by user code. User code must arrange cleanup of its own resources, for
+  example with context managers, `ExitStack`, or `atexit`; `end:` closes a
+  resource only when user code closes it there. Interpreter finalization is
+  only a fallback, not a cleanup guarantee. Driver-owned operands are closed
+  before `end:` under INPUT-9.
 - **FINAL-6:** Broken pipes on standard output use the default `SIGPIPE`
   disposition (POSIX); the process ends silently and `end:` does not finish;
   the exact shell status is decided by tasks 2.2.2 and 2.2.3.

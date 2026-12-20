@@ -198,9 +198,10 @@ static validation failures stop execution before user code with status 2 (Table
 2). An initialization, input, predicate, guard, adapter, action, suppression,
 or unwinding failure stops execution without running `end:`, with status 1
 (FINAL-1; FINAL-2). Final aggregates are therefore not printed as apparently
-complete results after an aborted run. Resource cleanup belongs in context
-managers rather than `end:`; no hook spans the lifecycle (FINAL-5). A failure in
-`end:` gives status 1 and is not retried (FINAL-3). `SystemExit` and
+complete results after an aborted run. Cleanup of user-owned resources belongs
+in context managers rather than `end:`; no hook spans the lifecycle (FINAL-5).
+Driver-owned operands close before `end:` under INPUT-9. A failure in `end:`
+gives status 1 and is not retried (FINAL-3). `SystemExit` and
 `KeyboardInterrupt` keep host semantics in every section; `sys.exit(n)` from a
 rule ends with status `n` without `end:`, and as the last statement of `end:`
 reports a status after the summary (FINAL-4).
