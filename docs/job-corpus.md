@@ -35,6 +35,8 @@ divergences, and observations. The schema and rationale are recorded in
   ambiguity, ergonomic smell, or host divergence is recorded with its affected
   contracts and open questions. A contradiction flips the Phase 1 verdict to
   `revise-contracts`.
+- A job added to probe a contract rather than represent the user baseline names
+  `contract probe` in `provenance`.
 
 ## Jobs
 
@@ -45,31 +47,37 @@ divergences, and observations. The schema and rationale are recorded in
 | `filter-missing-email`       | filtering          | 2     | [directory](../tests/job_corpus/jobs/filter-missing-email/job.toml)       |
 | `filter-first-timeouts`      | filtering          | 2     | [directory](../tests/job_corpus/jobs/filter-first-timeouts/job.toml)      |
 | `filter-skip-comments`       | filtering          | 1     | [directory](../tests/job_corpus/jobs/filter-skip-comments/job.toml)       |
+| `filter-complete-rows`       | filtering          | 3     | [directory](../tests/job_corpus/jobs/filter-complete-rows/job.toml)       |
 | `validate-user-records`      | capture-validation | 2     | [directory](../tests/job_corpus/jobs/validate-user-records/job.toml)      |
 | `validate-request-ids`       | capture-validation | 1     | [directory](../tests/job_corpus/jobs/validate-request-ids/job.toml)       |
 | `validate-optional-unit`     | capture-validation | 3     | [directory](../tests/job_corpus/jobs/validate-optional-unit/job.toml)     |
 | `validate-last-good-uid`     | capture-validation | 2     | [directory](../tests/job_corpus/jobs/validate-last-good-uid/job.toml)     |
 | `aggregate-status-counts`    | aggregation        | 3     | [directory](../tests/job_corpus/jobs/aggregate-status-counts/job.toml)    |
 | `aggregate-endpoint-latency` | aggregation        | 2     | [directory](../tests/job_corpus/jobs/aggregate-endpoint-latency/job.toml) |
+| `aggregate-port-changes`     | aggregation        | 1     | [directory](../tests/job_corpus/jobs/aggregate-port-changes/job.toml)     |
+| `aggregate-csv-by-header`    | aggregation        | 4     | [directory](../tests/job_corpus/jobs/aggregate-csv-by-header/job.toml)    |
 
-Table 1: The eleven representative jobs and their case counts.
+Table 1: The fourteen corpus jobs and their case counts.
 
 ## Phase 1 findings
 
-The corpus records nine observations. None of them contradicts a proposed
+The corpus records twelve observations. None of them contradicts a proposed
 contract, so the Phase 1 audit verdict is `proceed`.
 
-| ID     | Classification  | Contracts       | Questions | Recommendation                                                                                         |
-| ------ | --------------- | --------------- | --------- | ------------------------------------------------------------------------------------------------------ |
-| OBS-01 | ambiguity       | DES-4.1         | Q5        | Decide whether a lone carriage return or U+2028 ends a record before ratifying line-ending rules.      |
-| OBS-02 | ambiguity       | DES-4.1, DES-9  | Q5        | Fix decoding granularity; the expected outcome assumes per-record decoding before an input failure.    |
-| OBS-03 | ambiguity       | DES-3.2         | Q6        | State that `$9.isascii()` needs parentheses because `9.` lexes as a float literal.                     |
-| OBS-04 | ergonomic smell | DC-3            | Q4, Q6    | Decide whether expression predicates can reuse adapters instead of rebuilding `digits` by hand.        |
-| OBS-05 | ergonomic smell | DC-3            | Q6        | Document that `int` accepts non-ASCII digits, digit separators, signs, and surrounding whitespace.     |
-| OBS-06 | ergonomic smell | DES-5           | Q5, Q6    | Decide how to distinguish a missing optional unit from an empty one; `\w+` cannot match an empty unit. |
-| OBS-07 | ergonomic smell | DES-4.1         | Q3        | Decide whether structured input is needed where a literal separator misreads quoted CSV fields.        |
-| OBS-08 | host divergence | DES-5, ADR-0002 | Q5        | Implement the binding transaction explicitly rather than relying on Python's native `match`.           |
-| OBS-09 | ergonomic smell | DC-3            | Q6        | Keep the `math.isfinite` requirement explicit; `float` accepts `nan` and `inf`.                        |
+| ID     | Classification  | Contracts                           | Questions | Recommendation                                                                                         |
+| ------ | --------------- | ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| OBS-01 | ambiguity       | DES-4.1                             | Q5        | Decide whether a lone carriage return or U+2028 ends a record before ratifying line-ending rules.      |
+| OBS-02 | ambiguity       | DES-4.1, DES-9                      | Q5        | Fix decoding granularity; the expected outcome assumes per-record decoding before an input failure.    |
+| OBS-03 | ambiguity       | DES-3.2                             | Q6        | State that `$9.isascii()` needs parentheses because `9.` lexes as a float literal.                     |
+| OBS-04 | ergonomic smell | DC-3                                | Q4, Q6    | Decide whether expression predicates can reuse adapters instead of rebuilding `digits` by hand.        |
+| OBS-05 | ergonomic smell | DC-3                                | Q6        | Document that `int` accepts non-ASCII digits, digit separators, signs, and surrounding whitespace.     |
+| OBS-06 | ergonomic smell | DES-5                               | Q5, Q6    | Decide how to distinguish a missing optional unit from an empty one; `\w+` cannot match an empty unit. |
+| OBS-07 | ergonomic smell | DES-4.1                             | Q3        | Decide whether structured input is needed where a literal separator misreads quoted CSV fields.        |
+| OBS-08 | host divergence | DES-5, ADR-0002                     | Q5        | Implement the binding transaction explicitly rather than relying on Python's native `match`.           |
+| OBS-09 | ergonomic smell | DC-3                                | Q6        | Keep the `math.isfinite` requirement explicit; `float` accepts `nan` and `inf`.                        |
+| OBS-10 | ambiguity       | CONTROL-2, CONTROL-5                | Q5        | Apply CONTROL-2: `next` runs the enclosing `finally` and leaves only the current record.               |
+| OBS-11 | ambiguity       | BIND-1, BIND-2, BIND-7              | Q5        | Apply BIND-2: a helper called from a guard reads committed program state.                              |
+| OBS-12 | ergonomic smell | INPUT-1, INPUT-5, INPUT-7, INPUT-10 | Q3        | Apply INPUT-5 and INPUT-10: own standard input and expose `FNR` for per-file headers.                  |
 
 Table 2: Phase 1 observations and their proposed handling.
 
@@ -78,12 +86,14 @@ Table 2: Phase 1 observations and their proposed handling.
   input failure to follow per-record decoding.
 - **OBS-03** is a lexical ambiguity in the proposed `$9.isascii()` expression
   that task 1.1.2 must settle when it ratifies expression spelling.
-- **OBS-04, OBS-05, OBS-06, OBS-07, and OBS-09** are ergonomic smells that
-  inform Q3, Q4, Q5, and Q6: OBS-04 informs Q4 and Q6, OBS-06 informs Q5 and
-  Q6, OBS-07 informs Q3, and OBS-05 and OBS-09 inform Q6.
+- **OBS-04, OBS-05, OBS-06, OBS-07, OBS-09, and OBS-12** are ergonomic smells
+  that inform Q3, Q4, Q5, and Q6: OBS-04 informs Q4 and Q6, OBS-06 informs Q5
+  and Q6, OBS-07 and OBS-12 inform Q3, and OBS-05 and OBS-09 inform Q6.
 - **OBS-08** is a lowering obligation: the reference implementation and later
   lowering must model binding transactions explicitly because native Python
   `match` does not isolate candidates.
+- **OBS-10 and OBS-11** are ambiguities raised by the 1.1.2 contract probes;
+  CONTROL-2 and BIND-2 resolve them.
 
 Verdict: proceed to 1.1.2 with OBS-01, OBS-02, and OBS-03 as its agenda
 

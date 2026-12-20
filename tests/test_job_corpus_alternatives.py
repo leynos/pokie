@@ -47,11 +47,11 @@ ALTERNATIVE_RUNS = [
     if implementation.kind is not model.ScriptKind.REFERENCE
 ]
 
-EXPECTED_CASE_COUNT = 23
-"""Every case the corpus must hold; the plan specifies twenty-three."""
+EXPECTED_CASE_COUNT = 31
+"""Every case the corpus must hold across the 1.1.1 and 1.1.2 plans."""
 
-EXPECTED_JOB_COUNT = 11
-"""Every job the corpus must hold; the plan specifies eleven."""
+EXPECTED_JOB_COUNT = 14
+"""Every job the corpus must hold across the 1.1.1 and 1.1.2 plans."""
 
 EXPECTED_CATEGORIES = {
     model.JobCategory.FILTERING,
@@ -61,9 +61,9 @@ EXPECTED_CATEGORIES = {
 """Every category the corpus must cover."""
 
 EXPECTED_CATEGORY_JOB_COUNTS = {
-    model.JobCategory.FILTERING: 5,
+    model.JobCategory.FILTERING: 6,
     model.JobCategory.CAPTURE_VALIDATION: 4,
-    model.JobCategory.AGGREGATION: 2,
+    model.JobCategory.AGGREGATION: 4,
 }
 """The planned job count in each category."""
 
@@ -91,6 +91,7 @@ REQUIRED_TAGS = {
 EXPECTED_DIVERGENCE_CASES = {
     ("filter-error-lines", "invalid-utf8"),
     ("filter-error-lines", "unicode-boundary"),
+    ("filter-complete-rows", "float-spellings"),
     ("validate-user-records", "python-int-spellings"),
     ("validate-last-good-uid", "python-int-spellings"),
     ("validate-optional-unit", "unicode-unit"),

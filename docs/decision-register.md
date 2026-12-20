@@ -35,16 +35,16 @@ has not yet ratified a choice for any of Q1–Q8.
 
 <!-- decision-register:start -->
 
-| ID  | Decision owner          | Evidence tasks | Decide before | Gates                             | Corpus evidence                                                                                                                        | Status        |
-| --- | ----------------------- | -------------- | ------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Q1  | @leynos (project owner) | 1.1.1, gap     | 5.2.2         | 5.2.2                             | all                                                                                                                                    | Open question |
-| Q2  | @leynos (project owner) | 5.1.1          | 5.1.2         | 5.1.2, 5.1.3                      | none                                                                                                                                   | Open question |
-| Q3  | @leynos (project owner) | 1.1.2, 6.1.1   | 2.1.3         | 2.1.3                             | filter-missing-email, aggregate-endpoint-latency                                                                                       | Open question |
-| Q4  | @leynos (project owner) | 4.2.1          | 4.2.2         | 4.2.2, 4.2.3                      | filter-server-errors, validate-request-ids                                                                                             | Open question |
-| Q5  | @leynos (project owner) | 1.1.2          | 2.1.2         | 2.1.2, 2.2.1, 2.2.2, 3.2.1, 3.2.2 | filter-error-lines, filter-first-timeouts, filter-skip-comments, validate-user-records, validate-optional-unit, validate-last-good-uid | Open question |
-| Q6  | @leynos (project owner) | 1.1.1, 4.1.1   | 4.1.2         | 4.1.2, 6.1.2                      | filter-server-errors, validate-user-records, validate-request-ids, validate-optional-unit, aggregate-endpoint-latency                  | Open question |
-| Q7  | @leynos (project owner) | gap            | 5.2.1         | 5.2.1, 5.2.2                      | aggregate-status-counts, aggregate-endpoint-latency                                                                                    | Open question |
-| Q8  | @leynos (project owner) | gap            | 5.2.2         | 5.2.2                             | none                                                                                                                                   | Open question |
+| ID  | Decision owner          | Evidence tasks | Decide before | Gates                             | Corpus evidence                                                                                                                                                                                                                                               | Status        |
+| --- | ----------------------- | -------------- | ------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Q1  | @leynos (project owner) | 1.1.1, gap     | 5.2.2         | 5.2.2                             | filter-error-lines, filter-server-errors, filter-missing-email, filter-first-timeouts, filter-skip-comments, validate-user-records, validate-request-ids, validate-optional-unit, validate-last-good-uid, aggregate-status-counts, aggregate-endpoint-latency | Open question |
+| Q2  | @leynos (project owner) | 5.1.1          | 5.1.2         | 5.1.2, 5.1.3                      | none                                                                                                                                                                                                                                                          | Open question |
+| Q3  | @leynos (project owner) | 1.1.2, 6.1.1   | 2.1.3         | 2.1.3                             | filter-missing-email, aggregate-endpoint-latency, aggregate-csv-by-header                                                                                                                                                                                     | Open question |
+| Q4  | @leynos (project owner) | 4.2.1          | 4.2.2         | 4.2.2, 4.2.3                      | filter-server-errors, validate-request-ids                                                                                                                                                                                                                    | Open question |
+| Q5  | @leynos (project owner) | 1.1.2          | 2.1.2         | 2.1.2, 2.2.1, 2.2.2, 3.2.1, 3.2.2 | filter-error-lines, filter-first-timeouts, filter-skip-comments, validate-user-records, validate-optional-unit, validate-last-good-uid, filter-complete-rows, aggregate-port-changes, aggregate-csv-by-header                                                 | Open question |
+| Q6  | @leynos (project owner) | 1.1.1, 4.1.1   | 4.1.2         | 4.1.2, 6.1.2                      | filter-server-errors, validate-user-records, validate-request-ids, validate-optional-unit, aggregate-endpoint-latency                                                                                                                                         | Open question |
+| Q7  | @leynos (project owner) | gap            | 5.2.1         | 5.2.1, 5.2.2                      | aggregate-status-counts, aggregate-endpoint-latency                                                                                                                                                                                                           | Open question |
+| Q8  | @leynos (project owner) | gap            | 5.2.2         | 5.2.2                             | none                                                                                                                                                                                                                                                          | Open question |
 
 <!-- decision-register:end -->
 
@@ -60,8 +60,10 @@ open questions in terms of reference §9.
 - **Options:** adopt the candidate corpus as the first-release baseline and
   gather user evidence in 5.2.2; revise the corpus before ratification; or
   delay adoption until external observations exist.
-- **Corpus evidence:** every job, and the Phase 1 findings in
-  [the corpus document](job-corpus.md) covering OBS-01 through OBS-09.
+- **Corpus evidence:** the eleven representative jobs, and the Phase 1
+  findings in [the corpus document](job-corpus.md) covering OBS-01 through
+  OBS-12. The three 1.1.2 contract-probe jobs are not counted as representative
+  evidence for Q1.
 - **What would close it:** an explicit owner decision naming the representative
   jobs for the first release and the evidence that justifies them.
 
@@ -84,8 +86,9 @@ open questions in terms of reference §9.
 - **Options:** retain read-only fields and a single reader; add mutable fields;
   allow a structured reader to own input.
 - **Corpus evidence:** `filter-missing-email` records OBS-07, where a literal
-  comma separator misreads quoted CSV, and `aggregate-endpoint-latency`
-  exercises structured numeric conversion.
+  comma separator misreads quoted CSV; `aggregate-endpoint-latency` exercises
+  structured numeric conversion; and `aggregate-csv-by-header` records OBS-12,
+  where per-file header skipping needs `FNR` and a driver-owned reader.
 - **What would close it:** ratification in 1.1.2, which gates 2.1.3, and a
   later explicit expansion decision in 6.1.1, which closes separately and does
   not gate 2.1.3.
@@ -110,8 +113,10 @@ open questions in terms of reference §9.
 - **Corpus evidence:** OBS-01 and OBS-02 in `filter-error-lines` (line-ending
   and decoding granularity), OBS-06 in `validate-optional-unit` (missing versus
   empty unit), OBS-08 in `validate-last-good-uid` (explicit binding
-  transaction), and the `filter-first-timeouts` and `filter-skip-comments`
-  lifecycle cases.
+  transaction), OBS-10 in `filter-complete-rows` (`next` inside `except` runs
+  `finally`), OBS-11 in `aggregate-port-changes` (a guard helper sees committed
+  state), OBS-12 in `aggregate-csv-by-header` (per-file header visibility), and
+  the `filter-first-timeouts` and `filter-skip-comments` lifecycle cases.
 - **What would close it:** ratification of the semantic contract in 1.1.2,
   confirmed by the corpus counterexamples.
 

@@ -16,8 +16,10 @@ import hypothesis
 import pytest
 from contract_ratification.adapters import (
     probe_runner,
-    repository_evidence,
     toml_register,
+)
+from contract_ratification.adapters import (
+    repository_evidence as contract_repository_evidence,
 )
 from job_corpus import model
 from job_corpus.adapters import markdown_docs, process_runner, toml_jobs
@@ -58,6 +60,7 @@ CONTRACT_REGISTER_RELATIVE = pathlib.PurePosixPath(
     "tests/contract_ratification/register.toml"
 )
 """The repository ratification register's path relative to the checkout root."""
+
 
 class AwkFacts(typ.NamedTuple):
     """The host awk the corpus runs, resolved once at configuration time."""
@@ -191,7 +194,9 @@ def contract_live_outcomes(
     runner = probe_runner.CorpusProbeRunner(
         process_runner.ProcessRunner(corpus_root=REPOSITORY_ROOT)
     )
-    return repository_evidence.probe_outcomes(contract_probe_register.probes, runner)
+    return contract_repository_evidence.probe_outcomes(
+        contract_probe_register.probes, runner
+    )
 
 
 @pytest.fixture(scope="session")

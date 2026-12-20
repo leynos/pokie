@@ -1,0 +1,20 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+def changed(candidate):
+    return candidate != port
+
+start:
+    port = None
+    changes = 0
+    malformed = 0
+
+when /^svc=(\w+) port=(\S+)$/:
+    case name, int(port) if changed(port):
+        changes += 1
+        print(name, port)
+    case name, int(_):
+        pass
+    case _:
+        malformed += 1
+
+end:
+    print(changes, malformed)

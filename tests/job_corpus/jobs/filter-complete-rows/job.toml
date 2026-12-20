@@ -1,0 +1,57 @@
+schema = 1
+id = "filter-complete-rows"
+title = "Print rows whose three numeric fields all convert"
+category = "filtering"
+goals = ["G1", "G5"]
+decisions = ["Q5"]
+contracts = ["CONTROL-2", "CONTROL-5"]
+evidence_status = "Assumption"
+provenance = ["synthetic"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "exact"
+divergences = [
+  { case = "float-spellings", reason = "POSIX awk has no general float() conversion; the explicit decimal pattern rejects exponent notation that Python accepts.", stdout = "1 1\n", exit_status = 0 },
+]
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop with try/except and for/else instead of next."
+
+[[cases]]
+id = "numeric-rows"
+tags = ["next-record", "malformed-record"]
+operands = ["rows.csv"]
+inputs = [{ name = "rows.csv", text = "id,a,b,c\nr1,1,2,3\nr2,4,x,6\nr3,7,8,9\n" }]
+expected = { stdout = "r1 6.0\nr3 24.0\n8 1\n", exit_status = 0, failure = "none" }
+earliest_task = "2.2.1"
+
+[[cases]]
+id = "float-spellings"
+tags = []
+operands = ["rows.csv"]
+inputs = [{ name = "rows.csv", text = "id,a,b,c\nr1,1e3,2,3\n" }]
+expected = { stdout = "r1 1005.0\n3 0\n", exit_status = 0, failure = "none" }
+earliest_task = "2.2.1"
+
+[[cases]]
+id = "empty-input"
+tags = ["empty-input"]
+operands = ["rows.csv"]
+inputs = [{ name = "rows.csv", text = "" }]
+expected = { stdout = "0 0\n", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
+
+[[observations]]
+id = "OBS-10"
+kind = "ambiguity"
+contracts = ["CONTROL-2", "CONTROL-5"]
+questions = ["Q5"]
+summary = "Whether next inside except within a user loop runs the enclosing finally, and whether it leaves only the user loop, is ambiguous."

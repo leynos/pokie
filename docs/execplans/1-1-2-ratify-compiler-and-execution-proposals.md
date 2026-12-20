@@ -6,7 +6,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Conformance basis`, and `Verification plan` must be kept up to date as work
 proceeds.
 
-Status: BLOCKED (awaiting 1.1.1)
+Status: IN PROGRESS (EP-M3 complete; awaiting owner verdicts, EP-M4)
 
 Roadmap item: `docs/roadmap.md` task 1.1.2, "Ratify the compiler and execution
 proposals against the corpus". It requires task 1.1.1.
@@ -496,7 +496,55 @@ plan is edited in the same change. Counts compare against the merge base with
     to split decoded text, and changed `model.Probe.script` to a
     repository-relative string converted by the adapters. Expanded the module
     docstrings and added a boundary check for codec and pathlib imports.
-- [ ] EP-M3 (Track B): counterexample corpus jobs and corpus documents.
+- [x] (2026-12-20) Track B rebase onto `main` after 1.1.1 merged.
+  - Rebased `1-1-2-ratify-compiler-and-execution-proposals` onto `main` at
+    `317ba85` (the squash landing of PR #61). The pre-rebase head
+    `7a71ead` is preserved at `preserve/pr39-pre-restack-7a71ead`.
+  - Resolved additive conflicts in `pyproject.toml` (both duplication allow
+    lists), `docs/repository-layout.md` (both sets of corpus and contract
+    directories), and `tests/conftest.py` (both fixture sets). Renamed the
+    imported contract evidence adapter to `contract_repository_evidence` so
+    the 1.1.1 `repository_evidence` session fixture does not shadow it.
+  - The Track B budget baseline is `317ba85`: 1.1.1
+    added its eleven jobs and harness before Track B began, so measuring
+    Track B additions against the original `BASE` `3b351d5` would charge
+    1.1.1's work to this plan. EP-M2's recorded totals against `3b351d5`
+    remain the Track A evidence.
+- [x] (2026-12-20) EP-M3 (Track B): counterexample corpus jobs and corpus
+  documents.
+  - Added `filter-complete-rows`, `aggregate-port-changes`, and
+    `aggregate-csv-by-header` under `tests/job_corpus/jobs/`, with reference
+    oracles, POSIX awk alternatives, shell and status-quo alternatives where
+    planned, and OBS-10 to OBS-12.
+  - Added a `float-spellings` case to `filter-complete-rows` so the planned
+    awk divergence on exponent notation is a tested declaration rather than
+    prose; `numeric-rows` and `empty-input` match the plan. The corpus now
+    pins 14 jobs and 31 cases.
+  - Updated `docs/decision-register.md`: Q3 and Q5 corpus evidence add the new
+    jobs; Q1's `all` token became the explicit eleven representative jobs
+    because the three contract-probe jobs are not Q1 evidence, which the
+    `find_evidence_mismatches` equality requires.
+  - Updated `docs/job-corpus.md` with the three jobs, OBS-10 to OBS-12, and
+    the contract-probe provenance convention. Added `filter-complete-rows`
+    to the reference-scenario Examples table; the table selects a job and
+    runs every case, covering `numeric-rows`.
+  - The repository register now audits as `pending-owner` with only the five
+    pending area verdicts as findings. Focused corpus and contract tests:
+    `599 passed, 3 xfailed`.
+  - Local commit gates passed on the candidate: `check-fmt`, `typecheck`,
+    `lint` (Interrogate 100%, Ruff, Pylint 10.00/10, Skylos, duplication gate
+    with 44 allowed families, and `lint-actions`), `test` (`732 passed,
+    3 xfailed`, 3 snapshots), `markdownlint` including spelling, `nixie`,
+    `audit`, `validate`, and `test-workflow-contracts`. The duplication
+    allow-list was extended for the three new standalone oracles and the
+    Markdown and binding helpers introduced by the rebase.
+  - Track B budget measurement against the post-1.1.1 baseline `317ba85`:
+    corpus content 13 files and 711 net lines (limits 15 and 950);
+    configuration and data 461 net lines (limit 700); documentation outside
+    ExecPlans 93 net lines (limit 1,400); Python code outside job directories
+    37 files and 7,079 net lines (limits 32 and 3,200). The Python-count
+    breach is the Track A breach already recorded, and EP-M3 adds no
+    non-job Python files.
 - [ ] EP-M4 (Track B): owner ratification gate.
 - [ ] EP-M5 (Track B): contract documents, ADRs, and roadmap completion.
 
@@ -758,6 +806,28 @@ plan is edited in the same change. Counts compare against the merge base with
   verification plan, and CPython's isolated mode replaces `sys.path[0]` with a
   standard-library zip path, so it cannot witness SCOPE-7's path rule. Date:
   2026-12-18, at EP-M2.
+- Decision: exclude the three 1.1.2 corpus additions from Q1's corpus evidence
+  and expand Q1's register cell from `all` to the eleven representative job
+  ids. Rationale: `aggregate-port-changes` is labelled `contract probe` rather
+  than representative Q1 evidence, and `filter_evidence_mismatches` requires
+  each register row to equal the jobs whose `decisions` name that question;
+  neither other new job lists Q1. Date: 2026-12-20, at EP-M3.
+- Decision: add the unplanned `float-spellings` case to
+  `filter-complete-rows` to exercise its declared awk divergence. Rationale:
+  the plan calls for an awk divergence on float spellings that awk does not
+  accept, and the audit rejects a divergence naming a case that does not exist.
+  Date: 2026-12-20, at EP-M3.
+- Decision: implement the `aggregate-csv-by-header` shell alternative with the
+  selected `${JOB_CORPUS_AWK:-awk}` and staged pipeline checks rather than the
+  plan's literal pipeline sketch. Rationale: 1.1.1's developer guide requires
+  shell pipelines to use the runner-selected awk and to surface upstream
+  failures, since POSIX sh has no `pipefail`. Date: 2026-12-20, at EP-M3.
+- Decision: add `filter-complete-rows` to the feature scenario's Examples
+  table, which selects a job and runs all its cases. Rationale: pytest-bdd
+  interpolates a job id into `Given the repository job`; the plan's
+  `filter-complete-rows/numeric-rows` shorthand cannot select a single case in
+  that outline, and running the job covers `numeric-rows`. Date: 2026-12-20, at
+  EP-M3.
 
 ## Outcomes & retrospective
 

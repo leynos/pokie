@@ -1,0 +1,16 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+from collections import Counter
+
+start:
+    FS = ","
+    teams = Counter()
+
+when FNR == 1:
+    next
+
+when NF >= 2:
+    teams[$2] += 1
+
+end:
+    for team, total in sorted(teams.items()):
+        print(team, total)
