@@ -200,6 +200,15 @@ def match_control_to_witness(
         replacement if probe.id == control_id else probe for probe in register.probes
     )
     contract_scenario.register = dataclasses.replace(register, probes=updated)
+    evidence = contract_scenario.evidence
+    assert evidence is not None, "the scenario must supply evidence first"
+    outcomes = dict(evidence.probe_outcomes)
+    outcomes[control_id] = model.ProbeOutcome(
+        stdout=witness.expected_stdout,
+        stderr=witness.expected_stderr or "",
+        exit_status=witness.expected_status,
+    )
+    contract_scenario.evidence = dataclasses.replace(evidence, probe_outcomes=outcomes)
 
 
 @when("the register is audited")

@@ -192,8 +192,8 @@ class UnwindModel:
             case TryFinally(body=body, final=final):
                 outcome = self._run(body, record, child_path(path, "b"), events)
                 events.append(f"finally:{path}")
-                self._run(final, record, child_path(path, "f"), events)
-                return outcome
+                final_outcome = self._run(final, record, child_path(path, "f"), events)
+                return outcome if final_outcome is None else final_outcome
             case TryExceptException(body=body):
                 return self._run(body, record, child_path(path, "b"), events)
             case With(body=body):

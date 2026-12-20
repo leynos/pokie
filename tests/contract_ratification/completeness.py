@@ -38,6 +38,21 @@ def _duplicates(values: cabc.Iterable[str]) -> tuple[str, ...]:
     return tuple(sorted(value for value, count in counts.items() if count > 1))
 
 
+def _duplicate_structure_findings(
+    identifiers: cabc.Iterable[str], message: str
+) -> list[model.Finding]:
+    """Report each repeated identifier once as a structure finding.
+
+    Returns
+    -------
+    list[model.Finding]
+    """
+    return [
+        finding(model.FindingKind.STRUCTURE, duplicate, message)
+        for duplicate in _duplicates(identifiers)
+    ]
+
+
 def _valid_decision_id(decision: model.Decision) -> bool:
     """Return whether a decision identifier matches its area prefix and number.
 
@@ -46,7 +61,7 @@ def _valid_decision_id(decision: model.Decision) -> bool:
     bool
     """
     prefix = decision.area.prefix
-    return bool(_DECISION_ID.match(decision.id)) and decision.id.startswith(
+    return bool(_DECISION_ID.fullmatch(decision.id)) and decision.id.startswith(
         f"{prefix}-"
     )
 
@@ -92,8 +107,10 @@ def _decision_structure(register: model.Register) -> list[model.Finding]:
         if not any(decision.area is area for decision in register.decisions)
     ]
     found.extend(
-        finding(model.FindingKind.STRUCTURE, duplicate, "duplicate decision identifier")
-        for duplicate in _duplicates(decision.id for decision in register.decisions)
+        _duplicate_structure_findings(
+            (decision.id for decision in register.decisions),
+            "duplicate decision identifier",
+        )
     )
     found.extend(
         finding(
@@ -115,21 +132,6 @@ def _cite_only(evidence: cabc.Sequence[str]) -> bool:
     bool
     """
     return bool(evidence) and all(item.startswith("cite:") for item in evidence)
-
-
-def _duplicate_counterexample_findings(
-    register: model.Register,
-) -> list[model.Finding]:
-    """Report counterexample identifiers declared more than once.
-
-    Returns
-    -------
-    list[model.Finding]
-    """
-    return [
-        finding(model.FindingKind.STRUCTURE, duplicate, "duplicate counterexample")
-        for duplicate in _duplicates(item.id for item in register.counterexamples)
-    ]
 
 
 def _unknown_citation_findings(
@@ -208,7 +210,10 @@ def _counterexample_relation_findings(
     )
     known = frozenset(item.id for item in register.counterexamples)
     return [
-        *_duplicate_counterexample_findings(register),
+        *_duplicate_structure_findings(
+            (item.id for item in register.counterexamples),
+            "duplicate counterexample",
+        ),
         *_unknown_citation_findings(register, known),
         *_amendment_coverage_findings(register),
         *_uncited_counterexample_findings(register, cited),
@@ -262,7 +267,7 @@ def _is_resolved(
     -------
     bool
     """
-    match = _REF_KIND.match(reference)
+    match = _REF_KIND.fullmatch(reference)
     if match is None:
         return False
     kind, target = match.groups()
@@ -371,6 +376,10 @@ def completeness_findings(
     return [
         *_verdict_findings(register),
         *_decision_structure(register),
+        *_duplicate_structure_findings(
+            (probe.id for probe in register.probes),
+            "duplicate probe identifier",
+        ),
         *_counterexample_relation_findings(register),
         *_counterexample_effect_findings(register),
         *_evidence_findings(register, evidence),

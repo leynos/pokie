@@ -68,10 +68,10 @@ def _assign(names: tuple[str, ...]) -> str | None:
     -------
     str | None
     """
-    if not names:
-        return None
-    source = "_subject[0]" if len(names) == 1 else "_subject"
-    return f"{', '.join(names)} = {source}"
+    if names:
+        source = "_subject[0]" if len(names) == 1 else "_subject"
+        return f"{', '.join(names)} = {source}"
+    return None
 
 
 def _length_test(case: ports.BindingCase) -> str:

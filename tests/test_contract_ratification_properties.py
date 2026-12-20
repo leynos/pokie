@@ -6,7 +6,11 @@ import hypothesis as hyp
 from contract_ratification import model, policy
 from contract_ratification.adapters import toml_register
 from hypothesis import strategies as st
-from test_contract_ratification_policy import fixture_register, stub_evidence
+from test_contract_ratification_policy import (
+    expected_verdict,
+    fixture_register,
+    stub_evidence,
+)
 
 FIXTURE_RELATIVE = pathlib.PurePosixPath("tests/data/ratified_register.toml")
 """The fixture register's path relative to the checkout root."""
@@ -264,25 +268,29 @@ def valid_register_and_evidence(
     )
 
 
-def _conditions(
+def _oracle_verdict(
     register: model.Register, report: model.RatificationReport
-) -> model.VerdictConditions:
-    """Recompute the precedence conditions from an audited report.
+) -> model.RatificationVerdict:
+    """Derive the expected verdict independently of policy helpers.
 
     Returns
     -------
-    model.VerdictConditions
+    model.RatificationVerdict
     """
+    kinds = {item.kind for item in report.findings}
     accepted = {
         verdict.area
         for verdict in register.verdicts
         if verdict.area in model.RATIFIED_AREAS
         and verdict.owner_verdict in _ACCEPTED_VERDICTS
     }
-    return policy.conditions_for(
-        report.findings,
-        is_accepted=all(area in accepted for area in model.RATIFIED_AREAS),
+    conditions = (
+        model.FindingKind.FALSIFICATION in kinds,
+        bool(kinds & {model.FindingKind.STRUCTURE, model.FindingKind.EVIDENCE}),
+        model.FindingKind.OWNER in kinds,
+        all(area in accepted for area in model.RATIFIED_AREAS),
     )
+    return model.RatificationVerdict(expected_verdict(conditions))
 
 
 @hyp.given(case=valid_register_and_evidence())
@@ -295,7 +303,7 @@ def test_generated_valid_registers_audit_clean(
     why = f"generated clean register produced findings: {report.findings}"
     assert not report.findings, why
     assert report.verdict is model.RatificationVerdict.RATIFIED, why
-    agreed = policy.derive_verdict(_conditions(register, report))
+    agreed = _oracle_verdict(register, report)
     assert report.verdict is agreed, why
 
 
@@ -340,5 +348,5 @@ def test_seeded_defects_yield_expected_findings(
     found = sorted((finding.kind.value, finding.subject) for finding in report.findings)
     why = f"defects {sorted(names)} produced {report.findings}"
     assert found == expected, why
-    agreed = policy.derive_verdict(_conditions(register, report))
+    agreed = _oracle_verdict(register, report)
     assert report.verdict is agreed, why

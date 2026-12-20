@@ -55,7 +55,6 @@ _ = (
 # failure-schedule fields named here.
 _ = (
     contract_ports.LifecycleScript.input_fails_at,
-    contract_ports.LifecycleScript.broken_pipe_at,
     contract_ports.LifecycleScript.predicate_fails_at,
     contract_ports.LifecycleScript.guard_fails_at,
     contract_ports.LifecycleScript.adapter_fails_at,

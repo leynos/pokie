@@ -412,15 +412,16 @@ tables are `verdicts`, `decisions`, `counterexamples`, and `probes`.
   Evidence is non-empty, and citation-only evidence (`cite:`) is accepted only
   for `upholds` and `clarifies`.
 - A **probe** has `id`, `role`, `script`, `args`, `stdin`, `expected`, and
-  optional `pairs_with`, `platform`, and `skip_reason`. `platform` is `any`
-  (the default) or `posix`; a `posix` probe must state why it is skipped on
-  another platform. `expected` has `stdout`, `stdout_prefix`, `exit_status`,
-  and optional `stderr`, `stderr_prefix`, and `stdout_count_below`. A declared
-  `stderr` is checked exactly, or as a prefix when `stderr_prefix` is true;
-  omitting it leaves standard error unchecked. `stdout_count_below` requires
-  `stdout_prefix` and accepts only a newline-terminated decimal integer below
-  the bound. `script` is resolved relative to the register directory and must
-  stay inside it; `role` is `witness`, `control`, or `axiom`.
+  optional `pairs_with`, `platform`, and `skip_reason`. Probe identifiers are
+  unique. `platform` is `any` (the default) or `posix`; a `posix` probe must
+  state why it is skipped on another platform. `expected` has `stdout`,
+  `stdout_prefix`, `exit_status`, and optional `stderr`, `stderr_prefix`, and
+  `stdout_count_below`. A declared `stderr` is checked exactly, or as a prefix
+  when `stderr_prefix` is true; omitting it leaves standard error unchecked.
+  `stdout_count_below` requires `stdout_prefix` and accepts only a
+  newline-terminated decimal integer below the bound. `script` is resolved
+  relative to the register directory and must stay inside it; `role` is
+  `witness`, `control`, or `axiom`.
 
 Evidence references use five prefixes: `probe:` names a declared probe, `test:`
 a pytest node id in the contract tests, `case:` a corpus `JOB/CASE` identifier,
@@ -522,13 +523,11 @@ generated-register Hypothesis properties, `swallow_constructs.json` records
 control-transfer constructs, and `lifecycle_outcomes.json` is the table-driven
 finalization oracle.
 
-The three `[[tool.duplication_gate.allow]]` entries added for
-`tests/contract_ratification/adapters/toml_register.py` cover its shared
-`toml_values` imports, TOML parse boundary, and table-shape calls with
-`tests/job_corpus/adapters/toml_jobs.py`. The two loaders reuse scalar helpers
-but apply different schemas, so extracting the import list, parse error, or
-table-shape call sequence would couple the schemas without removing real
-duplication.
+The two register loaders share scalar coercion, TOML parsing, and table-shape
+validation through `tests/job_corpus/adapters/toml_values.py`; the register
+loader imports the module and walks its own schema. `markdown_docs.py` exports
+`split_table_cells` for both Markdown table readers, so the decision index and
+job register use one escaping rule.
 
 ## Automation scripts
 

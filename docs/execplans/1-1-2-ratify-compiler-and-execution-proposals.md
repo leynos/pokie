@@ -677,6 +677,55 @@ plan is edited in the same change. Counts compare against the merge base with
     (1002/1002), Ruff clean, Pylint 10.00/10, DF12 Pylint 10.00/10, and the
     duplication gate with 46 reasoned allow entries; local `cs delta 317ba85`
     reports no issues.
+- [x] (2026-12-20) Formal-review lifecycle, parser, and documentation repairs.
+  - The Codex and CodeRabbit formal reviews on `cfb15e4` were verified against
+    the source and repaired:
+    - Lifecycle sketch: record counts now advance after input delivery and
+      before rule evaluation, so predicate, guard, adapter, action,
+      suppression, and unwinding failures report the delivered record; `start:`
+      `SystemExit` and initialization failures are ordered before filesystem
+      validation; removed the `broken-pipe` table row, the `broken_pipe_at`
+      script field, and its Vulture allow entry (25 rows remain, with
+      `PRB-FINAL-SIGPIPE-DEFAULT` and `PRB-FINAL-SIGPIPE-IGNORED` as FINAL-6
+      evidence); `control_model.TryFinally` now applies a finalizer's outcome
+      when present, with examples covering both outcomes.
+    - Ratification checks: document tracing ignores fenced code and suffixes
+      repeated heading anchors; decision mentions and identifier/evidence
+      patterns require whole-identifier matches; duplicate probe identifiers
+      are structure findings; the property test derives its verdict
+      independently and scenario witnesses update the probe outcome controlled
+      by the scenario.
+    - Loaders and adapters: `toml_values` owns shared `_parse_document` and
+      `_shaped_table`; `toml_jobs` shares `_load_path_and_args`;
+      `toml_register` shares `_load_identifier_and_area`; `decision_index`
+      reuses public `markdown_docs.split_table_cells`; `host_binding._assign`
+      uses an early return.
+    - Documentation: FINAL-5 now states that there is no hook and users arrange
+      cleanup through context managers, `ExitStack`, or `atexit`, with `end:`
+      running only if user code closes; compile-time status-2 failures are
+      separated from initialization/runtime status-1 failures in the design
+      and status table; probe identifiers are recorded as unique; the
+      repository-layout and developer-guide wording is aligned.
+  - Removed the five 1.1.2 duplication allow entries from `pyproject.toml`;
+    the duplication gate passes with 41 reasoned exceptions (the 1.1.1
+    baseline entries).
+  - Updated budget measurements against `317ba85`: corpus content 14 files and
+    780 net lines (limits 15 and 950); configuration and data 438 net lines
+    (limit 700); documentation outside ExecPlans 785 net lines (limit 1,400),
+    combining 633 tracked net lines with the new 152-line ADR 0005; Python code
+    outside `tests/job_corpus/jobs/` 41 files and 8,147 net lines (limits 32
+    and 3,200). The Track A Python breach and tolerance disposition remain
+    recorded.
+  - Ran all ten `make all` targets sequentially through `scrutineer` after the
+    repairs: `build`, `check-fmt` (31 Markdown files unchanged), `lint`,
+    `typecheck`, `test` (`780 passed`, 0 failed/xfailed/skipped, 3 snapshots
+    passed), `markdownlint` (31 files, 0 issues; spelling current), `nixie`
+    (31 files, 3 diagrams validated), `audit` (no known vulnerabilities),
+    `validate`, and `test-workflow-contracts` all passed. Lint reported
+    Interrogate 100.0% (1018/1018), Ruff clean, Pylint 10.00/10, DF12 Pylint
+    10.00/10, Skylos and Vulture clean, the duplication gate passing with 41
+    reasoned allow entries, and yamllint/actionlint clean; local
+    `cs delta 317ba85` reports no issues in the checked changes.
 
 ## Surprises & discoveries
 
@@ -1015,10 +1064,10 @@ link in `tests/contract_ratification/register.toml`.
   register.
 - **Final budget measurements against `317ba85`:**
   - Corpus content: 14 files and 780 net lines (limits 15 files and 950 lines).
-  - Configuration and data: 473 net lines (limit 700).
-  - Documentation outside ExecPlans: 782 net lines (limit 1,400), combining
-    630 tracked net lines with the new 152-line ADR 0005.
-  - Python code outside `tests/job_corpus/jobs/`: 39 files and 7,838 net lines
+  - Configuration and data: 438 net lines (limit 700).
+  - Documentation outside ExecPlans: 785 net lines (limit 1,400), combining
+    633 tracked net lines with the new 152-line ADR 0005.
+  - Python code outside `tests/job_corpus/jobs/`: 41 files and 8,147 net lines
     (limits 32 files and 3,200 lines). This is the Track A breach already
     recorded in Progress; EP-M5 removed the index test's xfail marker and
     import, repaired the lifecycle table-line citations, and added no
@@ -1033,7 +1082,7 @@ link in `tests/contract_ratification/register.toml`.
   decoder retry/line-number tests, stderr and POSIX-skip probe tests, the
   control-count and observed-pair audit tests, and the 37-case corpus. The
   final gate results are recorded in Progress after the sequential `make all`
-  run (`make test`: 763 passed, 0 xfailed, 3 snapshots).
+  run (`make test`: 780 passed, 0 xfailed, 3 snapshots).
 
 ## Context and orientation
 
@@ -1507,11 +1556,12 @@ options.
     (shell status 130). The driver never turns it into status 1.
   - Suppressing the traceback goes to 2.2.2.
   - impl: 2.2.2.
-- FINAL-5 (ratified, clarified; CX-22). No hook spans the lifecycle. A
-  resource opened in `start:` is closed by `end:` on success. After a failure,
-  it is left to interpreter finalization, or to the program's own
-  `contextlib.ExitStack` or `atexit` use. A lifecycle-spanning `finally:` block
-  becomes a deferred candidate in design §11. impl: none.
+- FINAL-5 (ratified, clarified; CX-22). No hook spans the lifecycle, and pokie
+  does not close resources. User code must arrange cleanup, for example with
+  context managers, `ExitStack`, or `atexit`; `end:` closes a resource only
+  when user code closes it there. Interpreter finalization is only a fallback,
+  not a cleanup guarantee. A lifecycle-spanning `finally:` block becomes a
+  deferred candidate in design §11. impl: none.
 - FINAL-6 (amended; CX-24). Broken pipes on standard output use the default
   `SIGPIPE` disposition (POSIX). The process ends as awk's does, without
   writing anything to standard error, and `end:` does not run if it had not
@@ -1709,6 +1759,7 @@ adapters:
   - Rule:
     - each of the five areas has at least one decision;
     - decision ids are unique and match `AREA-n`;
+    - probe ids are unique;
     - every `amended` decision cites at least one counterexample;
     - every counterexample is cited by a decision and has an effect;
     - a `cite:`-only counterexample has effect `upholds` or `clarifies`;
@@ -1732,7 +1783,8 @@ adapters:
   - Discharge: the clean row has no findings, each defect row yields exactly
     one finding naming its subject, generated valid registers audit clean,
     conflict-free defect combinations yield the expected finding kinds and
-    subjects, and `derive_verdict` agrees with `audit_register`.
+    subjects, and an independent findings/owner-state oracle agrees with
+    `audit_register`.
   - Non-vacuity: the table has one row per defect kind; every finding kind
     in `policy.py` appears in at least one row (asserted); and the seeded
     defects are independent, so "exactly one" is meaningful.
@@ -2592,7 +2644,7 @@ class Counterexample:
 class Probe:
     id: str  # "PRB-SCOPE-DICT"
     role: typ.Literal["witness", "control", "axiom"]
-    script: pathlib.PurePosixPath
+    script: str  # repository-relative POSIX path
     args: tuple[str, ...]
     stdin: str
     expected_stdout: str

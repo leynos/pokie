@@ -193,15 +193,17 @@ for inline programs (SCOPE-7).
 Initialization means running the preamble, running `start:`, and validating
 `FS` (FINAL-1). `start:` completes before input files open. EOF and pokie
 `exit` run `end:` once if and only if initialization succeeded, including on
-empty input. A compilation, initialization, input, predicate, guard, adapter,
-action, suppression, or unwinding failure stops execution without running
-`end:`, with status 1 (FINAL-1; FINAL-2). Final aggregates are therefore not
-printed as apparently complete results after an aborted run. Resource cleanup
-belongs in context managers rather than `end:`; no hook spans the lifecycle
-(FINAL-5). A failure in `end:` gives status 1 and is not retried (FINAL-3).
-`SystemExit` and `KeyboardInterrupt` keep host semantics in every section;
-`sys.exit(n)` from a rule ends with status `n` without `end:`, and as the last
-statement of `end:` reports a status after the summary (FINAL-4).
+empty input. Parsing, regex compilation, lowering, Python compilation, and
+static validation failures stop execution before user code with status 2 (Table
+2). An initialization, input, predicate, guard, adapter, action, suppression,
+or unwinding failure stops execution without running `end:`, with status 1
+(FINAL-1; FINAL-2). Final aggregates are therefore not printed as apparently
+complete results after an aborted run. Resource cleanup belongs in context
+managers rather than `end:`; no hook spans the lifecycle (FINAL-5). A failure in
+`end:` gives status 1 and is not retried (FINAL-3). `SystemExit` and
+`KeyboardInterrupt` keep host semantics in every section; `sys.exit(n)` from a
+rule ends with status `n` without `end:`, and as the last statement of `end:`
+reports a status after the summary (FINAL-4).
 
 The driver runs the preamble and `start:` before delivering records in order.
 For each record, it evaluates rules in order; matching may invoke registered

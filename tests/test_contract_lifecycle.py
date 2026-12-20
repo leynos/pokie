@@ -1,7 +1,7 @@
 """Host evidence for finalization (INV-FIN-1 and FINAL-1 to FINAL-6).
 
 Drives the lifecycle host sketches in
-`contract_ratification.adapters.host_lifecycle` against the 26-row table in
+`contract_ratification.adapters.host_lifecycle` against the 25-row table in
 `tests/data/lifecycle_outcomes.json`. The tests check the chosen
 `OrderedDriver` and the rejected `EndInFinally` driver, including partial
 records and failure phases.
@@ -89,6 +89,21 @@ def test_lifecycle_outcomes_match_table(row: LifecycleRow) -> None:
     assert actual == expected, why
 
 
+def test_start_sysexit_precedes_fs_validation() -> None:
+    """A terminating start: keeps its status before FS validation runs."""
+    script = ports.LifecycleScript(start_sysexit=3, invalid_fs=True)
+    actual = host_lifecycle.OrderedDriver().outcome(script)
+    expected = ports.LifecycleOutcome(
+        phase="initialization",
+        end_ran=False,
+        records=0,
+        status=3,
+        failure="none",
+    )
+    why = f"start SystemExit must precede FS validation: {actual!r}"
+    assert actual == expected, why
+
+
 def test_end_in_finally_driver_publishes_partial_results() -> None:
     """The rejected driver runs end: after record-phase failures and never before."""
     driver = host_lifecycle.EndInFinally()
@@ -118,6 +133,6 @@ def test_lifecycle_rows_cite_table_two_lines() -> None:
     for row in ROWS:
         line = lines[row.table_line - 1]
         assert line.strip(), f"{row.name} cites line {row.table_line}: {line!r}"
-        assert row.table_line in {148, 149, 151, 152, 153, 155}, why
+        assert row.table_line in {148, 149, 151, 152, 153}, why
     covered = {row.table_line for row in ROWS}
-    assert {148, 149, 151, 152, 153, 155} <= covered, f"Table 2 rows missing: {covered}"
+    assert {148, 149, 151, 152, 153} <= covered, f"Table 2 rows missing: {covered}"

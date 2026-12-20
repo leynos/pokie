@@ -12,6 +12,7 @@ a value, so only that case needs ``hex``.
 
 import enum
 import pathlib
+import tomllib
 import typing as typ
 
 from job_corpus.ports import EvidenceFormatError
@@ -40,6 +41,28 @@ def _fail(where: Where, message: str) -> typ.NoReturn:
     """
     path, key = where
     raise EvidenceFormatError(message, path=path, key=key)
+
+
+def _parse_document(
+    document_text: str, relative: pathlib.PurePosixPath
+) -> dict[str, object]:
+    """Parse TOML text, reporting syntax errors at the document root.
+
+    Returns
+    -------
+    dict[str, object]
+
+    Raises
+    ------
+    EvidenceFormatError
+        If the text is not valid TOML.
+    """
+    try:
+        document = tomllib.loads(document_text)
+    except tomllib.TOMLDecodeError as error:
+        message = f"invalid TOML: {error}"
+        raise EvidenceFormatError(message, path=relative, key="") from error
+    return document
 
 
 def _dotted(where: Where, name: str) -> Where:
@@ -277,6 +300,24 @@ def _all_required(
     """
     for name in names:
         _required(table, name, where)
+
+
+def _shaped_table(
+    value: object,
+    allowed: frozenset[str],
+    required: tuple[str, ...],
+    where: Where,
+) -> dict[str, object]:
+    """Return a table after checking its allowed and required keys.
+
+    Returns
+    -------
+    dict[str, object]
+    """
+    table = _table(value, where)
+    _no_unknown_keys(table, allowed, where)
+    _all_required(table, required, where)
+    return table
 
 
 def _contents(

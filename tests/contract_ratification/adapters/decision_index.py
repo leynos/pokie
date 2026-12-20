@@ -6,6 +6,8 @@ this adapter owns table syntax, escaping, parsing, and marker extraction.
 
 import re
 
+from job_corpus.adapters import markdown_docs
+
 from contract_ratification import model, render
 from contract_ratification.adapters import document_trace
 
@@ -92,33 +94,6 @@ def render_decision_index(register: model.Register) -> str:
     return "\n".join(lines)
 
 
-def _split_cells(line: str) -> tuple[str, ...]:
-    """Split one Markdown table row on pipes not immediately escaped.
-
-    A pipe immediately preceded by a backslash stays in the cell, matching
-    GitHub's table parser even when that backslash is itself escaped.
-
-    Returns
-    -------
-    tuple[str, ...]
-    """
-    stripped = line.strip().removeprefix("|")
-    if stripped.endswith("|") and not stripped.endswith(r"\|"):
-        stripped = stripped.removesuffix("|")
-    cells: list[str] = []
-    current: list[str] = []
-    previous = ""
-    for char in stripped:
-        if char == "|" and previous != "\\":
-            cells.append("".join(current).strip())
-            current = []
-        else:
-            current.append(char)
-        previous = char
-    cells.append("".join(current).strip())
-    return tuple(cells)
-
-
 def normalize_table(text: str) -> tuple[tuple[str, ...], ...]:
     r"""Normalize a Markdown table to trimmed cell rows, ignoring separators.
 
@@ -142,7 +117,7 @@ def normalize_table(text: str) -> tuple[tuple[str, ...], ...]:
         stripped = line.strip()
         if not stripped.startswith("|"):
             continue
-        cells = _split_cells(stripped)
+        cells = markdown_docs.split_table_cells(stripped)
         if all(_SEPARATOR.match(cell) for cell in cells):
             continue
         rows.append(cells)

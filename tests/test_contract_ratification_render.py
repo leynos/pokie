@@ -297,6 +297,48 @@ def test_document_trace_resolves_anchors_citations_and_tasks(
     assert read_docs == expected_docs, "documents"
 
 
+def test_document_trace_ignores_fences_and_suffixes_repeated_headings() -> None:
+    """Fenced examples are literal, and repeated headings get numeric suffixes."""
+    markdown = (
+        "# Real\n\n"
+        "````markdown\n"
+        "```text\n"
+        "# Evidence\n"
+        "```\n"
+        "````\n\n"
+        "## Evidence\n\n"
+        "## Evidence\n\n"
+        "## Evidence\n"
+    )
+    assert document_trace.anchors(markdown) == frozenset({
+        "real",
+        "evidence",
+        "evidence-1",
+        "evidence-2",
+    }), "fenced headings are skipped and repeats are suffixed"
+    fenced_note = "```\n# Evidence\n[^1]: fenced\n```\n"
+    assert not document_trace.anchors(fenced_note), "fenced notes are literal"
+
+
+def test_missing_decision_mentions_require_whole_identifiers(
+    ratified_register_text: str,
+) -> None:
+    """A longer identifier such as INPUT-10 cannot satisfy INPUT-1."""
+    register = toml_register.load_register(
+        ratified_register_text, RENDER_FIXTURE_RELATIVE
+    )
+    documents: dict[str, set[str]] = {}
+    for decision in register.decisions:
+        for document in decision.documents:
+            documents.setdefault(document, set()).add(decision.id)
+    documents["docs/pokie-design.md"].discard("SCOPE-1")
+    texts = {document: ", ".join(sorted(ids)) for document, ids in documents.items()}
+    texts["docs/pokie-design.md"] += ", SCOPE-10"
+    assert document_trace.missing_decision_mentions(register, texts) == ("SCOPE-1",), (
+        "SCOPE-10 must not satisfy SCOPE-1"
+    )
+
+
 def test_document_trace_lists_contract_test_nodes(tmp_path: pathlib.Path) -> None:
     """Contract test nodes come from test functions in test_contract modules."""
     tests = tmp_path / "tests"

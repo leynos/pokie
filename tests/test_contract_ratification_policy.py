@@ -16,7 +16,6 @@ from contract_ratification.adapters import (
     repository_evidence,
     toml_register,
 )
-from job_corpus import ports
 from job_corpus.adapters import process_runner
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -251,52 +250,6 @@ def test_the_repository_register_records_accepted_verdicts() -> None:
     assert register.probes, "the register must declare its probes"
 
 
-@pytest.mark.parametrize(
-    ("old", "new", "key"),
-    [
-        ("schema = 1", "schema = 2", "schema"),
-        ("schema = 1", "schema = true", "schema"),
-        ("schema = 1", "extra = 1\nschema = 1", ""),
-        ("schema = 1", "schema = [", ""),
-        ('id = "SCOPE-1"', "id = 7", "decisions.id"),
-        (
-            'id = "SCOPE-1", area = "scope"',
-            'id = "SCOPE-1", area = "unknown"',
-            "decisions.area",
-        ),
-        ('disposition = "amended"', 'disposition = "unknown"', "decisions.disposition"),
-        ('role = "witness"', 'role = "unknown"', "probes.role"),
-        ("stdout_prefix = false", "stdout_prefix = 1", "probes.expected.stdout_prefix"),
-        (
-            'script = "probes/main_module.py"',
-            'script = "../escape.py"',
-            "probes.script",
-        ),
-    ],
-)
-def test_the_loader_rejects_malformed_registers(
-    ratified_register_text: str, old: str, new: str, key: str
-) -> None:
-    """A malformed register names its relative path and dotted key."""
-    text = ratified_register_text.replace(old, new, 1)
-    with pytest.raises(ports.EvidenceFormatError) as raised:
-        toml_register.load_register(text, FIXTURE_RELATIVE)
-    why = f"{old!r} -> {new!r} must report key {key!r}"
-    assert raised.value.path == FIXTURE_RELATIVE, why
-    assert raised.value.key == key, why
-
-
-def test_a_register_that_cannot_be_read_is_reported(tmp_path: pathlib.Path) -> None:
-    """A directory in place of the register file is a read error."""
-    path = tmp_path / "register.toml"
-    path.mkdir()
-    with pytest.raises(
-        ports.EvidenceFormatError, match="cannot read register file"
-    ) as raised:
-        toml_register.load_register_file(path, FIXTURE_RELATIVE)
-    assert raised.value.path == FIXTURE_RELATIVE, "path must remain relative"
-
-
 def test_missing_decision_mentions_are_reported(
     ratified_register_text: str,
 ) -> None:
@@ -324,6 +277,66 @@ def test_missing_decision_mentions_are_limited_to_declared_documents(
     expected = tuple(decision.id for decision in register.decisions)
     why = "undeclared documents must not count"
     assert missing == expected, why
+
+
+def _finding_keys(
+    report: model.RatificationReport,
+) -> set[tuple[model.FindingKind, str]]:
+    """Return the finding kind and subject pairs in one report.
+
+    Returns
+    -------
+    set[tuple[model.FindingKind, str]]
+    """
+    return {(item.kind, item.subject) for item in report.findings}
+
+
+def test_trailing_newlines_are_rejected_in_identifiers_and_references(
+    ratified_register_text: str,
+) -> None:
+    """A trailing newline cannot masquerade as a valid identifier or reference."""
+    clean = fixture_register(ratified_register_text)
+    decision_text = ratified_register_text.replace(
+        'id = "SCOPE-1"', 'id = "SCOPE-1\\n"', 1
+    )
+    decision_register = toml_register.load_register(decision_text, FIXTURE_RELATIVE)
+    decision_report = policy.audit_register(decision_register, stub_evidence(clean))
+    assert (model.FindingKind.STRUCTURE, "SCOPE-1\n") in _finding_keys(
+        decision_report
+    ), decision_report.findings
+    reference_text = ratified_register_text.replace(
+        'evidence = ["case:sample/row"]',
+        'evidence = ["case:sample/row\\n"]',
+        1,
+    )
+    reference_register = toml_register.load_register(reference_text, FIXTURE_RELATIVE)
+    reference_report = policy.audit_register(reference_register, stub_evidence(clean))
+    assert (model.FindingKind.EVIDENCE, "case:sample/row\n") in _finding_keys(
+        reference_report
+    ), reference_report.findings
+
+
+def test_duplicate_probe_identifiers_are_reported(
+    ratified_register_text: str,
+) -> None:
+    """Two probe declarations sharing one id are a structure defect."""
+    probe_line = (
+        '  { id = "PRB-FINAL-EXIT-STATUS", role = "axiom", '
+        'script = "probes/exit_status.py", args = ["rule-sysexit"], stdin = "", '
+        'expected = { stdout = "", stdout_prefix = false, exit_status = 0 }, '
+        'pairs_with = "" },\n'
+    )
+    duplicated = ratified_register_text.replace(probe_line, probe_line + probe_line, 1)
+    register = toml_register.load_register(duplicated, FIXTURE_RELATIVE)
+    clean = fixture_register(ratified_register_text)
+    report = policy.audit_register(register, stub_evidence(clean))
+    assert [(item.kind, item.subject, item.message) for item in report.findings] == [
+        (
+            model.FindingKind.STRUCTURE,
+            "PRB-FINAL-EXIT-STATUS",
+            "duplicate probe identifier",
+        )
+    ], report.findings
 
 
 def test_the_repository_register_uses_only_resolvable_citations() -> None:

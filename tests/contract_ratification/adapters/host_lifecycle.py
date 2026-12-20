@@ -13,7 +13,6 @@ from contract_ratification import ports
 
 _RECORD_FAILURES = (
     ("input_fails_at", "input"),
-    ("broken_pipe_at", "broken-pipe"),
     ("predicate_fails_at", "predicate"),
     ("guard_fails_at", "guard"),
     ("adapter_fails_at", "adapter"),
@@ -21,6 +20,26 @@ _RECORD_FAILURES = (
     ("suppresses_at", "suppression"),
     ("unwinds_at", "unwinding"),
 )
+
+# Input failure happens before the reader delivers the record; the other
+# record-phase failures happen after delivery and therefore count in NR.
+_PRE_DELIVERY_FAILURES = frozenset({"input"})
+
+
+def _initialization(status: int, failure: str) -> ports.LifecycleOutcome:
+    """Return an initialization failure or terminating start outcome.
+
+    Returns
+    -------
+    ports.LifecycleOutcome
+    """
+    return ports.LifecycleOutcome(
+        "initialization",
+        end_ran=False,
+        records=0,
+        status=status,
+        failure=failure,
+    )
 
 
 def _startup(script: ports.LifecycleScript) -> ports.LifecycleOutcome | None:
@@ -38,22 +57,12 @@ def _startup(script: ports.LifecycleScript) -> ports.LifecycleOutcome | None:
             return ports.LifecycleOutcome(
                 "usage", end_ran=False, records=0, status=2, failure=failure
             )
-    if any((script.preamble_fails, script.start_fails, script.invalid_fs)):
-        return ports.LifecycleOutcome(
-            "initialization",
-            end_ran=False,
-            records=0,
-            status=1,
-            failure="initialization",
-        )
+    if any((script.preamble_fails, script.start_fails)):
+        return _initialization(1, "initialization")
     if script.start_sysexit is not None:
-        return ports.LifecycleOutcome(
-            "initialization",
-            end_ran=False,
-            records=0,
-            status=script.start_sysexit,
-            failure="none",
-        )
+        return _initialization(script.start_sysexit, "none")
+    if script.invalid_fs:
+        return _initialization(1, "initialization")
     return None
 
 
@@ -104,21 +113,49 @@ class _Driver:
             return startup
         delivered = 0
         for record in range(1, script.records + 1):
-            failure = _failure_at(script, record)
-            if failure is not None:
-                return self._record_failure(script, failure, delivered)
-            if script.rule_sysexit is not None and script.rule_sysexit_at == record:
-                return ports.LifecycleOutcome(
-                    "record",
-                    end_ran=self.runs_end_in_finally,
-                    records=delivered,
-                    status=script.rule_sysexit,
-                    failure="none",
-                )
-            delivered += 1
-            if script.exit_at == record:
-                return _end(script, delivered)
+            terminal, delivered = self._process_record(script, record, delivered)
+            if terminal is not None:
+                return terminal
         return _end(script, delivered)
+
+    def _process_record(
+        self, script: ports.LifecycleScript, record: int, delivered: int
+    ) -> tuple[ports.LifecycleOutcome | None, int]:
+        """Return a terminal outcome for one record, or ``None`` to continue.
+
+        Returns
+        -------
+        tuple[ports.LifecycleOutcome | None, int]
+            The terminal outcome, if any, and the updated delivered count.
+        """
+        failure = _failure_at(script, record)
+        if failure is not None and failure in _PRE_DELIVERY_FAILURES:
+            return self._record_failure(script, failure, delivered), delivered
+        delivered += 1
+        if failure is not None:
+            return self._record_failure(script, failure, delivered), delivered
+        if script.rule_sysexit is not None and script.rule_sysexit_at == record:
+            return self._rule_sysexit_outcome(script.rule_sysexit, delivered), delivered
+        if script.exit_at == record:
+            return _end(script, delivered), delivered
+        return None, delivered
+
+    def _rule_sysexit_outcome(
+        self, status: int, delivered: int
+    ) -> ports.LifecycleOutcome:
+        """Return the outcome of a rule-level ``SystemExit``.
+
+        Returns
+        -------
+        ports.LifecycleOutcome
+        """
+        return ports.LifecycleOutcome(
+            "record",
+            end_ran=self.runs_end_in_finally,
+            records=delivered,
+            status=status,
+            failure="none",
+        )
 
     def _record_failure(
         self, script: ports.LifecycleScript, failure: str, delivered: int

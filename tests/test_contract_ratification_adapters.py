@@ -10,8 +10,15 @@ from contract_ratification.adapters import (
     probe_runner,
     repository_evidence,
 )
+from contract_ratification.adapters.toml_register import (
+    load_register,
+    load_register_file,
+)
 from job_corpus.adapters import process_runner, toml_jobs
 from job_corpus.ports import EvidenceFormatError
+
+FIXTURE_RELATIVE = pathlib.PurePosixPath("tests/data/ratified_register.toml")
+"""The fixture register's path relative to the checkout root."""
 
 
 def test_document_trace_reports_undecodable_documents(
@@ -339,3 +346,49 @@ def test_probe_outcomes_and_collect_evidence_match_build_evidence(
     assert evidence == repository_evidence.build_evidence(tmp_path, outcomes), (
         "probe collection and precomputed assembly agree"
     )
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "key"),
+    [
+        ("schema = 1", "schema = 2", "schema"),
+        ("schema = 1", "schema = true", "schema"),
+        ("schema = 1", "extra = 1\nschema = 1", ""),
+        ("schema = 1", "schema = [", ""),
+        ('id = "SCOPE-1"', "id = 7", "decisions.id"),
+        (
+            'id = "SCOPE-1", area = "scope"',
+            'id = "SCOPE-1", area = "unknown"',
+            "decisions.area",
+        ),
+        ('disposition = "amended"', 'disposition = "unknown"', "decisions.disposition"),
+        ('role = "witness"', 'role = "unknown"', "probes.role"),
+        ("stdout_prefix = false", "stdout_prefix = 1", "probes.expected.stdout_prefix"),
+        (
+            'script = "probes/main_module.py"',
+            'script = "../escape.py"',
+            "probes.script",
+        ),
+    ],
+)
+def test_the_loader_rejects_malformed_registers(
+    ratified_register_text: str, old: str, new: str, key: str
+) -> None:
+    """A malformed register names its relative path and dotted key."""
+    text = ratified_register_text.replace(old, new, 1)
+    with pytest.raises(EvidenceFormatError) as raised:
+        load_register(text, FIXTURE_RELATIVE)
+    why = f"{old!r} -> {new!r} must report key {key!r}"
+    assert raised.value.path == FIXTURE_RELATIVE, why
+    assert raised.value.key == key, why
+
+
+def test_a_register_that_cannot_be_read_is_reported(tmp_path: pathlib.Path) -> None:
+    """A directory in place of the register file is a read error."""
+    path = tmp_path / "register.toml"
+    path.mkdir()
+    with pytest.raises(
+        EvidenceFormatError, match="cannot read register file"
+    ) as raised:
+        load_register_file(path, FIXTURE_RELATIVE)
+    assert raised.value.path == FIXTURE_RELATIVE, "path must remain relative"

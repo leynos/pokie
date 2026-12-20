@@ -190,7 +190,6 @@ class LifecycleScript:
     invalid_fs: bool = False
     records: int = 0
     input_fails_at: int = 0
-    broken_pipe_at: int = 0
     predicate_fails_at: int = 0
     guard_fails_at: int = 0
     adapter_fails_at: int = 0

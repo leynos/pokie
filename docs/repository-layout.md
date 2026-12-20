@@ -13,7 +13,7 @@ are defined in `docs/pokie-design.md` §7.
 | `tests/features/`              | Gherkin feature files for behavioural scenarios.                                                  |
 | `tests/steps/`                 | Pytest-bdd step helpers for scenario state, policy, execution, and shell inspection.              |
 | `tests/__snapshots__/`         | Syrupy snapshots for stable output boundaries.                                                    |
-| `docs/`                        | Product scope, vocabulary, proposed design and contracts, roadmap, and operational guides.        |
+| `docs/`                        | Product scope, vocabulary, ratified design and contracts, roadmap, and operational guides.        |
 | `docs/adrs/`                   | Architectural decision records, named `adr-nnnn-title-slug.md`.                                   |
 | `.github/`                     | Generated CI workflows and local actions.                                                         |
 | `.rules/`                      | Detailed development conventions referenced by `AGENTS.md`.                                       |

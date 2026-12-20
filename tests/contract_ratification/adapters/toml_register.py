@@ -6,20 +6,18 @@ reuses the existing private TOML coercion helpers in place.
 """
 
 import dataclasses
-import tomllib
 import typing as typ
 
 from job_corpus.adapters.toml_values import (
-    _all_required,
     _corpus_path,
     _dotted,
     _fail,
     _integer,
     _member,
-    _no_unknown_keys,
+    _parse_document,
     _required,
+    _shaped_table,
     _strings,
-    _table,
     _tables,
     _text,
 )
@@ -95,9 +93,7 @@ def _load_verdict(value: object, where: Where) -> model.AreaVerdict:
     -------
     model.AreaVerdict
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _VERDICT_KEYS, where)
-    _all_required(table, ("area", "owner_verdict"), where)
+    table = _shaped_table(value, _VERDICT_KEYS, ("area", "owner_verdict"), where)
     return model.AreaVerdict(
         area=_member(model.ContractArea, table["area"], _dotted(where, "area")),
         owner_verdict=_member(
@@ -111,6 +107,20 @@ def _load_verdict(value: object, where: Where) -> model.AreaVerdict:
     )
 
 
+def _load_identifier_and_area(
+    table: dict[str, object], where: Where
+) -> tuple[str, model.ContractArea]:
+    """Load the id and area shared by decisions and counterexamples.
+
+    Returns
+    -------
+    tuple[str, model.ContractArea]
+    """
+    identifier = _text(table["id"], _dotted(where, "id"))
+    area = _member(model.ContractArea, table["area"], _dotted(where, "area"))
+    return identifier, area
+
+
 def _load_decision(value: object, where: Where) -> model.Decision:
     """Load one decision.
 
@@ -118,10 +128,9 @@ def _load_decision(value: object, where: Where) -> model.Decision:
     -------
     model.Decision
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _DECISION_KEYS, where)
-    _all_required(
-        table,
+    table = _shaped_table(
+        value,
+        _DECISION_KEYS,
         (
             "id",
             "area",
@@ -135,12 +144,15 @@ def _load_decision(value: object, where: Where) -> model.Decision:
         ),
         where,
     )
+    identifier, area = _load_identifier_and_area(table, where)
     return model.Decision(
-        id=_text(table["id"], _dotted(where, "id")),
-        area=_member(model.ContractArea, table["area"], _dotted(where, "area")),
+        id=identifier,
+        area=area,
         rule=_text(table["rule"], _dotted(where, "rule")),
         disposition=_member(
-            model.Disposition, table["disposition"], _dotted(where, "disposition")
+            model.Disposition,
+            table["disposition"],
+            _dotted(where, "disposition"),
         ),
         proposal=_text(table["proposal"], _dotted(where, "proposal")),
         documents=_strings(table["documents"], _dotted(where, "documents")),
@@ -159,12 +171,16 @@ def _load_counterexample(value: object, where: Where) -> model.Counterexample:
     -------
     model.Counterexample
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _COUNTEREXAMPLE_KEYS, where)
-    _all_required(table, ("id", "area", "summary", "effect", "evidence"), where)
+    table = _shaped_table(
+        value,
+        _COUNTEREXAMPLE_KEYS,
+        ("id", "area", "summary", "effect", "evidence"),
+        where,
+    )
+    identifier, area = _load_identifier_and_area(table, where)
     return model.Counterexample(
-        id=_text(table["id"], _dotted(where, "id")),
-        area=_member(model.ContractArea, table["area"], _dotted(where, "area")),
+        id=identifier,
+        area=area,
         summary=_text(table["summary"], _dotted(where, "summary")),
         effect=_member(model.Effect, table["effect"], _dotted(where, "effect")),
         evidence=_strings(table["evidence"], _dotted(where, "evidence")),
@@ -198,9 +214,12 @@ def _load_expected(value: object, where: Where) -> _ExpectedOutcome:
     -------
     _ExpectedOutcome
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _EXPECTED_KEYS, where)
-    _all_required(table, ("stdout", "stdout_prefix", "exit_status"), where)
+    table = _shaped_table(
+        value,
+        _EXPECTED_KEYS,
+        ("stdout", "stdout_prefix", "exit_status"),
+        where,
+    )
     prefix = table["stdout_prefix"]
     if not isinstance(prefix, bool):
         _fail(_dotted(where, "stdout_prefix"), "expected a boolean")
@@ -256,11 +275,15 @@ def _load_probe(value: object, where: Where) -> model.Probe:
     -------
     model.Probe
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _PROBE_KEYS, where)
-    _all_required(table, ("id", "role", "script", "args", "stdin", "expected"), where)
+    table = _shaped_table(
+        value,
+        _PROBE_KEYS,
+        ("id", "role", "script", "args", "stdin", "expected"),
+        where,
+    )
     expected = _load_expected(
-        _required(table, "expected", where), _dotted(where, "expected")
+        _required(table, "expected", where),
+        _dotted(where, "expected"),
     )
     platform, skip_reason = _load_platform(table, where)
     return model.Probe(
@@ -302,27 +325,21 @@ def load_register(
     Returns
     -------
     model.Register
-
-    Raises
-    ------
-    EvidenceFormatError
-        If the schema version is wrong, TOML is invalid, a key is unknown, or
-        a value has the wrong type.
     """
-    try:
-        document = tomllib.loads(document_text)
-    except tomllib.TOMLDecodeError as error:
-        message = f"invalid TOML: {error}"
-        raise EvidenceFormatError(message, path=relative, key="") from error
+    document = _parse_document(document_text, relative)
     where: Where = (relative, "")
-    table = _table(document, where)
-    _no_unknown_keys(table, _TOP_KEYS, where)
-    _all_required(
-        table, ("schema", "verdicts", "decisions", "counterexamples", "probes"), where
+    table = _shaped_table(
+        document,
+        _TOP_KEYS,
+        ("schema", "verdicts", "decisions", "counterexamples", "probes"),
+        where,
     )
     schema = _integer(table["schema"], _dotted(where, "schema"))
     if schema != SCHEMA_VERSION:
-        _fail(_dotted(where, "schema"), f"expected {SCHEMA_VERSION}, got {schema!r}")
+        _fail(
+            _dotted(where, "schema"),
+            f"expected {SCHEMA_VERSION}, got {schema!r}",
+        )
     return model.Register(
         verdicts=tuple(
             _load_verdict(item, _dotted(where, "verdicts"))

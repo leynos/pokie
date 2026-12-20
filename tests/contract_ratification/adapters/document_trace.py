@@ -20,6 +20,7 @@ if typ.TYPE_CHECKING:  # pragma: no cover - type-checking imports only.
 _HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
 _FOOTNOTE = re.compile(r"^\[\^([^\]]+)\]:")
 _TASK = re.compile(r"^\s*[-*]\s+\[[ xX]\]\s+([0-9]+(?:\.[0-9]+)*)\.")
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 _NON_SLUG = re.compile(r"[^\w\s-]", re.UNICODE)
 
 
@@ -45,6 +46,55 @@ def heading_slug(text: str) -> str:
     return _NON_SLUG.sub("", lowered).replace(" ", "-")
 
 
+def _closes_fence(line: str, marker: str, fence: str, fence_length: int) -> bool:
+    """Return whether one delimiter line closes the active fence.
+
+    Returns
+    -------
+    bool
+    """
+    if marker[0] != fence:
+        return False
+    if len(marker) < fence_length:
+        return False
+    return line.strip() == marker
+
+
+def _update_fence(line: str, fence: str, fence_length: int) -> tuple[str, int, bool]:
+    """Return the fence state after one line and whether to skip it.
+
+    Returns
+    -------
+    tuple[str, int, bool]
+        The delimiter character, its run length, and whether the line is
+        inside or opens or closes a fence.
+    """
+    delimiter = _FENCE.match(line)
+    if delimiter is None:
+        return fence, fence_length, bool(fence)
+    marker = delimiter.group(1)
+    if not fence:
+        return marker[0], len(marker), True
+    if _closes_fence(line, marker, fence, fence_length):
+        return "", 0, True
+    return fence, fence_length, True
+
+
+def _allocate_anchor(found: set[str], base: str) -> str:
+    """Return the first unused GitHub-style slug for a heading.
+
+    Returns
+    -------
+    str
+    """
+    slug = base
+    suffix = 1
+    while slug in found:
+        slug = f"{base}-{suffix}"
+        suffix += 1
+    return slug
+
+
 def anchors(markdown: str) -> frozenset[str]:
     """Return every heading slug and footnote anchor in one Markdown document.
 
@@ -59,10 +109,15 @@ def anchors(markdown: str) -> frozenset[str]:
         Heading slugs and ``fn-<label>`` footnote anchors.
     """
     found: set[str] = set()
+    fence = ""
+    fence_length = 0
     for line in markdown.splitlines():
+        fence, fence_length, skip = _update_fence(line, fence, fence_length)
+        if skip:
+            continue
         heading = _HEADING.match(line)
         if heading is not None:
-            found.add(heading_slug(heading.group(1)))
+            found.add(_allocate_anchor(found, heading_slug(heading.group(1))))
             continue
         footnote = _FOOTNOTE.match(line)
         if footnote is not None:
@@ -264,6 +319,17 @@ def read_documents(
     }
 
 
+def _mentions_decision(text: str, decision_id: str) -> bool:
+    """Return whether ``text`` mentions ``decision_id`` as a whole identifier.
+
+    Returns
+    -------
+    bool
+    """
+    pattern = rf"(?<![\w-]){re.escape(decision_id)}(?![\w-])"
+    return re.search(pattern, text) is not None
+
+
 def missing_decision_mentions(
     register: model.Register, documents: cabc.Mapping[str, str]
 ) -> tuple[str, ...]:
@@ -286,7 +352,7 @@ def missing_decision_mentions(
         decision.id
         for decision in register.decisions
         if not any(
-            decision.id in documents.get(document, "")
+            _mentions_decision(documents.get(document, ""), decision.id)
             for document in decision.documents
         )
     )

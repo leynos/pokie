@@ -45,7 +45,6 @@ CONSTRUCTS = [
 ]
 CONSTRUCT_IDS = [row.name for row in CONSTRUCTS]
 
-
 NEXT = control_model.Jump(control_model.JumpKind.NEXT)
 EXIT = control_model.Jump(control_model.JumpKind.EXIT)
 
@@ -123,6 +122,8 @@ _DEPTH_THREE = [
 @hyp.example(shape=control_model.For(NEXT), records=(1,))
 @hyp.example(shape=control_model.While(NEXT), records=(1,))
 @hyp.example(shape=control_model.TryFinally(NEXT), records=(1,))
+@hyp.example(shape=control_model.TryFinally(control_model.Pass(), NEXT), records=(1, 2))
+@hyp.example(shape=control_model.TryFinally(control_model.Pass(), EXIT), records=(1, 2))
 @hyp.example(shape=control_model.TryExceptException(NEXT), records=(1,))
 @hyp.example(shape=control_model.TryExceptException(NEXT, raises=True), records=(1,))
 @hyp.example(shape=control_model.With(NEXT), records=(1,))
@@ -148,7 +149,6 @@ def _failing_shape(adapter: ports.UnwindSemantics) -> control_model.Shape:
     Returns
     -------
     control_model.Shape
-        The shrunk falsifying shape.
     """
     seen: list[control_model.Shape] = []
 
