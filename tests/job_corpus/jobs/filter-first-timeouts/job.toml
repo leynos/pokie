@@ -1,0 +1,39 @@
+schema = 1
+id = "filter-first-timeouts"
+title = "Print the first two timeout records and the records read"
+category = "filtering"
+goals = ["G1"]
+decisions = ["Q1", "Q5"]
+contracts = ["DES-4.2", "DES-4.3"]
+evidence_status = "Assumption"
+provenance = ["Pement, head emulation awk 'NR>1{exit};1'"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "exact"
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop with break and a counter."
+
+[[cases]]
+id = "stops-after-two"
+tags = ["early-exit"]
+operands = ["requests.log"]
+inputs = [{ name = "requests.log", text = "a\ntimeout 1\nb\ntimeout 2\ntimeout 3\n" }]
+expected = { stdout = "timeout 1\ntimeout 2\nread 4\n", exit_status = 0, failure = "none" }
+earliest_task = "2.2.1"
+
+[[cases]]
+id = "crlf-timeouts"
+tags = ["early-exit"]
+operands = ["requests.log"]
+inputs = [{ name = "requests.log", hex = "610d0a74696d656f757420310d0a620d0a74696d656f757420320d0a74696d656f757420330d0a" }]
+expected = { stdout = "timeout 1\ntimeout 2\nread 4\n", exit_status = 0, failure = "none" }
+earliest_task = "2.2.1"

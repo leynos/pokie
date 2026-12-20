@@ -1,0 +1,45 @@
+schema = 1
+id = "filter-server-errors"
+title = "Print the paths of server-error access log records"
+category = "filtering"
+goals = ["G1"]
+decisions = ["Q1", "Q4", "Q6"]
+contracts = ["DES-3.2", "DC-3"]
+evidence_status = "Assumption"
+provenance = ["Pement, awk '$NF > 4' pattern", "Apache Common Log Format"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "exact"
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop that splits each record and passes the status field to int()."
+
+[[cases]]
+id = "access-log"
+tags = ["malformed-record", "unterminated-final-line"]
+operands = ["access.log"]
+inputs = [{ name = "access.log", text = "127.0.0.1 - frank [10/Oct/2000:13:55:36 -0700] \"GET /index.html HTTP/1.0\" 200 2326\n127.0.0.1 - frank [10/Oct/2000:13:55:37 -0700] \"POST /upload HTTP/1.0\" 503 512\n127.0.0.1 - frank [10/Oct/2000:13:55:38 -0700] \"GET /health HTTP/1.0\" 500 0\ntruncated record\n127.0.0.1 - frank [10/Oct/2000:13:55:39 -0700] \"GET /missing HTTP/1.0\" abc 0\n127.0.0.1 - frank [10/Oct/2000:13:55:40 -0700] \"GET /report HTTP/1.0\" 502 128" }]
+expected = { stdout = "/upload\n/health\n/report\n", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
+
+[[observations]]
+id = "OBS-03"
+kind = "ambiguity"
+contracts = ["DES-3.2"]
+questions = ["Q6"]
+summary = "`$9.isascii()` is lexically ambiguous because `9.` lexes as a float literal, so parentheses are needed."
+
+[[observations]]
+id = "OBS-04"
+kind = "ergonomic-smell"
+contracts = ["DC-3"]
+questions = ["Q4", "Q6"]
+summary = "Adapters work only in pattern position, so an expression predicate rebuilds `digits` by hand (`isascii() and isdigit()`; `\"²\".isdigit()` is true)."

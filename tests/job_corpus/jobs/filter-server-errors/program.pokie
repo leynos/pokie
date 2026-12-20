@@ -1,0 +1,3 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+when NF >= 9 and ($9).isascii() and ($9).isdigit() and int($9) >= 500:
+    print($7)

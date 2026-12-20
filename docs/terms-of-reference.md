@@ -127,7 +127,7 @@ criteria below make them falsifiable without prescribing architecture.
 
 | Dimension          | Proposed evidence                                               | Pass or decision criterion                                                                                                          |
 | ------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| User-facing, G1    | Filtering and aggregation corpus                                | Specified outputs, ordering, and empty-input outcomes match for every corpus program                                                |
+| User-facing, G1    | [Filtering and aggregation corpus](job-corpus.md)               | Specified outputs, ordering, and empty-input outcomes match for every corpus program                                                |
 | User-facing, G2/G3 | Valid, malformed, and optional-capture examples                 | Exactly the intended case runs; invalid conversions fall through; unexpected extension failures remain visible                      |
 | User-facing, G4    | Imports from standard library and selected third-party packages | Programs run in the documented environment and preserve expected values and exceptions                                              |
 | User-facing, G5    | Syntax and runtime diagnostic corpus                            | Diagnostics locate original pokie source and identify the failing input where applicable                                            |
@@ -177,8 +177,8 @@ Compiler and execution technology choices belong in `docs/pokie-design.md`.
 
 ## 9. Open questions
 
-Owners are unassigned unless stated. Roadmap task 1.1.1 assigns decision owners
-and establishes which evidence blocks each implementation slice.
+Decision owners, evidence tasks, deadlines, downstream gates, and corpus
+evidence are recorded in the [decision register](decision-register.md).
 
 | ID  | Question and downstream gate                                                         | Resolution criterion                                              | Suggested path                                                          |
 | --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |

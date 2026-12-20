@@ -1,0 +1,9 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+when /^#/:
+    next
+
+when /ERROR/:
+    print("error:", $0)
+
+when NF > 2:
+    print("long:", NR)

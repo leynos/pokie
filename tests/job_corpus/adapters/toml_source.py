@@ -13,33 +13,38 @@ if typ.TYPE_CHECKING:
     import collections.abc as cabc
     import pathlib
 
-_BARE_KEY = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
-_SPACE = " \t\r\n"
 _CONTENT_QUOTES = 2  # TOML lets 1-2 quotes before the delimiter be content.
 _MESSAGE = "carriage returns need the 'hex' encoding"
+_MARKER = "__pokie_carriage_return_probe__"
 
 
 def reject_multiline_text_carriage_returns(
     document_text: str, relative: pathlib.PurePosixPath
 ) -> None:
-    r'''Refuse a ``text`` input whose multiline string holds a carriage return.
+    r'''Refuse encoded content whose multiline string holds a carriage return.
 
     Scanning the raw source is the point: parsing is what normalizes the
-    carriage return away. ``text`` occurs only under ``cases.inputs``.
+    carriage return away. ``text`` occurs under ``cases.inputs`` and ``stdout``
+    under divergence tables.
 
     Raises
     ------
     EvidenceFormatError
-        If a multiline string assigned to ``text`` contains a carriage return.
+        If a multiline string assigned to ``text`` or divergence ``stdout``
+        contains a carriage return.
 
     Examples
     --------
     ``'inputs = [{ text = """a\r\nb""" }]'`` raises, naming
-    ``cases.inputs.text``; a single-line ``text`` never reaches this scan.
+    ``cases.inputs.text``; a divergence ``stdout`` raises, naming
+    ``alternatives.divergences.stdout``.
     '''
     for start, end in _multiline_spans(document_text):
-        if "\r" in document_text[start:end] and _names_text(document_text, start):
-            raise EvidenceFormatError(_MESSAGE, path=relative, key="cases.inputs.text")
+        if "\r" not in document_text[start:end]:
+            continue
+        key = _names_content_key(document_text, start, end)
+        if key is not None:
+            raise EvidenceFormatError(_MESSAGE, path=relative, key=key)
 
 
 def _multiline_spans(document_text: str) -> cabc.Iterator[tuple[int, int]]:
@@ -103,35 +108,99 @@ def _closing_end(document_text: str, start: int) -> int:
     """
     quote = document_text[start]
     end = start + 3
-    for _ in range(_CONTENT_QUOTES):
-        if document_text.startswith(quote, end):
-            end += 1
-    return end
+    extra = document_text[end : end + _CONTENT_QUOTES]
+    return end + len(extra) - len(extra.lstrip(quote))
 
 
-def _names_text(document_text: str, start: int) -> bool:
-    """Return whether the literal at ``start`` is assigned to the key ``text``.
-
-    A quoted basic-string key decodes escapes, so an escaped ``t`` names it too.
+def _unused_marker(document_text: str) -> str:
+    """Return a probe marker absent from ``document_text``.
 
     Returns
     -------
-    bool
-        Whether the key before ``=`` names ``text``.
+    str
+        A TOML-safe marker that identifies the replaced literal uniquely.
     """
-    before = document_text[:start].rstrip(_SPACE)
-    if not before.endswith("="):
-        return False
-    key = before[:-1].rstrip(_SPACE)
-    if key.endswith(('"', "'")):
-        key = key[key.rfind(key[-1], 0, len(key) - 1) :]
-    else:
-        key = key[len(key.rstrip(_BARE_KEY)) :]
+    marker = _MARKER
+    while marker in document_text:
+        marker += "_"
+    return marker
+
+
+def _marker_paths(document: object, marker: str) -> tuple[tuple[str, ...], ...]:
+    """Return every dictionary-key path whose string value equals ``marker``.
+
+    Returns
+    -------
+    tuple[tuple[str, ...], ...]
+        The key paths, without list indices, in traversal order.
+    """
+    paths: list[tuple[str, ...]] = []
+    stack: list[tuple[object, tuple[str, ...]]] = [(document, ())]
+    while stack:
+        value, path = stack.pop()
+        match value:
+            case str():
+                if value == marker:
+                    paths.append(path)
+            case dict():
+                stack.extend((item, (*path, str(key))) for key, item in value.items())
+            case list():
+                stack.extend((item, path) for item in value)
+    return tuple(paths)
+
+
+def _schema_key(path: tuple[str, ...]) -> str | None:
+    """Return the encoded-content schema key for a parsed value's path.
+
+    Returns
+    -------
+    str | None
+        ``cases.inputs.text``, ``alternatives.divergences.stdout``, or ``None``.
+    """
+    if not path:
+        return None
+    if path[-1] == "text":
+        return "cases.inputs.text"
+    if path[-1] == "stdout" and "expected" not in path[:-1]:
+        return "alternatives.divergences.stdout"
+    return None
+
+
+def _probe_marker_paths(
+    document_text: str, start: int, end: int, marker: str
+) -> tuple[tuple[str, ...], ...]:
+    """Return the paths of a probe whose literal at ``start`` is the marker.
+
+    Returns
+    -------
+    tuple[tuple[str, ...], ...]
+        The matching paths, or an empty tuple when the probe does not parse.
+    """
+    probe = f'{document_text[:start]}"{marker}"{document_text[end:]}'
     try:
-        document = tomllib.loads(f"{key} = 0")
+        document = tomllib.loads(probe)
     except tomllib.TOMLDecodeError:
-        return False
-    name = ""
-    while isinstance(document, dict) and len(document) == 1:
-        ((name, document),) = document.items()
-    return name == "text"
+        return ()
+    return _marker_paths(document, marker)
+
+
+def _names_content_key(document_text: str, start: int, end: int) -> str | None:
+    """Return the encoded-content schema key the literal at ``start`` names.
+
+    Parsing a probe document with the literal replaced by a marker resolves
+    its TOML path without mistaking strings or comments for schema keys.
+
+    Returns
+    -------
+    str | None
+        ``cases.inputs.text``, ``alternatives.divergences.stdout``, or ``None``.
+    """
+    marker = _unused_marker(document_text)
+    while True:
+        paths = _probe_marker_paths(document_text, start, end, marker)
+        if len(paths) == 1:
+            return _schema_key(paths[0])
+        if not paths:
+            return None
+        # Another decoded string spells the marker via escapes, so widen it.
+        marker += "_"

@@ -83,6 +83,8 @@ ______________________________________________________________________
 - [Context](docs/context.md) – shared language and evidence distinctions.
 - [Technical design](docs/pokie-design.md) – proposed semantics and
   architecture.
+- [Representative job corpus](docs/job-corpus.md) – proposed jobs, Phase 1
+  findings, and expected outcomes.
 - [Users' guide](docs/users-guide.md) – current usage and validation commands.
 - [Developers' guide](docs/developers-guide.md) – contributor workflow.
 - [Roadmap](docs/roadmap.md) – GIST delivery steps and evidence gates.
@@ -99,5 +101,7 @@ ______________________________________________________________________
 
 Contributions are welcome. Start with the design's open questions and
 [AGENTS.md](AGENTS.md), then follow the
-[developers' guide](docs/developers-guide.md). Examples, counterexamples, and
-real text-processing jobs help settle the language before implementation.
+[developers' guide](docs/developers-guide.md). The
+[representative job corpus](docs/job-corpus.md) shows the jobs the language is
+being designed to support; examples, counterexamples, and real text-processing
+jobs help settle the language before implementation.

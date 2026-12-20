@@ -155,13 +155,38 @@
     "key": "cases.expected.exit_status"
   },
   {
-    "old": "exit_status = 0",
-    "new": "exit_status = true",
+    "old": "stdout = \"ERROR a\\n\", exit_status = 0",
+    "new": "stdout = \"ERROR a\\n\", exit_status = true",
     "key": "cases.expected.exit_status"
   },
   {
     "old": "schema = 1",
     "new": "schema = [",
     "key": ""
+  },
+  {
+    "old": "reason = \"POSIX leaves array order unspecified.\", stdout = \"a\\n\", exit_status = 0",
+    "new": "reason = \"POSIX leaves array order unspecified.\", exit_status = 0",
+    "key": "alternatives.divergences"
+  },
+  {
+    "old": "stdout = \"a\\n\", exit_status",
+    "new": "stdout = 7, exit_status",
+    "key": "alternatives.divergences.stdout"
+  },
+  {
+    "old": "stdout = \"a\\n\", exit_status",
+    "new": "stdout = \"a\\n\", hex = \"61\", exit_status",
+    "key": "alternatives.divergences"
+  },
+  {
+    "old": ", exit_status = 0 }]",
+    "new": " }]",
+    "key": "alternatives.divergences.exit_status"
+  },
+  {
+    "old": "exit_status = 0 }]",
+    "new": "exit_status = true }]",
+    "key": "alternatives.divergences.exit_status"
   }
 ]

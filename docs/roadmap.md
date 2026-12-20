@@ -29,7 +29,7 @@ This step asks whether the proposed scope covers actual text-processing jobs.
 Its evidence determines the corpus and which open decisions block later slices.
 See terms-of-reference.md §§4–9 and pokie-design.md §§1–2.
 
-- [ ] 1.1.1. Establish the representative job corpus and decision register.
+- [x] 1.1.1. Establish the representative job corpus and decision register.
   - See terms-of-reference.md §§5–9 and pokie-design.md §1.
   - Success: filtering, capture validation, and aggregation jobs have inputs,
     expected outcomes, alternatives, and assigned decision owners for Q1–Q8.

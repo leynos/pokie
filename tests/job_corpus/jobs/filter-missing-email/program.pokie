@@ -1,0 +1,6 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+start:
+    FS = ","
+
+when $3 == "":
+    print($1)

@@ -1,0 +1,47 @@
+schema = 1
+id = "filter-missing-email"
+title = "Print roster identifiers whose email field is empty"
+category = "filtering"
+goals = ["G1"]
+decisions = ["Q1", "Q3"]
+contracts = ["DES-4.1"]
+evidence_status = "Assumption"
+provenance = ["synthetic"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+args = ["-F", ","]
+comparison = "exact"
+
+[[alternatives]]
+kind = "status-quo"
+description = "Python's csv module, which parses the quoted comma and would print 3."
+
+[[cases]]
+id = "team-roster"
+tags = ["empty-field", "out-of-range-field"]
+operands = ["team.csv"]
+inputs = [{ name = "team.csv", text = "1,Ada,ada@example.com\n2,Lin,\n3,\"Smith, J\",\n4,,\n5\n" }]
+expected = { stdout = "2\n4\n5\n", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
+
+[[cases]]
+id = "crlf-roster"
+tags = ["empty-field", "out-of-range-field"]
+operands = ["team.csv"]
+inputs = [{ name = "team.csv", hex = "312c4164612c616461406578616d706c652e636f6d0d0a322c4c696e2c0d0a332c22536d6974682c204a222c0d0a342c2c0d0a350d0a" }]
+expected = { stdout = "2\n4\n5\n", exit_status = 0, failure = "none" }
+earliest_task = "2.1.3"
+
+[[observations]]
+id = "OBS-07"
+kind = "ergonomic-smell"
+contracts = ["DES-4.1"]
+questions = ["Q3"]
+summary = "A literal separator silently misreads quoted CSV fields; users needing CSV must own structured input."
