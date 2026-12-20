@@ -83,8 +83,8 @@ def _marked_block(markdown: str, relative: pathlib.PurePosixPath) -> tuple[str, 
     return tuple(lines[start + 1 : end])
 
 
-def _split_cells(line: str) -> tuple[str, ...]:
-    """Split one Markdown table row into trimmed cells.
+def split_table_cells(line: str) -> tuple[str, ...]:
+    r"""Split one Markdown table row into trimmed cells.
 
     Parameters
     ----------
@@ -95,6 +95,13 @@ def _split_cells(line: str) -> tuple[str, ...]:
     -------
     tuple[str, ...]
         The cell texts without surrounding pipes or padding.
+
+    Examples
+    --------
+    A pipe escaped by a backslash stays inside its cell::
+
+        cells = split_table_cells(r"| a | b\|c |")
+        assert cells == ("a", r"b\|c")
     """
     body = line.strip().removeprefix("|")
     if body.endswith("|") and not body.endswith(r"\|"):
@@ -120,10 +127,10 @@ def _table_rows(
         Data rows in document order.
     """
     rows = [
-        _split_cells(line)
+        split_table_cells(line)
         for line in lines
         if line.strip().startswith("|")
-        and not all(_SEPARATOR.match(cell) for cell in _split_cells(line))
+        and not all(_SEPARATOR.match(cell) for cell in split_table_cells(line))
     ]
     if not rows or rows[0] != _HEADER:
         _fail(relative, "header", "unexpected register table header")

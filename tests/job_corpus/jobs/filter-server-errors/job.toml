@@ -35,7 +35,7 @@ id = "OBS-03"
 kind = "ambiguity"
 contracts = ["DES-3.2"]
 questions = ["Q6"]
-summary = "`$9.isascii()` is lexically ambiguous because `9.` lexes as a float literal, so parentheses are needed."
+summary = "`$9.isascii()` is lexically ambiguous because `9.` can lex as a float literal; the fixture uses `($9).isascii()` pending LEX-1."
 
 [[observations]]
 id = "OBS-04"

@@ -1,12 +1,12 @@
 # pokie design contracts
 
-Status: proposed v0.1. Updated: 2026-10-10. Audience: implementers and design
-reviewers.
+Status: ratified v0.2 (2026-12-11). Updated: 2026-12-20. Audience: implementers
+and design reviewers.
 
 These structured artefacts precede the prose design in `docs/pokie-design.md`.
-They are the canonical proposed interface shapes; implementation must either
-conform or update the design and relevant ADR. They are specifications, not
-executable package APIs.
+They are the canonical interface shapes for the ratified first-release
+contract; implementation must either conform or update the design and relevant
+ADR. They are specifications, not executable package APIs.
 
 ## 1. Representative language contract
 
@@ -56,9 +56,12 @@ Pattern = Bind(name) | Wildcard | Literal(value) | Sequence(items, star?)
 Control = NextRecord(span) | ExitProgram(span)
 ```
 
-Each pattern node also carries a span. `Control` nodes can occur inside rule
-suites and nested loops, but not nested function or class definitions. Ordinary
-Python nodes remain opaque except where lexical substitutions, binding
+Each pattern node also carries a span. `Control` nodes can occur only as a
+whole simple statement in a rule action, including nested loops within it, and
+never in nested function or class definitions, the preamble, `start:`, or
+`end:` (CONTROL-4; see
+[ADR 0002](adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md)).
+Ordinary Python nodes remain opaque except where lexical substitutions, binding
 analysis, or control-transfer validation require inspection. Canonical capture
 view selection is recursive: unwrap `As` patterns; for an `Alternative`, derive
 each branch's view recursively and require all branches to agree; a mapping
@@ -117,7 +120,7 @@ User registration syntax and discovery remain open; an implementation spike
 must select a pre-compilation mechanism before custom adapters ship. The chat's
 `@pattern` example is a candidate, not an implemented decorator.
 
-## 4. Proposed CLI contract
+## 4. Ratified CLI contract
 
 ```text
 pokie [--encoding NAME] [-F SEPARATOR] PROGRAM [INPUT ...]
@@ -126,27 +129,50 @@ pokie --help
 pokie --version
 ```
 
-Exactly one program source is required. If no input operands are present, the
-program reads standard input; `-` selects it explicitly, at most once. Other
-operands name files read sequentially. Program files use UTF-8; input defaults
-to UTF-8 with strict decoding. Standard output contains only user output.
-Diagnostics use standard error and identify source spans or input filename or
-record number.
+Exactly one program source is required. If no input operands are present and
+the program reads input, the program reads standard input; `-` selects it
+explicitly, at most once. Other operands name files read sequentially. Operands
+supplied to a program with no rules and no `end:` are a usage error (INPUT-6).
+Program files use UTF-8; input defaults to UTF-8 with strict incremental
+decoding. Standard output contains only user output. Diagnostics use standard
+error and identify source spans or input filename or record number.
 
-| Outcome                                                         | Process status | `end:` behaviour                     |
-| --------------------------------------------------------------- | -------------- | ------------------------------------ |
-| EOF or pokie `exit`                                             | 0              | Run once if initialization succeeded |
-| Usage, parsing, regex compilation, or static validation failure | 2              | Do not run                           |
-| Initialization, input, guard, adapter, or action failure        | 1              | Do not run                           |
-| Failure in `end:`                                               | 1              | Do not retry                         |
-| Broken output pipe                                              | 1              | Stop without a secondary traceback   |
+`-F` is a usage argument; it processes `\t` and `\\`. An empty separator, or a
+separator longer than one character that contains a regex metacharacter, is a
+usage error with status 2 and a hint that separators are literal (INPUT-7). It
+establishes the initial `FS`; the preamble or `start:` may override it before
+input opens.
 
-Table 2: Proposed command-line outcomes.
+| Outcome                                                                                                                                           | Process status                                                             | `end:` behaviour                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| EOF or pokie `exit`                                                                                                                               | 0                                                                          | Run once if initialization succeeded                                                 |
+| Usage, `-F` usage error, operands to an inputless program, parsing, regex compilation, lowering, Python compilation, or static validation failure | 2                                                                          | Do not run                                                                           |
+| Missing or unreadable input operand when reached                                                                                                  | 1                                                                          | Do not run                                                                           |
+| Initialization (including invalid `FS`), input, guard, adapter, action, or suppression failure                                                    | 1                                                                          | Do not run                                                                           |
+| Failure in `end:`                                                                                                                                 | 1                                                                          | Do not retry                                                                         |
+| `SystemExit(n)` (`sys.exit(n)`)                                                                                                                   | `n`                                                                        | Not run before `end:`; inside `end:`, stop after any output and report `n` (FINAL-4) |
+| `KeyboardInterrupt` or uncaught signal                                                                                                            | Host semantics (POSIX `SIGINT` shell status 130)                           | Not run before `end:`; inside `end:`, stop after any output (FINAL-4)                |
+| Broken output pipe                                                                                                                                | POSIX `SIGPIPE` termination; exact shell status decided by 2.2.2 and 2.2.3 | Stop silently; `end:` does not finish                                                |
 
-Pokie `exit` initially has no status argument. `SystemExit`, interruption, and
-process termination retain host Python/process semantics and do not promise
-`end:` execution. This distinction avoids treating `end:` as a general cleanup
-facility. Python context managers provide resource cleanup.
+Table 2: Ratified command-line outcomes.
+
+Pokie `exit` initially has no status argument; `exit STATUS` is a deferred
+candidate in design §11. `SystemExit` and `KeyboardInterrupt` retain host
+Python/process semantics and do not promise `end:` execution (FINAL-4):
+`sys.exit(n)` from a rule ends with status `n` without `end:`, and as the last
+statement of `end:` reports a status after the summary. This distinction avoids
+treating `end:` as a general cleanup facility; Python context managers provide
+user-owned resource cleanup, driver-owned operands close under INPUT-9, and no
+hook spans the lifecycle (FINAL-5).
+
+A failure diagnostic is written after flushing standard output and names the
+pokie span and section, the operand and line for record-phase failures, `NR`,
+and that `end:` was not run (FINAL-2). Broken output pipes use the default POSIX
+`SIGPIPE` disposition: the process ends silently without a secondary traceback
+and without finishing `end:` (FINAL-6). Control-signal suppression is detected
+at runtime by the pending-signal flag and becomes an action failure
+(CONTROL-3). Input failure after earlier output keeps the earlier output;
+records before a decode error are delivered first (INPUT-3; INPUT-4).
 
 ## 5. Compiler pipeline
 
@@ -172,7 +198,64 @@ The record reader delivers values to compiled code; input text never becomes
 source. The registry participates in both static pattern resolution and runtime
 attempts. The compiler does not create a Python frame for each rule.
 
-## 6. Representative job corpus
+## 6. Ratified semantic decisions
+
+The table below is the rendered decision index for the
+[contract register](../tests/contract_ratification/register.toml). It is kept
+synchronized with the register by `test_contract_index_matches_register`; the
+[decision register](decision-register.md) records the ownership and evidence
+tasks, and
+[ADR 0002](adrs/adr-0002-preserve-one-program-scope-and-ordered-lifecycle.md)
+and [ADR 0005](adrs/adr-0005-give-the-record-reader-sole-ownership-of-input.md)
+record the accepted scope, lifecycle, and input-ownership decisions.
+
+<!-- ratified-contracts:start -->
+
+| Decision    | Area               | Disposition | Owner verdict | Decided on |
+| ----------- | ------------------ | ----------- | ------------- | ---------- |
+| `SCOPE-1`   | scope              | amended     | accepted      | 2026-12-11 |
+| `SCOPE-2`   | scope              | amended     | accepted      | 2026-12-11 |
+| `SCOPE-3`   | scope              | ratified    | accepted      | 2026-12-11 |
+| `SCOPE-4`   | scope              | amended     | accepted      | 2026-12-11 |
+| `SCOPE-5`   | scope              | amended     | accepted      | 2026-12-11 |
+| `SCOPE-6`   | scope              | ratified    | accepted      | 2026-12-11 |
+| `SCOPE-7`   | scope              | amended     | accepted      | 2026-12-11 |
+| `INPUT-1`   | input-ownership    | ratified    | accepted      | 2026-12-11 |
+| `INPUT-2`   | input-ownership    | amended     | accepted      | 2026-12-11 |
+| `INPUT-3`   | input-ownership    | amended     | accepted      | 2026-12-11 |
+| `INPUT-4`   | input-ownership    | ratified    | accepted      | 2026-12-11 |
+| `INPUT-5`   | input-ownership    | amended     | accepted      | 2026-12-11 |
+| `INPUT-6`   | input-ownership    | amended     | accepted      | 2026-12-11 |
+| `INPUT-7`   | input-ownership    | amended     | accepted      | 2026-12-11 |
+| `INPUT-8`   | input-ownership    | ratified    | accepted      | 2026-12-11 |
+| `INPUT-9`   | input-ownership    | ratified    | accepted      | 2026-12-11 |
+| `INPUT-10`  | input-ownership    | amended     | accepted      | 2026-12-11 |
+| `CONTROL-1` | control-transfer   | amended     | accepted      | 2026-12-11 |
+| `CONTROL-2` | control-transfer   | ratified    | accepted      | 2026-12-11 |
+| `CONTROL-3` | control-transfer   | amended     | accepted      | 2026-12-11 |
+| `CONTROL-4` | control-transfer   | ratified    | accepted      | 2026-12-11 |
+| `CONTROL-5` | control-transfer   | ratified    | accepted      | 2026-12-11 |
+| `CONTROL-6` | control-transfer   | amended     | accepted      | 2026-12-11 |
+| `BIND-1`    | binding-visibility | ratified    | accepted      | 2026-12-11 |
+| `BIND-2`    | binding-visibility | ratified    | accepted      | 2026-12-11 |
+| `BIND-3`    | binding-visibility | ratified    | accepted      | 2026-12-11 |
+| `BIND-4`    | binding-visibility | amended     | accepted      | 2026-12-11 |
+| `BIND-5`    | binding-visibility | amended     | accepted      | 2026-12-11 |
+| `BIND-6`    | binding-visibility | ratified    | accepted      | 2026-12-11 |
+| `BIND-7`    | binding-visibility | ratified    | accepted      | 2026-12-11 |
+| `FINAL-1`   | finalization       | ratified    | accepted      | 2026-12-11 |
+| `FINAL-2`   | finalization       | amended     | accepted      | 2026-12-11 |
+| `FINAL-3`   | finalization       | ratified    | accepted      | 2026-12-11 |
+| `FINAL-4`   | finalization       | ratified    | accepted      | 2026-12-11 |
+| `FINAL-5`   | finalization       | ratified    | accepted      | 2026-12-11 |
+| `FINAL-6`   | finalization       | amended     | accepted      | 2026-12-11 |
+| `LEX-1`     | lexical            | deferred    | n/a           | -          |
+
+<!-- ratified-contracts:end -->
+
+Table 3: Ratified semantic decisions and owner verdicts.
+
+## 7. Representative job corpus
 
 The representative job corpus under `tests/job_corpus/jobs/` is the evidence
 contract for later roadmap tasks. Each job's `job.toml` uses schema version 1

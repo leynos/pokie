@@ -1,0 +1,20 @@
+# Proposed pokie program: not executable, no interpreter exists yet.
+start:
+    FS = ","
+    seen = 0
+    skipped = 0
+
+when NR > 1:
+    values = []
+    for text in ($2, $3, $4):
+        try:
+            values.append(float(text))
+        except ValueError:
+            skipped += 1
+            next
+        finally:
+            seen += 1
+    print($1, sum(values))
+
+end:
+    print(seen, skipped)

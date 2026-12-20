@@ -2,35 +2,16 @@
 
 A job file is evidence, so the loader is strict: an unknown key, a missing
 table, or an unrecognized enum member fails with the job file and TOML key
-rather than defaulting, as a corpus that ignored half a case would still pass.
-This module is the schema walk: it reads a document's tables in order and
-delegates each scalar to `job_corpus.adapters.toml_values`, which owns the
-``text``/``hex`` encodings, the ``where`` diagnostic pair, and `_fail`. Each
-``Raises`` section names only the failures the function raises itself.
+rather than defaulting. This schema walk reads tables in order and delegates
+scalars to `toml_values`, which owns ``text``/``hex``, ``where`` and `_fail`.
 """
 
 import pathlib
-import tomllib
 import typing as typ
 
 from job_corpus import model
+from job_corpus.adapters import toml_values
 from job_corpus.adapters.toml_source import reject_multiline_text_carriage_returns
-from job_corpus.adapters.toml_values import (
-    _all_required,
-    _contents,
-    _corpus_path,
-    _dotted,
-    _fail,
-    _integer,
-    _member,
-    _members,
-    _no_unknown_keys,
-    _required,
-    _strings,
-    _table,
-    _tables,
-    _text,
-)
 from job_corpus.ports import EvidenceFormatError
 
 if typ.TYPE_CHECKING:
@@ -83,12 +64,10 @@ def _load_input(value: object, where: Where) -> model.InputFile:
     -------
     model.InputFile
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _INPUT_KEYS, where)
-    _all_required(table, _REQUIRED_INPUT_KEYS, where)
+    table = toml_values._shaped_table(value, _INPUT_KEYS, _REQUIRED_INPUT_KEYS, where)
     return model.InputFile(
-        name=_text(table["name"], _dotted(where, "name")),
-        content=_contents(table, where),
+        name=toml_values._text(table["name"], toml_values._dotted(where, "name")),
+        content=toml_values._contents(table, where),
     )
 
 
@@ -99,13 +78,19 @@ def _load_expected(value: object, where: Where) -> model.ExpectedOutcome:
     -------
     model.ExpectedOutcome
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _EXPECTED_KEYS, where)
-    _all_required(table, _REQUIRED_EXPECTED_KEYS, where)
+    table = toml_values._shaped_table(
+        value, _EXPECTED_KEYS, _REQUIRED_EXPECTED_KEYS, where
+    )
     return model.ExpectedOutcome(
-        stdout=_text(table["stdout"], _dotted(where, "stdout")).encode("utf-8"),
-        exit_status=_integer(table["exit_status"], _dotted(where, "exit_status")),
-        failure=_member(model.Failure, table["failure"], _dotted(where, "failure")),
+        stdout=toml_values._text(
+            table["stdout"], toml_values._dotted(where, "stdout")
+        ).encode("utf-8"),
+        exit_status=toml_values._integer(
+            table["exit_status"], toml_values._dotted(where, "exit_status")
+        ),
+        failure=toml_values._member(
+            model.Failure, table["failure"], toml_values._dotted(where, "failure")
+        ),
     )
 
 
@@ -116,20 +101,46 @@ def _load_case(value: object, where: Where) -> model.JobCase:
     -------
     model.JobCase
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _CASE_KEYS, where)
-    _all_required(table, _REQUIRED_CASE_KEYS, where)
+    table = toml_values._shaped_table(value, _CASE_KEYS, _REQUIRED_CASE_KEYS, where)
     return model.JobCase(
-        case_id=_text(table["id"], _dotted(where, "id")),
-        tags=_members(model.CaseTag, table.get("tags", []), _dotted(where, "tags")),
-        operands=_strings(table["operands"], _dotted(where, "operands")),
-        inputs=tuple(
-            _load_input(item, _dotted(where, "inputs"))
-            for item in _tables(table["inputs"], _dotted(where, "inputs"))
+        case_id=toml_values._text(table["id"], toml_values._dotted(where, "id")),
+        tags=toml_values._members(
+            model.CaseTag, table.get("tags", []), toml_values._dotted(where, "tags")
         ),
-        expected=_load_expected(table["expected"], _dotted(where, "expected")),
-        earliest_task=_text(table["earliest_task"], _dotted(where, "earliest_task")),
+        operands=toml_values._strings(
+            table["operands"], toml_values._dotted(where, "operands")
+        ),
+        inputs=tuple(
+            _load_input(item, toml_values._dotted(where, "inputs"))
+            for item in toml_values._tables(
+                table["inputs"], toml_values._dotted(where, "inputs")
+            )
+        ),
+        expected=_load_expected(
+            table["expected"], toml_values._dotted(where, "expected")
+        ),
+        earliest_task=toml_values._text(
+            table["earliest_task"], toml_values._dotted(where, "earliest_task")
+        ),
     )
+
+
+def _load_path_and_args(
+    table: dict[str, object], where: Where
+) -> tuple[pathlib.PurePosixPath, tuple[str, ...]]:
+    """Load a corpus-relative path and optional arguments from one table.
+
+    Returns
+    -------
+    tuple[pathlib.PurePosixPath, tuple[str, ...]]
+    """
+    path = toml_values._corpus_path(
+        toml_values._text(table["path"], toml_values._dotted(where, "path")), where
+    )
+    args = toml_values._strings(
+        table.get("args", []), toml_values._dotted(where, "args")
+    )
+    return path, args
 
 
 def _load_program(value: object, where: Where) -> model.ProposedProgram:
@@ -140,13 +151,8 @@ def _load_program(value: object, where: Where) -> model.ProposedProgram:
     model.ProposedProgram
         Its corpus-relative path, resolved against ``where``'s file, and args.
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _PROGRAM_KEYS, where)
-    _all_required(table, ("path",), where)
-    return model.ProposedProgram(
-        path=_corpus_path(_text(table["path"], _dotted(where, "path")), where),
-        args=_strings(table.get("args", []), _dotted(where, "args")),
-    )
+    table = toml_values._shaped_table(value, _PROGRAM_KEYS, ("path",), where)
+    return model.ProposedProgram(*_load_path_and_args(table, where))
 
 
 def _load_divergence(value: object, where: Where) -> model.Divergence:
@@ -156,14 +162,16 @@ def _load_divergence(value: object, where: Where) -> model.Divergence:
     -------
     model.Divergence
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _DIVERGENCE_KEYS, where)
-    _all_required(table, ("case", "reason", "exit_status"), where)
+    table = toml_values._shaped_table(
+        value, _DIVERGENCE_KEYS, ("case", "reason", "exit_status"), where
+    )
     return model.Divergence(
-        case_id=_text(table["case"], _dotted(where, "case")),
-        reason=_text(table["reason"], _dotted(where, "reason")),
-        stdout=_contents(table, where, names=("stdout", "hex")),
-        exit_status=_integer(table["exit_status"], _dotted(where, "exit_status")),
+        case_id=toml_values._text(table["case"], toml_values._dotted(where, "case")),
+        reason=toml_values._text(table["reason"], toml_values._dotted(where, "reason")),
+        stdout=toml_values._contents(table, where, names=("stdout", "hex")),
+        exit_status=toml_values._integer(
+            table["exit_status"], toml_values._dotted(where, "exit_status")
+        ),
     )
 
 
@@ -172,27 +180,25 @@ def _load_script(
 ) -> model.ScriptImplementation:
     """Load an executable alternative from its already-read ``table``.
 
-    ``kind`` is the kind its ``kind`` key named; absent keys use defaults.
-
     Returns
     -------
     model.ScriptImplementation
     """
-    _no_unknown_keys(table, _SCRIPT_KEYS, where)
-    _all_required(table, _REQUIRED_SCRIPT_KEYS, where)
+    table = toml_values._shaped_table(table, _SCRIPT_KEYS, _REQUIRED_SCRIPT_KEYS, where)
+    path, args = _load_path_and_args(table, where)
     return model.ScriptImplementation(
         kind=kind,
-        path=_corpus_path(_text(table["path"], _dotted(where, "path")), where),
-        args=_strings(table.get("args", []), _dotted(where, "args")),
-        comparison=_member(
+        path=path,
+        args=args,
+        comparison=toml_values._member(
             model.Comparison,
             table.get("comparison", model.Comparison.EXACT.value),
-            _dotted(where, "comparison"),
+            toml_values._dotted(where, "comparison"),
         ),
         divergences=tuple(
-            _load_divergence(item, _dotted(where, "divergences"))
-            for item in _tables(
-                table.get("divergences", []), _dotted(where, "divergences")
+            _load_divergence(item, toml_values._dotted(where, "divergences"))
+            for item in toml_values._tables(
+                table.get("divergences", []), toml_values._dotted(where, "divergences")
             )
         ),
     )
@@ -209,12 +215,17 @@ def _load_described(
     -------
     model.DescribedAlternative
     """
-    _no_unknown_keys(table, _DESCRIBED_KEYS, where)
-    _all_required(table, _REQUIRED_DESCRIBED_KEYS, where)
+    table = toml_values._shaped_table(
+        table, _DESCRIBED_KEYS, _REQUIRED_DESCRIBED_KEYS, where
+    )
     return model.DescribedAlternative(
         kind=kind,
-        tool=_text(table.get("tool", ""), _dotted(where, "tool")),
-        description=_text(table["description"], _dotted(where, "description")),
+        tool=toml_values._text(
+            table.get("tool", ""), toml_values._dotted(where, "tool")
+        ),
+        description=toml_values._text(
+            table["description"], toml_values._dotted(where, "description")
+        ),
     )
 
 
@@ -226,8 +237,10 @@ def _load_alternative(value: object, where: Where) -> model.Alternative:
     model.Alternative
         A script for an executable language, else the described alternative.
     """
-    table = _table(value, where)
-    raw = _text(_required(table, "kind", where), _dotted(where, "kind"))
+    table = toml_values._table(value, where)
+    raw = toml_values._text(
+        toml_values._required(table, "kind", where), toml_values._dotted(where, "kind")
+    )
     by_name = {member.value: member for member in model.ScriptKind}
     described = {member.value: member for member in model.DescribedKind}
     if raw in by_name:
@@ -235,7 +248,9 @@ def _load_alternative(value: object, where: Where) -> model.Alternative:
     if raw in described:
         return _load_described(table, described[raw], where)
     known = ", ".join(repr(name) for name in (*by_name, *described))
-    return _fail(_dotted(where, "kind"), f"expected one of {known}; got {raw!r}")
+    return toml_values._fail(
+        toml_values._dotted(where, "kind"), f"expected one of {known}; got {raw!r}"
+    )
 
 
 def _load_observation(value: object, where: Where) -> model.Observation:
@@ -246,17 +261,25 @@ def _load_observation(value: object, where: Where) -> model.Observation:
     model.Observation
         The tension, with absent ``contracts`` and ``questions`` empty.
     """
-    table = _table(value, where)
-    _no_unknown_keys(table, _OBSERVATION_KEYS, where)
-    _all_required(table, _REQUIRED_OBSERVATION_KEYS, where)
+    table = toml_values._shaped_table(
+        value, _OBSERVATION_KEYS, _REQUIRED_OBSERVATION_KEYS, where
+    )
     return model.Observation(
-        observation_id=_text(table["id"], _dotted(where, "id")),
-        kind=_member(model.ObservationKind, table["kind"], _dotted(where, "kind")),
-        contracts=_strings(table.get("contracts", []), _dotted(where, "contracts")),
-        questions=_members(
-            model.QuestionId, table.get("questions", []), _dotted(where, "questions")
+        observation_id=toml_values._text(table["id"], toml_values._dotted(where, "id")),
+        kind=toml_values._member(
+            model.ObservationKind, table["kind"], toml_values._dotted(where, "kind")
         ),
-        summary=_text(table["summary"], _dotted(where, "summary")),
+        contracts=toml_values._strings(
+            table.get("contracts", []), toml_values._dotted(where, "contracts")
+        ),
+        questions=toml_values._members(
+            model.QuestionId,
+            table.get("questions", []),
+            toml_values._dotted(where, "questions"),
+        ),
+        summary=toml_values._text(
+            table["summary"], toml_values._dotted(where, "summary")
+        ),
     )
 
 
@@ -269,15 +292,17 @@ def _load_identity(
     -------
     str
     """
-    schema_where = _dotted(where, "schema")
-    schema = _integer(_required(table, "schema", where), schema_where)
+    schema_where = toml_values._dotted(where, "schema")
+    schema = toml_values._integer(
+        toml_values._required(table, "schema", where), schema_where
+    )
     if schema != SCHEMA_VERSION:
-        _fail(schema_where, f"expected {SCHEMA_VERSION}, got {schema!r}")
-    _all_required(table, _REQUIRED_JOB_KEYS, where)
+        toml_values._fail(schema_where, f"expected {SCHEMA_VERSION}, got {schema!r}")
+    toml_values._all_required(table, _REQUIRED_JOB_KEYS, where)
     directory = relative.parent.name
-    document_id = _text(table["id"], (relative, "id"))
+    document_id = toml_values._text(table["id"], (relative, "id"))
     if document_id != directory:
-        _fail(
+        toml_values._fail(
             (relative, "id"),
             f"expected {directory!r} to match the directory name; got {document_id!r}",
         )
@@ -296,49 +321,43 @@ def load_job(document_text: str, relative: pathlib.PurePosixPath) -> model.Corpu
     Returns
     -------
     model.CorpusJob
-
-    Raises
-    ------
-    EvidenceFormatError
-        If a multiline ``text`` input has a carriage return, or TOML is invalid.
     """
     reject_multiline_text_carriage_returns(document_text, relative)
-    try:
-        document = tomllib.loads(document_text)
-    except tomllib.TOMLDecodeError as error:
-        message = f"invalid TOML: {error}"
-        raise EvidenceFormatError(message, path=relative, key="") from error
+    document = toml_values._parse_document(document_text, relative)
     where: Where = (relative, "")
-    table = _table(document, where)
-    _no_unknown_keys(table, _JOB_KEYS, where)
+    table = toml_values._shaped_table(document, _JOB_KEYS, (), where)
     document_id = _load_identity(table, relative, where)
     return model.CorpusJob(
         job_id=document_id,
-        title=_text(table["title"], (relative, "title")),
-        category=_member(model.JobCategory, table["category"], (relative, "category")),
-        goals=_strings(table["goals"], (relative, "goals")),
-        decisions=_members(
+        title=toml_values._text(table["title"], (relative, "title")),
+        category=toml_values._member(
+            model.JobCategory, table["category"], (relative, "category")
+        ),
+        goals=toml_values._strings(table["goals"], (relative, "goals")),
+        decisions=toml_values._members(
             model.QuestionId, table["decisions"], (relative, "decisions")
         ),
-        contracts=_strings(table["contracts"], (relative, "contracts")),
-        evidence_status=_member(
+        contracts=toml_values._strings(table["contracts"], (relative, "contracts")),
+        evidence_status=toml_values._member(
             model.EvidenceStatus,
             table["evidence_status"],
             (relative, "evidence_status"),
         ),
-        provenance=_strings(table["provenance"], (relative, "provenance")),
+        provenance=toml_values._strings(table["provenance"], (relative, "provenance")),
         program=_load_program(table["program"], (relative, "program")),
         alternatives=tuple(
             _load_alternative(item, (relative, "alternatives"))
-            for item in _tables(table["alternatives"], (relative, "alternatives"))
+            for item in toml_values._tables(
+                table["alternatives"], (relative, "alternatives")
+            )
         ),
         cases=tuple(
             _load_case(item, (relative, "cases"))
-            for item in _tables(table["cases"], (relative, "cases"))
+            for item in toml_values._tables(table["cases"], (relative, "cases"))
         ),
         observations=tuple(
             _load_observation(item, (relative, "observations"))
-            for item in _tables(
+            for item in toml_values._tables(
                 table.get("observations", []), (relative, "observations")
             )
         ),

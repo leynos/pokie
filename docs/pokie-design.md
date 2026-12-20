@@ -1,12 +1,12 @@
 # pokie technical design
 
-Status: proposed v0.1. Updated: 2026-10-10. Audience: implementers, reviewers,
-and contributors evaluating the language.
+Status: ratified v0.2 (2026-12-11). Updated: 2026-12-20. Audience:
+implementers, reviewers, and contributors evaluating the language.
 
 Product scope comes from `docs/terms-of-reference.md`; terminology comes from
 `docs/context.md`. Structured interface shapes in `docs/design-contracts.md`
-take precedence over informal examples here. The proposed ADRs record
-individual decisions. No interpreter exists yet.
+take precedence over informal examples here. The architecture decision records
+(ADRs) record individual decisions. No interpreter exists yet.
 
 ## 1. Purpose, authority, and scope
 
@@ -22,9 +22,15 @@ positional fields, capture cases, guards, and a small adapter catalogue.
 Ordinary imports use the selected environment. Additional parsing formats and
 performance optimizations have evidence gates in §11.
 
-Contracts below are proposed defaults that resolve ambiguity enough to plan
-implementation. They remain subject to ratification and implementation
-evidence, particularly terms-of-reference Q2, Q4, and Q5. The roadmap must
+On 2026-12-11 the project owner approved this plan, accepted every recommended
+decision, and accepted ADR 0001 at
+<https://github.com/leynos/pokie/pull/39#issuecomment-7637824732>. The
+contracts below are ratified v0.2 for the first release, with amendments
+recorded in ADRs 0002 and 0005 and enumerated in the
+[decision register](decision-register.md) and
+[design contracts](design-contracts.md) §6. Terms-of-reference Q2, Q4, Q6, and
+Q7 remain open; distribution, custom adapter registration, the wider validator
+catalogue, and performance thresholds are not settled here. The roadmap must
 update these documents when an experiment changes a contract.
 
 ## 2. Prior art and architecture decision
@@ -44,7 +50,7 @@ representation.
 
 | Approach                                       | Benefit                                                | Cost and disposition                                                                                          |
 | ---------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Pokie IR to Python AST to CPython              | Structured transformations and existing Python runtime | Compiler must preserve binding and source semantics; proposed initial choice                                  |
+| Pokie IR to Python AST to CPython              | Structured transformations and existing Python runtime | Compiler must preserve binding and source semantics; accepted initial direction (ADR 0001)                    |
 | Text-template translation to Python            | Small first demonstration                              | Escaping, indentation, and source association become string manipulation; reject as production lowering       |
 | Rust state machine with per-rule Python frames | Independent scheduling and native hot paths            | Must specify cross-frame state and Python control flow; defer until measured need                             |
 | RustPython execution                           | Rust-hosted Python interpreter                         | A different interpreter creates a separate compatibility obligation; reject for initial library-reuse promise |
@@ -58,18 +64,29 @@ demonstrates value. Embedded CPython via Rust remains a later option; it is not
 required for the initial compiler.
 
 See [ADR 0001](adrs/adr-0001-lower-pokie-through-python-asts.md),
-`docs/adrs/adr-0001-lower-pokie-through-python-asts.md`.
+`docs/adrs/adr-0001-lower-pokie-through-python-asts.md`, accepted on 2026-12-17
+with the accepted lowering constraints in SCOPE-1, SCOPE-2, BIND-1, BIND-5,
+CONTROL-2, and CONTROL-3.
 
 ## 3. Language and lexical contract
 
 ### 3.1. Program structure
 
 A Python preamble precedes lifecycle blocks and rules. It can contain imports,
-definitions, and assignments. There is at most one `start:` and one `end:`;
-rules retain source order. Lifecycle placement is `start`, rules, then `end`.
-The preamble runs once, followed by `start`, input, and normal finalization.
-Reject ordinary top-level statements interleaved with rules rather than
-silently moving them across execution stages.
+definitions, and assignments. The preamble is any Python suite, runs once after
+static validation and before `start:`, and is one compilation unit: a
+`from __future__` import may appear only at the start of the preamble and
+applies to every section and generated helper (SCOPE-2; SCOPE-3). At section
+level, `return`, `yield`, `await`, `async for`, `async with`, and `nonlocal`
+are static errors, while `global` is permitted (SCOPE-4).
+
+There is at most one `start:` and one `end:`; rules retain source order.
+Lifecycle placement is `start`, rules, then `end`. A top-level statement after
+the first lifecycle block or rule is a static error rather than silently moved
+across execution stages (SCOPE-3). A program with no rules and no `end:` block
+reads no input, and operands supplied to it are a usage error with status 2
+(INPUT-6). The preamble runs once, followed by `start`, input, and normal
+finalization.
 
 Each `when` has either ordinary statements or an entirely case-based suite.
 Reject mixing the two at the same indentation. An expression predicate uses
@@ -79,19 +96,27 @@ implicit print action or automatic creation of accumulators.
 
 ### 3.2. Lexical boundaries
 
-Recognize pokie keywords only in their grammatical positions. After `when`, a
-leading slash introduces a regex literal; otherwise parse a Python expression,
-so `when total / samples > 2:` remains division. A regex closes at an unescaped
+Recognize pokie keywords only in their grammatical positions. `next`, `exit`,
+and `quit` are statements, not calls: a call whose callee is the bare name
+`exit` or `quit` is a static error, and `next` or `exit` is valid only as a
+whole simple statement in a rule action (CONTROL-1). After `when`, a leading
+slash introduces a regex literal; otherwise parse a Python expression, so
+`when total / samples > 2:` remains division. A regex closes at an unescaped
 slash outside a character class. Preserve regex escapes, remove only delimiter
 escaping `\/`, and initially use inline regex flags instead of inventing suffix
 flags.
 
 Recognize `$` followed by a non-negative decimal integer only in expression
-positions outside strings and comments. A dedicated token-aware scanner must
-recognize Python strings, bracket nesting, comments, and f-string replacement
-expressions; raw search-and-replace is unsuitable. Inside an f-string, literal
-text stays unchanged while a replacement expression can contain a field
-reference. Invalid tokens receive original source spans.
+positions outside strings and comments. How a following `.` is treated is the
+deferred lexical decision LEX-1 (task 1.2.1): one proposed scanner rule reads
+`$` as the longest run of ASCII digits and lets a following `.` begin attribute
+access, but no lexical rule is ratified here, and the 1.1.2 fixtures write
+`($9).isascii()` with explicit parentheses rather than relying on it. A
+dedicated token-aware scanner must recognize Python strings, bracket nesting,
+comments, and f-string replacement expressions; raw search-and-replace is
+unsuitable. Inside an f-string, literal text stays unchanged while a
+replacement expression can contain a field reference. Invalid tokens receive
+original source spans.
 
 Pass ordinary fragments to Python's parser after lexical normalization. Do not
 invoke Python's `tokenize` on unmodified pokie and assume success: its
@@ -104,46 +129,82 @@ scaffold; wider runtime support depends on Q2.
 
 ### 4.1. Input and fields
 
-One reader owns input. It opens named files sequentially and yields decoded
-lines, normalizing standard text line endings and removing the terminator. A
-final unterminated line is a record; an empty file has none. `$0` excludes the
-line terminator and remains independent of any matched substring. `NR` counts
-delivered records across all inputs, starting at one. `NF` counts fields in the
-current record.
+One driver-owned reader consumes input (INPUT-1). It opens named operands
+lazily in order when the previous operand is exhausted; a missing or unreadable
+operand is an input failure when reached, after any earlier output, without
+`end:` (INPUT-4). With no operands, it reads standard input; `-` selects
+standard input explicitly, at most once. When standard input is an input source
+and the program reads input, the reader duplicates descriptor 0 and points
+descriptor 0 at the null device for the rest of the run, and replaces
+`sys.stdin` with a raising guard; otherwise both stay untouched (INPUT-5).
 
-Proposed `FS` is configured in `start:` or by `-F`, then frozen before reading.
-Default `FS = " "` uses whitespace splitting without empty edge fields. Other
-values are non-empty literal separators; consecutive separators produce empty
-fields. This intentionally narrows awk's separator surface. `-F` establishes
-the initial value; `start:` can override it. Non-string or empty separators
-fail initialization before input is read.
+Each operand is decoded by a stateful incremental decoder in strict mode.
+Complete records before a decode error are delivered with their effects and
+output; the failure names the operand, the line within the operand, and the
+global `NR + 1`, and suggests `--encoding` (INPUT-3). `utf-8` keeps a
+byte-order mark as content and `utf-8-sig` strips one per operand. After
+decoding, records split on U+000A only: a CR immediately before U+000A or at
+the end of an unterminated final record is removed, while a lone CR, `\v`, `\f`,
+`\x1c` to `\x1e`, U+0085, U+2028, or U+2029 is content. A final unterminated
+line is a record, an empty operand has none, and records never span operands
+(INPUT-2). `$0` excludes the terminator and remains independent of any matched
+substring.
 
-Fields, `$0`, `NF`, and `NR` are read-only. Out-of-range positive fields read as
-`""`; `$0` always denotes record text. Record-only names are invalid in
-`start:`; only the total `NR`, initially zero, is available in `end:`. Reject
-field access inside nested definitions initially: functions that need a record
-receive an explicit argument. This avoids a hidden lifetime dependency on
-whichever record the loop most recently delivered.
+`NR` counts delivered records across all inputs and is readable everywhere: 0
+in the preamble and `start:`, and the total delivered in `end:`. `$0`, `$n`,
+`NF`, `FNR`, `FILENAME`, `FIELDS`, and `MATCH` are record-scoped and valid only
+in rule predicates, guards, and actions; `FIELDS` is a read-only tuple of the
+current record's fields, and `FNR` and `FILENAME` are read-only (INPUT-8;
+INPUT-10). Out-of-range positive fields read as `""`; `$0` always denotes
+record text. `$(expr)` syntax is not adopted (INPUT-10). Reject field access
+inside nested definitions initially: functions that need a record receive an
+explicit argument, avoiding a hidden lifetime dependency on the latest record.
+
+`FS` may be assigned in the preamble or `start:` or supplied with `-F`, and
+freezes before the first operand opens (INPUT-7). `-F` is a usage argument; it
+processes `\t` and `\\`, and an empty separator or a separator longer than one
+character containing a regex metacharacter is a usage error with status 2 and a
+hint that separators are literal. An invalid `FS` at the end of initialization
+is an initialization failure with status 1. The default `FS = " "` splits on
+Python `str.split()` whitespace, which includes `\x1c` to `\x1f`, `\v`, U+0085,
+and U+00A0. Other values are non-empty literal separators; consecutive
+separators produce empty fields. With a literal `FS`, an empty record has
+`NF == 0`, as in awk, not the one empty field that `"".split(",")` gives. `-F`
+establishes the initial value; the preamble or `start:` can override it.
 
 Direct reads from the driver's input stream, including `DictReader(stdin)`, are
-outside this contract. A later structured-reader interface must replace the
-driver rather than compete with it. No special `stdin` object is injected for
-action code.
+outside this contract. Quoted CSV, mutable fields, and library-owned structured
+input are deferred to task 6.1.1 (INPUT-1). No special `stdin` object is
+injected for action code. Pokie `exit` stops reading and closes every
+driver-owned operand before `end:` runs (INPUT-9).
 
 ### 4.2. State and lifecycle
 
-Execute compiled code using one dedicated module-like globals dictionary for
-preamble, lifecycle blocks, and record rules. State naturally persists, and
-functions defined in the program see that namespace as their globals. This
-avoids a frame per rule and avoids making preamble names function locals merely
-because the compiler wrapped the program in a function.
+Execute compiled code using one module-like program namespace installed as
+`sys.modules["__main__"]`, with `__spec__` and `__loader__` `None`,
+`__builtins__` the builtins module, and no `__file__` (SCOPE-1). State
+naturally persists, and functions defined in the program see that namespace as
+their globals. This avoids a frame per rule and avoids making preamble names
+function locals merely because the compiler wrapped the program in a function.
+`sys.argv` is `[PROGRAM, *operands]`, where `PROGRAM` is the program file path
+or `-c`; `sys.path[0]` is the program file directory, or the current directory
+for inline programs (SCOPE-7).
 
-`start:` completes before input files open. EOF and pokie `exit` run `end:`
-once when initialization succeeded, including empty input. A compilation,
-initialization, input, guard, adapter, or action exception stops execution
-without running `end:`. Final aggregates are therefore not printed as
-apparently complete results after an aborted run. Resource cleanup belongs in
-context managers rather than `end:`.
+Initialization means running the preamble, running `start:`, and validating
+`FS` (FINAL-1). `start:` completes before input files open. EOF and pokie
+`exit` run `end:` once if and only if initialization succeeded, including on
+empty input. Parsing, regex compilation, lowering, Python compilation, and
+static validation failures stop execution before user code with status 2 (Table
+2). An initialization, input, predicate, guard, adapter, action, suppression,
+or unwinding failure stops execution without running `end:`, with status 1
+(FINAL-1; FINAL-2). Final aggregates are therefore not printed as apparently
+complete results after an aborted run. Cleanup of user-owned resources belongs
+in context managers rather than `end:`; no hook spans the lifecycle (FINAL-5).
+Driver-owned operands close before `end:` under INPUT-9. A failure in `end:`
+gives status 1 and is not retried (FINAL-3). `SystemExit` and
+`KeyboardInterrupt` keep host semantics in every section; `sys.exit(n)` from a
+rule ends with status `n` without `end:`, and as the last statement of `end:`
+reports a status after the summary (FINAL-4).
 
 The driver runs the preamble and `start:` before delivering records in order.
 For each record, it evaluates rules in order; matching may invoke registered
@@ -152,6 +213,14 @@ candidate bindings. External side effects are not rolled back. An action may
 continue normally, skip the remaining rules with `next`, or stop normally with
 `exit`. The driver runs `end:` after normal EOF or pokie `exit`; unexpected
 failures skip `end:`.
+
+The driver flushes standard output before writing a failure diagnostic, which
+names the pokie span and section, the operand and line for record-phase
+failures, `NR`, and that `end:` was not run; after `end:` it flushes standard
+output again, and a non-pipe flush failure is status 1 (FINAL-2). Broken pipes
+on standard output use the default POSIX `SIGPIPE` disposition, end silently
+without `end:` finishing, and defer the exact shell status to tasks 2.2.2 and
+2.2.3 (FINAL-6).
 
 ```mermaid
 sequenceDiagram
@@ -186,20 +255,30 @@ sequenceDiagram
 
 ### 4.3. Control transfer
 
+`next` and `exit` are statements valid only as a whole simple statement in a
+rule action; any call whose callee is the bare name `exit` or `quit` is a
+static error, while `next(iterator)` keeps its Python meaning (CONTROL-1).
 `next` skips remaining rules for the current record. `exit` stops input
-normally, closes driver-owned resources, and proceeds to `end:`. Both are bare
-pokie statements, valid only inside rule actions, including user loops.
-Ordinary Python `break` and `continue` retain their loop meanings. Reject them
-when no user-written loop encloses the statement; the generated record loop
-must not make an otherwise invalid Python statement legal.
+normally, closes driver-owned resources, and proceeds to `end:` (INPUT-9). Both
+are valid only inside rule actions, including user loops, and are static errors
+in the preamble, `start:`, `end:`, and nested `def`, `lambda`, or `class`
+bodies; `exit` in `start:` is rejected, unlike awk (CONTROL-4). Ordinary Python
+`break` and `continue` retain their loop meanings and are valid only inside a
+user-written loop; elsewhere they are static errors, because the generated
+record loop would otherwise make them legal (CONTROL-5).
 
-The lowering uses compiler-owned control signals caught only at the record
-driver boundary. Signals derive outside ordinary `Exception` handling; Python
-`finally` blocks still run. Broad `BaseException` catches can intercept them,
-so trusted programs must not suppress these signals. Reject `next` and `exit`
-inside nested functions or classes and outside rules. A plain `continue` or
-`break` targeted at the generated record loop would be wrong inside nested user
-loops.
+The lowering uses compiler-owned control signals deriving from `BaseException`,
+caught only by generated handlers at the record driver boundary (CONTROL-2).
+Every enclosing `finally` and context manager `__exit__` runs once, innermost
+first, so Python cleanup participates in unwinding. Suppression is detected at
+runtime and linted statically: the lowering records a pending signal and treats
+an action finishing while it is still pending as an action failure, and static
+lint reports bare `except`, `BaseException` handlers, and `finally` `break` or
+`continue` around control transfer (CONTROL-3). Aliases, shadowing, computed
+handler types, and suppressing context managers defeat the static lint, so the
+runtime check is authoritative. An `Exception` raised while a signal unwinds
+replaces the signal and is an action failure; `SystemExit` and
+`KeyboardInterrupt` keep host semantics (CONTROL-6; FINAL-4).
 
 `SystemExit` and interruption retain Python/process semantics, without an
 `end:` guarantee. See
@@ -211,8 +290,10 @@ loops.
 Regex rules keep the first `re.search` result for that record. Positional cases
 receive `match.groups()`; mapping cases receive `match.groupdict()`. An explicit
 `MATCH` rule-local binding exposes the regex match object, including
-`MATCH.group(0)`, and is unavailable outside that rule. It is read-only and
-reserved, so it cannot overwrite a user's accumulator.
+`MATCH.group(0)`. It exists only within a regex rule's guards and action, is a
+static error in expression rules, and is unbound by the runtime when the rule
+finishes (BIND-6). It is read-only and reserved, so it cannot overwrite a
+user's accumulator.
 
 Named groups also occupy positions in the group tuple. Nonparticipating
 optional groups become `None`; no capture groups produce `()`. Repeated groups
@@ -229,15 +310,32 @@ reject inconsistent alternatives statically.
 
 Try cases in source order and execute the first with a successful pattern and
 guard. If none accepts, that rule has no action; later rules still run.
-Candidate names remain private until the guard succeeds. Rejected patterns or
-false guards leave prior program bindings unchanged. Accepted bindings persist
-after the case action, like other program state.
+Candidate names remain private until the pattern and guard both succeed; the
+first accepted case commits all its names to the program namespace at once, and
+rejected patterns or false guards leave prior program bindings unchanged
+(BIND-1). Accepted bindings persist until rebound, as Python loop variables do;
+a name bound only by an earlier record's case keeps its value (BIND-7).
 
-Guards evaluate in a generated scope receiving candidates as parameters and
-program state as globals. Reject assignment expressions in guards initially,
-avoiding ambiguous assignment visibility. Guard exceptions propagate. Adapter
-and guard side effects on external objects are not rolled back; transactional
+Guards evaluate in a generated scope receiving candidates as local parameters
+and the program namespace as globals; helpers called from a guard see committed
+program state, not candidates (BIND-2). Guards may read the current record's
+record-scoped names (INPUT-8), including `MATCH` in regex rules (BIND-4). An
+assignment expression anywhere in a guard, including nested comprehensions and
+lambdas, is a static error (BIND-3). Guard exceptions propagate. Adapter and
+guard side effects on external objects are not rolled back; transactional
 binding does not promise reversible Python.
+
+Generator expressions and lambdas capture the record current when they are
+created, through an eagerly evaluated generated scope or default value; `def`
+and `class` bodies, annotations, `type` aliases, and type-parameter scopes are
+lazily evaluated nested scopes, where record-scoped names are static errors.
+Eagerly evaluated positions, including a generator's outermost iterable,
+default values, decorators, and class bases, may read record-scoped names;
+list, set, and dictionary comprehensions are allowed (BIND-5).
+
+Definitions inside rule actions are allowed and run again for each record; a
+class redefined per record fails `pickle`'s identity check for instances made
+in earlier records (SCOPE-6).
 
 A name pattern matches `None` too. Put `case name, None:` before
 `case name, value:` when handling an optional capture specially. Python's
@@ -296,10 +394,15 @@ framework. Their eventual public interfaces require the canonical contract and
 developer-guide updates. An IR evaluator is a verification oracle, not a second
 production VM.
 
-Reserve the `__pokie_` identifier prefix, including definitions and imports,
-and reject user access to it during static analysis. Generated names are unique
-within a compilation. Normal Python introspection can still observe
-implementation details; this is hygiene, not an isolation boundary.
+Reserved names are the `__pokie_` prefix, `NR`, `NF`, `FNR`, `FILENAME`,
+`FIELDS`, `MATCH`, `next`, `exit`, and `quit`; `FS` is also reserved except as
+an assignment target in the preamble or `start:` (SCOPE-5). A reserved name may
+not be the target of an assignment, augmented assignment, `del`, `for`, `with`
+or `except` alias, import alias, `global`, `def`, `class`, `type`, or capture
+pattern. Reject user access to the `__pokie_` prefix during static analysis;
+generated names are unique within a compilation. Access through `globals()` and
+`from m import *` remains a residual. Normal Python introspection can still
+observe implementation details; this is hygiene, not an isolation boundary.
 
 Populate AST locations and maintain a separate source map for generated helpers
 and normalized expressions. Diagnostics must distinguish original user spans
@@ -338,10 +441,18 @@ protects the language boundary without pretending to sandbox programs.
 
 Compile-time failures include malformed pokie syntax, invalid regexes, illegal
 bindings, and unsupported constructs. Runtime failures include decoding, file
-access, user code, guard exceptions, adapter bugs, and output errors. The CLI
-outcome table specifies whether finalization runs. Preserve already emitted
-output on failure and return a non-zero status; do not attempt an output
-rollback.
+access, user code, guard exceptions, adapter bugs, suppression of control
+signals, and output errors. Control-signal suppression is checked at runtime by
+the pending-signal flag, so aliases and computed handlers cannot hide a
+swallowed `next` or `exit` (CONTROL-3). The CLI outcome table specifies whether
+finalization runs. Preserve already emitted output on failure and return a
+non-zero status; do not attempt an output rollback.
+
+When standard input is an input source, the driver owns descriptor 0 and
+replaces `sys.stdin` with a raising guard, so child processes and direct
+library reads cannot consume records (INPUT-5). Broken output pipes on POSIX
+use the default `SIGPIPE` disposition: the process ends silently and `end:`
+does not finish (FINAL-6). Other platform behaviour remains under Q2.
 
 Python regexes have no promised execution deadline here. Hostile patterns,
 large records, or accumulating user state can consume unbounded resources.
@@ -361,17 +472,20 @@ matching for the overlapping subset.
 The [representative job corpus](job-corpus.md), specified by
 [ADR 0004](adrs/adr-0004-define-the-job-corpus-schema-and-reference-oracle.md),
 is the input to those differential checks: its reference oracles model the
-proposed semantics, and its awk and shell alternatives must agree or declare an
-inherent divergence.
+ratified semantics, and its awk and shell alternatives must agree or declare an
+inherent divergence. The
+[contract register](../tests/contract_ratification/register.toml) supplies the
+executable evidence behind each ratified decision; Table 2 names its decisions
+by identifier.
 
-| Property               | Verification decision                                                                                                               | Boundary left unchecked                             |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Ordered rules          | Generate small predicate/action programs and records with Hypothesis; compare traces against the evaluator                          | Arbitrary external side effects                     |
-| Binding isolation      | Generate nested sequences, alternatives, adapter rejections, and false guards; seed previous bindings and assert exact preservation | Mutations performed inside guards/adapters          |
-| Capture fidelity       | Generate optional, named, empty, and repeated captures; compare views against Python `re`                                           | Behaviour of a replacement regex engine             |
-| Lifecycle and control  | Enumerate EOF, empty input, `next`, `exit`, nested loops, failures, and `finally`; compare event traces                             | Forced process death and suppressed control signals |
-| Source fidelity        | Generate Unicode and multiline fragments, including f-strings and lexical decoys; validate original diagnostic spans                | Arbitrary third-party traceback formatting          |
-| Data/source separation | Vary input with pokie/Python-looking strings and confirm compiler artefacts are unchanged                                           | Programs intentionally executing input themselves   |
+| Property               | Verification decision                                                                                                               | Register evidence                                                                                                                     | Boundary left unchecked                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Ordered rules          | Generate small predicate/action programs and records with Hypothesis; compare traces against the evaluator                          | SCOPE-2, SCOPE-3, CONTROL-1 to CONTROL-6, BIND-2; `tests/test_contract_control.py` and `tests/test_contract_scope.py`                 | Arbitrary external side effects                     |
+| Binding isolation      | Generate nested sequences, alternatives, adapter rejections, and false guards; seed previous bindings and assert exact preservation | BIND-1, BIND-3, BIND-4, BIND-7; `tests/test_contract_binding.py`                                                                      | Mutations performed inside guards/adapters          |
+| Capture fidelity       | Generate optional, named, empty, and repeated captures; compare views against Python `re`                                           | BIND-4, BIND-6, INPUT-8; `tests/test_contract_binding.py` and corpus cases                                                            | Behaviour of a replacement regex engine             |
+| Lifecycle and control  | Enumerate EOF, empty input, `next`, `exit`, nested loops, failures, and `finally`; compare event traces                             | FINAL-1 to FINAL-6, CONTROL-2, CONTROL-3, CONTROL-6, INPUT-9; `tests/test_contract_lifecycle.py` and `tests/test_contract_control.py` | Forced process death and suppressed control signals |
+| Source fidelity        | Generate Unicode and multiline fragments, including f-strings and lexical decoys; validate original diagnostic spans                | SCOPE-2, SCOPE-4, SCOPE-5, LEX-1; `tests/test_contract_scope.py` and task 1.2.1 fixtures                                              | Arbitrary third-party traceback formatting          |
+| Data/source separation | Vary input with pokie/Python-looking strings and confirm compiler artefacts are unchanged                                           | INPUT-1 to INPUT-10; `tests/test_contract_input.py` and corpus cases                                                                  | Programs intentionally executing input themselves   |
 
 Table 2: Named invariants, evidence methods, and limits.
 
@@ -399,24 +513,28 @@ native optimization or advertising a speed advantage.
 
 ## 11. Deferred scope and open decisions
 
-| Candidate                                                                           | Evidence required before promotion                                              |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Range predicates                                                                    | Inclusive start/end behaviour and same-record transition corpus                 |
-| CSV/structured iterators                                                            | Single-owner input contract and concrete user jobs                              |
-| Mutable fields or record rewriting                                                  | Resplitting, `NF`, `$0`, and downstream rule consistency contract               |
-| `uuid`, `isodate`, `ip4addr`/`ipv4addr`, `base64`, `ninumber`, `scinot`, and `isbn` | Needed representation, strictness, canonical names, rejection rules, and demand |
-| `rot13` and transformation patterns                                                 | Explicit treatment of unconditional matches and reachability                    |
-| `&`, negation, and richer pattern composition                                       | Compatible binding and evaluation-order algebra                                 |
-| Automatic parallelization                                                           | Effect/ordering model and workloads where benefit exceeds restrictions          |
-| Rust reader, regex acceleration, or embedded CPython                                | Profiles, semantic equivalence checks, and distribution-cost evidence           |
-| `pokie nibble`                                                                      | Dependency isolation and reproducibility need unmet by Python tools             |
+| Candidate                                                                           | Evidence required before promotion                                                                                    |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Range predicates                                                                    | Inclusive start/end behaviour and same-record transition corpus                                                       |
+| CSV/structured iterators                                                            | Single-owner input contract and concrete user jobs; Q3 v1 defers expansion to 6.1.1                                   |
+| Mutable fields or record rewriting                                                  | Resplitting, `NF`, `$0`, and downstream rule consistency contract                                                     |
+| `uuid`, `isodate`, `ip4addr`/`ipv4addr`, `base64`, `ninumber`, `scinot`, and `isbn` | Needed representation, strictness, canonical names, rejection rules, and demand                                       |
+| `rot13` and transformation patterns                                                 | Explicit treatment of unconditional matches and reachability                                                          |
+| `&`, negation, and richer pattern composition                                       | Compatible binding and evaluation-order algebra                                                                       |
+| Lifecycle-spanning cleanup block                                                    | Settled resource-ownership semantics and a corpus job needing cleanup on both normal and failing exit                 |
+| `exit STATUS`                                                                       | A corpus job needing a status distinct from 0 before `end:` can run, and agreement with the FINAL-4 `sys.exit` recipe |
+| Automatic parallelization                                                           | Effect/ordering model and workloads where benefit exceeds restrictions                                                |
+| Rust reader, regex acceleration, or embedded CPython                                | Profiles, semantic equivalence checks, and distribution-cost evidence                                                 |
+| `pokie nibble`                                                                      | Dependency isolation and reproducibility need unmet by Python tools                                                   |
 
 Table 3: Deferred candidates and promotion gates.
 
-Terms-of-reference Q2, Q4, Q5, and Q7 remain the principal release decisions:
-compatibility/distribution, extension registration, semantic ratification, and
-success thresholds. `docs/roadmap.md` makes those gates explicit. Decision
-owners, evidence deadlines, and corpus evidence are recorded in the
+Terms-of-reference Q2, Q4, Q6, and Q7 remain the principal open decisions:
+compatibility and distribution, extension registration, the wider validator
+catalogue, and success thresholds. Q5 is ratified by ADR 0002, and Q3's v1
+contract is ratified by ADR 0005 with its expansion deferred to task 6.1.1.
+`docs/roadmap.md` makes those gates explicit. Decision owners, evidence
+deadlines, and corpus evidence are recorded in the
 [decision register](decision-register.md).
 
 ## References

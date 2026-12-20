@@ -10,6 +10,7 @@ Feature: Representative job corpus and decision register
     Examples:
       | job                     |
       | filter-error-lines      |
+      | filter-complete-rows    |
       | validate-user-records   |
       | aggregate-status-counts |
 

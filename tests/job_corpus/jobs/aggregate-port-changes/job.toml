@@ -1,0 +1,54 @@
+schema = 1
+id = "aggregate-port-changes"
+title = "Print each changed service port under guard visibility"
+category = "aggregation"
+goals = ["G2", "G3"]
+decisions = ["Q5"]
+contracts = ["BIND-1", "BIND-2", "BIND-7"]
+evidence_status = "Assumption"
+provenance = ["contract probe"]
+program = { path = "program.pokie", args = [] }
+
+[[alternatives]]
+kind = "reference"
+path = "reference.py"
+
+[[alternatives]]
+kind = "awk"
+path = "alternative.awk"
+comparison = "exact"
+
+[[alternatives]]
+kind = "status-quo"
+description = "A Python loop with try/except ValueError and a committed previous port."
+
+[[cases]]
+id = "consecutive-ports"
+tags = ["binding-isolation", "guard-rejection", "adapter-rejection"]
+operands = ["ports.log"]
+inputs = [{ name = "ports.log", text = "svc=a port=80\nsvc=a port=80\nsvc=a port=x\nsvc=a port=443\n" }]
+expected = { stdout = "a 80\na 443\n2 1\n", exit_status = 0, failure = "none" }
+earliest_task = "3.2.1"
+
+[[cases]]
+id = "nonmatching-record"
+tags = ["preserved-text"]
+operands = ["ports.log"]
+inputs = [{ name = "ports.log", text = "svc=a port=80\nnoise line\nsvc=a port=80\nsvc=a port=443\n" }]
+expected = { stdout = "a 80\na 443\n2 0\n", exit_status = 0, failure = "none" }
+earliest_task = "3.2.1"
+
+[[cases]]
+id = "multiple-carriage-returns"
+tags = ["preserved-text"]
+operands = ["ports.log"]
+inputs = [{ name = "ports.log", hex = "7376633d6120706f72743d38300d0d0a" }]
+expected = { stdout = "0 0\n", exit_status = 0, failure = "none" }
+earliest_task = "3.2.1"
+
+[[observations]]
+id = "OBS-11"
+kind = "ambiguity"
+contracts = ["BIND-1", "BIND-2", "BIND-7"]
+questions = ["Q5"]
+summary = "It is ambiguous whether helpers called from a guard see the guard's candidate bindings or the committed program namespace."
