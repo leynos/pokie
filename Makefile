@@ -186,7 +186,7 @@ test-act: ## Exercise the pure-wheel action using act (requires Docker)
 validate: ## Validate the Makefile
 	mbake validate Makefile
 
-dead-code: ## Run the shared strict Skylos gate
+dead-code: build ## Run the shared strict Skylos gate
 	$(SKYLOS) check --repository .
 	$(UV_ENV) $(UV_GATE) run -- vulture tests
 

@@ -232,3 +232,11 @@ def test_whitelist_matches_vulture() -> None:
         f"{stale}; undeclared unused names: {undeclared}"
     )
     assert declared == reported, why
+
+
+def test_dead_code_prepares_locked_tools() -> None:
+    """A direct dead-code invocation must prepare Vulture on a cold checkout."""
+    makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
+    target = re.search(r"^dead-code:([^#\n]*)", makefile, re.MULTILINE)
+    assert target, "missing dead-code target"
+    assert "build" in target.group(1).split(), "dead-code must prepare the project"
