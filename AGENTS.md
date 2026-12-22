@@ -90,7 +90,7 @@
       dead-code and duplication checks, and GitHub Actions validation. The
       Skylos and duplication commands come from `df12-python-lints` v0.4.0;
       keep them as shared helpers rather than vendoring their scripts.
-    - `make typecheck` runs `ty check $(PYTHON_TARGETS)`. Ruff 0.16.8 and
+    - `make typecheck` runs `ty check $(PYTHON_TARGETS)`. Ruff 0.17.8 and
       ty 0.0.56 are pinned consistently in the Makefile, development
       dependencies, and CI.
     - `make test` runs `pytest -v -n $(PYTEST_XDIST_WORKERS)` and, with

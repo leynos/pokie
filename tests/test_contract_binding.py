@@ -366,7 +366,7 @@ def lazy_scope_reads_later_record() -> tuple[object, ...]:
         "Alias.__value__)\n"
     )
     namespace: dict[str, object] = {}
-    exec(compile(source, "<lazy>", "exec"), namespace)  # ruff: ignore[exec-builtin] - runs the lazy-scope experiment.
+    exec(compile(source, "<lazy>", "exec"), namespace)  # ruff: ignore[exec] - runs the lazy-scope experiment.
     return typ.cast("tuple[object, ...]", namespace["result"])
 
 

@@ -23,7 +23,7 @@ class Guard:
 
     encoding = "utf-8"
 
-    def isatty(self) -> bool:  # ruff: ignore[no-self-use] - mimics the text-stream protocol.
+    def isatty(self) -> bool:  # ruff: ignore[unused-self] - mimics the text-stream protocol.
         """Return ``False``; the guard is never a terminal.
 
         Returns
@@ -32,7 +32,7 @@ class Guard:
         """
         return False
 
-    def fileno(self) -> int:  # ruff: ignore[no-self-use] - mimics the text-stream protocol.
+    def fileno(self) -> int:  # ruff: ignore[unused-self] - mimics the text-stream protocol.
         """Refuse descriptor access so ``input()`` cannot bypass the guard.
 
         Raises
@@ -43,7 +43,7 @@ class Guard:
         message = "fileno"
         raise io.UnsupportedOperation(message)
 
-    def read(self, *args: object) -> str:  # ruff: ignore[no-self-use] - mimics the text-stream protocol.
+    def read(self, *args: object) -> str:  # ruff: ignore[unused-self] - mimics the text-stream protocol.
         """Refuse a read.
 
         Raises
@@ -53,7 +53,7 @@ class Guard:
         """
         raise OwnershipError
 
-    def readline(self, *args: object) -> str:  # ruff: ignore[no-self-use] - mimics the text-stream protocol.
+    def readline(self, *args: object) -> str:  # ruff: ignore[unused-self] - mimics the text-stream protocol.
         """Refuse a read.
 
         Raises
@@ -63,7 +63,7 @@ class Guard:
         """
         raise OwnershipError
 
-    def readlines(self, *args: object) -> list[str]:  # ruff: ignore[no-self-use] - mimics the text-stream protocol.
+    def readlines(self, *args: object) -> list[str]:  # ruff: ignore[unused-self] - mimics the text-stream protocol.
         """Refuse a read.
 
         Raises

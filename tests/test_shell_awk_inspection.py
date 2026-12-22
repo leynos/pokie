@@ -190,7 +190,7 @@ def test_requires_awk_classifies_corpus_implementations(
 def test_requires_awk_inspects_shell_command_positions(
     tmp_path: pathlib.Path,
     source: str,
-    expected: bool,  # ruff: ignore[boolean-type-hint-positional-argument] - pytest supplies parametrized values positionally
+    expected: bool,  # ruff: ignore[boolean-annotated-positional-parameter] - pytest supplies parametrized values positionally
 ) -> None:
     """Only an awk command at a shell command position requires awk."""
     script = tmp_path / "probe.sh"

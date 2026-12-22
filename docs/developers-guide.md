@@ -70,7 +70,7 @@ and PyYAML dependencies; run it with
 `uv run --script scripts/action_workflow.py ACTION` outside the project
 environment.
 
-Ruff and `ty` are pinned to `0.16.8` and `0.0.56`, respectively, in the
+Ruff and `ty` are pinned to `0.17.8` and `0.0.56`, respectively, in the
 Makefile, development dependencies, and Continuous Integration (CI). Bump
 either deliberately and update all locations together, then resolve any new
 diagnostics in the same change.
@@ -549,7 +549,7 @@ actions under `.github/`.
 - `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. It
   sets up Python 3.14, installs `uv`, validates the Makefile with `mbake`, and
   runs the formatting, lint, type-check, Markdown, spelling, and dependency
-  audit gates. Ruff 0.16.8 and ty 0.0.56 are pinned in the workflow to match
+  audit gates. Ruff 0.17.8 and ty 0.0.56 are pinned in the workflow to match
   the Makefile and development dependencies. Markdown formatting is checked
   with mdtablefix 0.6.1, installed through the shared `install-mdtablefix`
   action. The audit is skipped for Dependabot pull requests via

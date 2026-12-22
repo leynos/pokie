@@ -65,7 +65,7 @@ bodies. The duplication checks cover supported source files under `pokie/`,
 workflow and action YAML. Actionlint checks workflows and adapted local
 actions, including shell steps through ShellCheck.
 
-Ruff 0.16.8 and ty 0.0.56 are pinned consistently in the Makefile, development
+Ruff 0.17.8 and ty 0.0.56 are pinned consistently in the Makefile, development
 dependencies, and CI. Pylint runs as a pinned release (`PYLINT_VERSION`) through
 `uv tool run` on the managed interpreter named by `PYLINT_PYTHON`
 (`pypy@3.12`), and a module PyPy cannot parse fails the lint rather than being

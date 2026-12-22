@@ -115,7 +115,7 @@ def _execute(module: types.ModuleType, source: str, filename: str) -> None:
     filename : str
         The synthetic filename to compile the source under.
     """
-    exec(compile(source, filename, "exec"), module.__dict__)  # ruff: ignore[exec-builtin] - runs fixed host evidence.
+    exec(compile(source, filename, "exec"), module.__dict__)  # ruff: ignore[exec] - runs fixed host evidence.
 
 
 _EXPECTED_SCOPE_STDOUT = {

@@ -46,7 +46,7 @@ def _registered() -> types.ModuleType:
         "__builtins__": builtins,
     })
     sys.modules["__main__"] = module
-    exec(compile(_PROGRAM, "<pokie>", "exec"), module.__dict__)  # ruff: ignore[exec-builtin] - the probe executes the fixed program text.
+    exec(compile(_PROGRAM, "<pokie>", "exec"), module.__dict__)  # ruff: ignore[exec] - the probe executes the fixed program text.
     return module
 
 
@@ -62,7 +62,7 @@ def _registered_pickle() -> None:
 def _dict_pickle() -> None:
     """Pickle a class defined in a plain dictionary namespace."""
     namespace = {"__name__": "__main__", "__builtins__": builtins}
-    exec(compile(_PROGRAM, "<pokie>", "exec"), namespace)  # ruff: ignore[exec-builtin] - the probe executes the fixed program text.
+    exec(compile(_PROGRAM, "<pokie>", "exec"), namespace)  # ruff: ignore[exec] - the probe executes the fixed program text.
     point_cls = typ.cast("cabc.Callable[[int], object]", namespace["Point"])
     try:
         pickle.dumps(point_cls(9))

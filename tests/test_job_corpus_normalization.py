@@ -177,7 +177,7 @@ def test_non_awk_crlf_control_runs_without_awk(
 def test_sorted_lines_crlf_control_uses_declared_comparison(
     monkeypatch: pytest.MonkeyPatch,
     stdout: bytes,
-    accepted: bool,  # ruff: ignore[boolean-type-hint-positional-argument] - pytest supplies parametrized values positionally
+    accepted: bool,  # ruff: ignore[boolean-annotated-positional-parameter] - pytest supplies parametrized values positionally
     process_runner_instance: process_runner.ProcessRunner,
 ) -> None:
     """The CRLF control honours sorted-lines and rejects other differences."""
