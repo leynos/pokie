@@ -211,7 +211,7 @@ class _Adapter:
         namespace = dict(prior)
         namespace["subject"] = subject
         source = "\n".join(_RENDERERS[self.mode](cases))
-        exec(compile(source, "<binding>", "exec"), namespace)  # ruff: ignore[exec-builtin] - the host sketch executes generated Python.
+        exec(compile(source, "<binding>", "exec"), namespace)  # ruff: ignore[exec] - the host sketch executes generated Python.
         return _public(namespace, prior)
 
 

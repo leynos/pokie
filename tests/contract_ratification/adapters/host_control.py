@@ -50,7 +50,7 @@ def _line(kind: control_model.JumpKind, lowering: tuple[str, str]) -> str:
 @contextlib.contextmanager
 def _recorder(
     events: list[control_model.TraceEntry], label: str
-) -> cabc.Iterator[None]:
+) -> cabc.Generator[None]:
     """Append an exit label when leaving a context, propagating exceptions.
 
     Yields
@@ -196,8 +196,8 @@ class _Adapter:
             "_recorder": _recorder,
         }
         try:
-            exec(compile("\n".join(lines), "<shape>", "exec"), namespace)  # ruff: ignore[exec-builtin] - the host sketch executes rendered Python.
-        except BaseException as error:  # ruff: ignore[blind-except] - the driver boundary records anything that escapes.
+            exec(compile("\n".join(lines), "<shape>", "exec"), namespace)  # ruff: ignore[exec] - the host sketch executes rendered Python.
+        except BaseException as error:  # ruff: ignore[catch-exception-or-base-exception] - the driver boundary records anything that escapes.
             events.append(("escaped", type(error).__name__))
         return tuple(events)
 

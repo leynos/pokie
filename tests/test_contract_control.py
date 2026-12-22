@@ -203,7 +203,7 @@ def _run(
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always" if capture else "ignore")
         code = compile(source, filename, "exec")
-    exec(code, namespace)  # ruff: ignore[exec-builtin] - runs the construct experiments.
+    exec(code, namespace)  # ruff: ignore[exec] - runs the construct experiments.
     seen = tuple(
         str(w.message)
         for w in caught

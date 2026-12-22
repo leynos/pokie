@@ -51,7 +51,7 @@ INTERROGATE_TARGETS ?= pokie scripts tests
 # `interrogate` target fails on: the rounded percentage alone can pass a lone gap.
 INTERROGATE_FLAGS ?= -vv --fail-under 100
 INTERROGATE ?= $(UV_ENV) $(UV_GATE) run -- interrogate
-RUFF_VERSION ?= 0.16.8
+RUFF_VERSION ?= 0.17.8
 TY_VERSION ?= 0.0.56
 RUFF = $(UV_ENV) $(UV_GATE) tool --python 3.14 --from 'ruff==$(RUFF_VERSION)' -- ruff
 TY = $(UV_ENV) $(UV_GATE) tool --python 3.14 --from 'ty==$(TY_VERSION)' -- ty
