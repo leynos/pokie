@@ -133,7 +133,7 @@ check-fmt: build $(MDTABLEFIX) ## Verify formatting
 	}
 	$(MDTABLEFIX) --check $(MDTABLEFIX_SELECT) $(MDTABLEFIX_RULES)
 
-lint: lint-python dead-code duplication lint-actions ## Run linters
+lint: lint-python dead-code duplication lint-actions yamllint ## Run linters
 
 # Interrogate rounds its percentage to one decimal, so `--fail-under 100` alone
 # can pass a lone gap in a large repository; fail on any MISSED row as well.
@@ -198,7 +198,6 @@ duplication: install-nose ## Check every duplication family with the shared gate
 
 lint-actions: build $(ACTIONLINT) $(ACTION_VALIDATOR) ## Validate workflows and local actions
 	$(call ensure_tool,shellcheck)
-	$(UV_ENV) $(UV_GATE) run -- yamllint --strict .github
 	$(ACTIONLINT)
 	@set -eu; workflow=$$(mktemp /tmp/pokie-action-XXXXXX.yml); \
 	trap 'rm -f "$$workflow"' EXIT; find .github/actions -type f \( -name action.yml -o -name action.yaml \) -print | \
@@ -217,3 +216,12 @@ test-workflow-contracts: ## Check the CV-005 CodeScene workflow contracts
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?##' $(MAKEFILE_LIST) | \
 	awk 'BEGIN {FS=":.*##"; printf "Available targets:\n"} {gsub(/^[[:space:]]+/, "", $$2); printf "  %-20s %s\n", $$1, $$2}'
+
+YAMLLINT := $(UV_GATE) run -- yamllint
+
+# yamllint reads `.yamllint.yml`, which extends `.yamllint-estate.yml`, and
+# resolves that path against the working directory, so it runs from the root.
+.PHONY: yamllint
+yamllint: ## Lint every tracked YAML file strictly
+	git ls-files --cached -- '*.yml' '*.yaml' >/dev/null
+	git ls-files -z '*.yml' '*.yaml' | $(UV_ENV) xargs -0 -r $(YAMLLINT) --strict --
