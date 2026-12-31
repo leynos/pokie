@@ -70,9 +70,6 @@ and PyYAML dependencies; run it with
 `uv run --script scripts/action_workflow.py ACTION` outside the project
 environment.
 
-Local runs need `yamllint` on `PATH`, as they already need `actionlint`.
-Install the version CI uses with `uv tool install 'yamllint==1.38.0'`.
-
 Ruff and `ty` are pinned to `0.17.8` and `0.0.56`, respectively, in the
 Makefile, development dependencies, and Continuous Integration (CI). Bump
 either deliberately and update all locations together, then resolve any new
