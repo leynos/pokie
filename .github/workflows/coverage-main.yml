@@ -64,10 +64,8 @@ jobs:
       # those tests without it; a skipped test is uncovered code, so the
       # publisher measured below the pull-request lane and failed the ratchet.
       # Install it as ci.yml does.
-      - name: Install actionlint
-        run: |
-          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Install the YAML lint tools
+        uses: leynos/shared-actions/.github/actions/install-yaml-lint@56b5ee0bdce16f04c9dab3a401be5a5fdedacd11
 
       - name: Generate coverage
         env:

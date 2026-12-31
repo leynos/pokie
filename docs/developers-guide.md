@@ -56,9 +56,9 @@ exception is recorded in `[[tool.duplication_gate.allow]]` in `pyproject.toml`,
 naming every location in its family and why the copy stays; add one only when
 the repeated call is a public entry point used in genuinely different roles,
 never to avoid extracting shared logic. These source tools do not analyse YAML
-syntax. `yamllint` checks YAML under `.github`, `action-validator` checks local
-action manifests, and Actionlint checks workflows plus adapted local actions;
-Actionlint also checks shell steps through ShellCheck. The local
+syntax. `make yamllint` checks every tracked YAML file, `action-validator`
+checks local action manifests, and Actionlint checks workflows plus adapted
+local actions; Actionlint also checks shell steps through ShellCheck. The local
 `scripts/action_workflow.py` adapter projects composite action inputs and steps
 into a workflow for Actionlint. The `lint-actions` loop runs `action-validator`
 for every action, then pipes the adapter's output to Actionlint only when it
