@@ -337,6 +337,13 @@ ignore_decorators = ["@given", "@when", "@then"]
 min_confidence = 60
 
 [tool.mutmut]
+# Judges the project's own source, so against mutmut's copy it fails on
+# mutmut's additions.
+pytest_add_cli_args = [
+    "--deselect=tests/test_interrogate_target.py::test_a_documented_package_passes_the_real_gate",
+    "--deselect=tests/test_interrogate_target.py::test_an_undocumented_function_fails_the_real_gate",
+    "--deselect=tests/test_interrogate_target.py::test_a_gap_hidden_by_rounding_still_fails_the_target",
+]
 # mutmut copies the tree before running the suite: tests that read
 # repository-root paths outside tests/ must either add those paths to
 # `also_copy` or guard themselves with a skipif. See the shared-actions
